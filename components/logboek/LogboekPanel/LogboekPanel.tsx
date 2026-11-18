@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { brusselsInstant } from '@/lib/dates';
+import { isVaguePersonName } from '@/lib/person-name';
 import { formatHours, type AttendanceType } from '@/lib/attendance-hours';
 import type { MonthlyReport } from '@/lib/attendance-report';
 import { IconDownload, IconPrinter } from '@/components/ui/icons';
@@ -181,6 +182,10 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
       setTechError(techKind === 'jobstudent' ? t('vulNaamJobstudent') : t('vulNaamTechnieker'));
       return;
     }
+    if (isVaguePersonName(techName)) {
+      setTechError(t('vulEchteNaam'));
+      return;
+    }
     setTechSaving(true);
     const res = await fetch('/api/attendance', {
       method: 'POST',
@@ -193,7 +198,8 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
       setTechLastAction(type);
       setTechNote('');
     } else {
-      setTechError(t('registrerenMislukt'));
+      const err = (await res.json().catch(() => null)) as { error?: string } | null;
+      setTechError(res.status === 400 && err?.error && !err.error.includes('required') ? t('vulEchteNaam') : t('registrerenMislukt'));
     }
     setTechSaving(false);
   }
@@ -429,7 +435,7 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
           type="text"
           value={techName}
           onChange={(e) => setTechName(e.target.value)}
-          placeholder={techKind === 'jobstudent' ? t('naamJobstudent') : t('naamTechnieker')}
+          placeholder={techKind === 'jobstudent' ? t('naamJobstudent') : t('naamFirmaTechnieker')}
           maxLength={80}
         />
         <input

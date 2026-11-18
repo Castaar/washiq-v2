@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
 import { AttendanceLog, ContractReachedSent, User } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
+import { isVaguePersonName } from '@/lib/person-name';
 import { brusselsInstant } from '@/lib/dates';
 import type { AttendanceType } from '@/lib/attendance-hours';
 import { sendPushToUser, afterResponse } from '@/lib/push';
@@ -72,6 +73,9 @@ export async function POST(req: NextRequest) {
   const isExtern = body.personType === 'technician_extern' || body.personType === 'jobstudent';
   if (isExtern && !body.personName?.trim()) {
     return NextResponse.json({ error: 'personName required' }, { status: 400 });
+  }
+  if (isExtern && isVaguePersonName(body.personName!)) {
+    return NextResponse.json({ error: 'Vul de echte naam en/of firma in (bv. Pascal – Wash Partner), niet enkel "technieker".' }, { status: 400 });
   }
 
   // Owner/developer registering on behalf of an employee who forgot to

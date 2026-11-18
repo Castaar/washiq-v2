@@ -865,10 +865,20 @@ export async function CarwashPage({
       pauze_start: tp('neemtPauze', { name: attendanceName }),
       pauze_einde: tp('terugVanPauze', { name: attendanceName }),
     }[l.type as string] ?? tp('isAangekomen', { name: attendanceName });
+    // External visitor: who registered them and why (the note is typed at arrival;
+    // a departure without note shows the arrival's note)
+    const externNote = isExtern
+      ? ((l.note as string) || (isDeparture
+        ? ((dayAttendance.find((a) => a.type === 'opening' && (a.user_name as string) === (l.user_name as string)
+          && new Date(a.timestamp as Date).getTime() < ts.getTime() && (a.note as string))?.note as string) || '')
+        : ''))
+      : '';
     const subtitleParts = [
       isExtern ? tp('externeTechnieker') : undefined,
+      isExtern && externNote ? externNote : undefined,
       !isDeparture ? fmtTime(ts) : undefined,
       isDeparture && workedHours ? workedHours : undefined,
+      isExtern && (l.registered_by_name as string) ? tp('geregistreerdDoor', { name: l.registered_by_name as string }) : undefined,
     ].filter(Boolean);
     const attendanceDate = ts.toISOString().slice(0, 10);
     dayLogEntries.push({
