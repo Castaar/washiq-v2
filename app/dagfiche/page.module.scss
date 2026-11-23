@@ -21,3 +21,11 @@
     padding-bottom: calc(var(--bottomnav-height) + var(--space-6));
   }
 }
+
+.column {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

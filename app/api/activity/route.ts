@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
-import { ActivityLog, DailyChecklist, User } from '@/lib/models';
+import { ActivityLog, DailyChecklist, Defect, User } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import { sendPushToUser, afterResponse } from '@/lib/push';
 import type { Types } from 'mongoose';
@@ -106,6 +106,30 @@ export async function POST(req: NextRequest) {
         }
         ids.delete(session.userId);
         return User.find({ is_active: true, _id: { $in: [...ids] } }).select('_id').lean();
+      })()
+    : refType === 'defect'
+    // A reaction on a defect goes to whoever reported it, the owners and technicians
+    // of that carwash, developers, and everyone who reacted on it before (so an
+    // employee who joins the conversation keeps getting its updates).
+    ? (async () => {
+        const [defect, earlier] = await Promise.all([
+          Defect.findById(refId).select('reported_by').lean(),
+          ActivityLog.find({ ref_id: refId, ref_type: refType, action_type: 'comment' }).select('performed_by').lean(),
+        ]);
+        const ids = new Set<string>();
+        const reporter = (defect as { reported_by?: unknown } | null)?.reported_by;
+        if (reporter) ids.add(String(reporter));
+        for (const e of earlier) if (e.performed_by) ids.add(String(e.performed_by));
+        ids.delete(session.userId);
+        return User.find({
+          is_active: true,
+          _id: { $ne: session.userId },
+          $or: [
+            { _id: { $in: [...ids] } },
+            { role: 'developer' },
+            { site_ids: siteId, role: { $in: ['owner', 'technician'] } },
+          ],
+        }).select('_id').lean();
       })()
     : User.find({
         is_active: true,

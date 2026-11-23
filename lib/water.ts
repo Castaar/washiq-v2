@@ -81,6 +81,18 @@ async function openingWindows(siteId: string, from: string, to: string): Promise
   return out;
 }
 
+// First day the Shayp meter really measured: the first day with water that is followed
+// by another day with water. Before installation Shayp reports 0 L ("not measured"),
+// with sometimes a stray reading during testing (e.g. 60 L weeks before the meter was
+// placed) — a lone day like that is not the start.
+export async function firstMeasuredDay(siteId: string | Types.ObjectId): Promise<string | null> {
+  const rows = await IntegrationDay.find({ site_id: String(siteId), provider: 'shayp', water_liters: { $gt: 0 } })
+    .sort({ date: 1 }).select('date').limit(400).lean();
+  const dates = rows.map((r) => r.date as string);
+  const set = new Set(dates);
+  return dates.find((d) => set.has(addDays(d, 1))) ?? dates[dates.length - 1] ?? null;
+}
+
 export async function hasWaterMeter(siteId: string): Promise<boolean> {
   return !!(await SiteIntegration.exists({ site_id: siteId, provider: 'shayp', enabled: true, external_id: { $ne: '' } }));
 }
@@ -90,13 +102,13 @@ export async function waterOverview(siteId: string | Types.ObjectId, from: strin
   const sid = String(siteId);
   const [rows, first, windows, prices, washRows] = await Promise.all([
     IntegrationDay.find({ site_id: sid, provider: 'shayp', date: { $gte: from, $lte: to } }).sort({ date: 1 }).lean(),
-    IntegrationDay.findOne({ site_id: sid, provider: 'shayp', water_liters: { $gt: 0 } }).sort({ date: 1 }).select('date').lean(),
+    firstMeasuredDay(sid),
     openingWindows(sid, from, to),
     PriceConfig.find({ site_id: sid }).select('valid_from water_per_liter').lean(),
     IntegrationDay.find({ site_id: sid, provider: 'mycarwash', date: { $gte: from, $lte: to } }).select('date counters').lean(),
   ]);
   const washesByDay = new Map(washRows.map((w) => [w.date as string, washesOf(w.counters as Counter[])]));
-  const firstMeasured = (first?.date as string | undefined) ?? null;
+  const firstMeasured = first;
 
   const days: WaterDay[] = [];
   for (const r of rows) {
@@ -172,8 +184,7 @@ export interface IngavePeriod {
 // meter measured completely get a figure: a partial month would give a too low number.
 export async function waterPerIngave(siteId: string, limit = 6): Promise<IngavePeriod[]> {
   const entries = await WeeklyEntry.find({ site_id: siteId }).sort({ week_start: -1 }).limit(limit + 1).select('week_start program_counts').lean();
-  const first = await IntegrationDay.findOne({ site_id: siteId, provider: 'shayp', water_liters: { $gt: 0 } }).sort({ date: 1 }).select('date').lean();
-  const firstMeasured = (first?.date as string | undefined) ?? null;
+  const firstMeasured = await firstMeasuredDay(siteId);
   const out: IngavePeriod[] = [];
   for (let i = 0; i < Math.min(limit, entries.length - 1); i++) {
     const to = new Date(entries[i].week_start as Date).toISOString().slice(0, 10);

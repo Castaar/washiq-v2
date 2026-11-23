@@ -175,7 +175,11 @@
     "stapAndroid": "<b>Android:</b> lang drukken op het Glosiv-icoon → App-info → Meldingen → aanzetten.",
     "stapMacos": "<b>macOS:</b> Systeeminstellingen → Meldingen → Glosiv → aanzetten.",
     "stapWindows": "<b>Windows:</b> Instellingen → Systeem → Meldingen → Glosiv → aanzetten.",
-    "stapBrowser": "<b>In een browsertab (niet-geïnstalleerd):</b> klik het slotje naast de adresbalk → Site-instellingen → Meldingen → Toestaan."
+    "stapBrowser": "<b>In een browsertab (niet-geïnstalleerd):</b> klik het slotje naast de adresbalk → Site-instellingen → Meldingen → Toestaan.",
+    "testSturen": "Testmelding sturen",
+    "testVerstuurd": "Testmelding verstuurd. Krijg je binnen een minuut niets? Tik op 'Opnieuw activeren op dit toestel' en kijk of meldingen voor Glosiv aan staan in de instellingen van je gsm.",
+    "testGeenToestel": "Dit toestel is nog niet gekoppeld. Tik op 'Opnieuw activeren op dit toestel' en probeer opnieuw.",
+    "testMislukt": "Testmelding sturen is mislukt. Probeer later opnieuw."
   },
   "announcement": {
     "alleFilialen": "Alle filialen",
@@ -1610,5 +1614,12 @@
     "kolWagens": "Wagens",
     "kolWater": "Water",
     "nietVolledig": "meter mat niet de hele periode"
+  },
+  "voorJou": {
+    "titel": "Voor jou",
+    "openOpdrachten": "Openstaande opdrachten ({count})",
+    "jouwPlanning": "Jouw planning",
+    "bekijkAlle": "Bekijk alle",
+    "voorIedereen": "voor iedereen"
   }
 }

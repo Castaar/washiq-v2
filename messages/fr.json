@@ -1235,5 +1235,18 @@
     "kolWagens": "Voitures",
     "kolWater": "Eau",
     "nietVolledig": "compteur pas actif toute la période"
+  },
+  "voorJou": {
+    "titel": "Pour vous",
+    "openOpdrachten": "Tâches ouvertes ({count})",
+    "jouwPlanning": "Votre planning",
+    "bekijkAlle": "Tout voir",
+    "voorIedereen": "pour tout le monde"
+  },
+  "notificaties": {
+    "testSturen": "Envoyer une notification test",
+    "testVerstuurd": "Notification test envoyée. Rien reçu dans la minute ? Réactivez les notifications sur cet appareil et vérifiez que les notifications pour Glosiv sont activées dans les réglages de votre téléphone.",
+    "testGeenToestel": "Cet appareil n’est pas encore lié. Réactivez les notifications sur cet appareil et réessayez.",
+    "testMislukt": "L’envoi de la notification test a échoué. Réessayez plus tard."
   }
 }

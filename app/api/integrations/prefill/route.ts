@@ -4,6 +4,7 @@ import { IntegrationDay, SiteIntegration } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import { canManageSite } from '@/lib/permissions';
 import { addDays, brusselsDay, daysBetween, fillMissingDays } from '@/lib/integrations';
+import { firstMeasuredDay } from '@/lib/water';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -38,8 +39,7 @@ export async function GET(req: NextRequest) {
     if (provider === 'shayp') {
       // Before the meter was installed Shayp reports 0 L, which is "not measured", not
       // "no water used": days before the first measured day count as missing.
-      const first = await IntegrationDay.findOne({ site_id: siteId, provider, water_liters: { $gt: 0 } }).sort({ date: 1 }).select('date').lean();
-      const firstDay = (first?.date as string | undefined) ?? '9999-12-31';
+      const firstDay = (await firstMeasuredDay(siteId)) ?? '9999-12-31';
       days = days.filter((d) => (d.date as string) >= firstDay);
     }
     const have = new Set(days.map((d) => d.date as string));

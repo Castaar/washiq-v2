@@ -49,6 +49,22 @@ export function NotificationSettings() {
     }
   }
 
+  async function handleTest() {
+    setBusy(true);
+    setMessage('');
+    try {
+      // Make sure this device's subscription is registered first, then push to it
+      await registerPushSubscription();
+      const res = await fetch('/api/push/test', { method: 'POST' });
+      const data = (await res.json()) as { devices?: number };
+      setMessage(res.ok && data.devices ? t('testVerstuurd') : t('testGeenToestel'));
+    } catch {
+      setMessage(t('testMislukt'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (status === 'checking' || status === 'unsupported') return null;
 
   return (
@@ -58,6 +74,9 @@ export function NotificationSettings() {
           <p className={styles.status}>
             <span className={styles.dot} aria-hidden="true" /> {t('staanAan')}
           </p>
+          <button type="button" className={styles.linkBtn} onClick={handleTest} disabled={busy}>
+            {busy ? tCommon('bezig') : t('testSturen')}
+          </button>
           <button type="button" className={styles.linkBtn} onClick={handleResync} disabled={busy}>
             {busy ? tCommon('bezig') : t('opnieuwActiveren')}
           </button>

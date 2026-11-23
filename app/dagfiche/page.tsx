@@ -6,7 +6,8 @@ import { NavBar } from '@/components/layout/NavBar/NavBar';
 import { DagficheForm } from '@/components/forms/DagficheForm/DagficheForm';
 import type { TodayEvent } from '@/components/forms/DagficheForm/DagficheForm';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Site, WeeklyEntry, MaintenanceTask, MaintenanceLog, User, IncidentSchade, IncidentEhbo, Defect, StockDelivery, ChemicalStock, AttendanceLog } from '@/lib/models';
+import { Site, WeeklyEntry, MaintenanceTask, MaintenanceLog, User, IncidentSchade, IncidentEhbo, Defect, StockDelivery, ChemicalStock, AttendanceLog, Opdracht, Planning } from '@/lib/models';
+import { VoorJou } from '@/components/forms/VoorJou/VoorJou';
 import { getSession } from '@/lib/session';
 import { computeIsOverdue } from '@/lib/maintenance';
 import { filterSitesForUser, resolveActiveSite, redirectIfSetupNeeded, redirectWithSiteParam } from '@/lib/getUserSites';
@@ -133,10 +134,43 @@ export default async function DagfichePage({
     }),
   ].sort((a, b) => a.time.localeCompare(b.time));
 
+  // Open opdrachten and upcoming shifts for this person (staff only — owners plan them)
+  const isStaff = session && (userRole === 'employee' || userRole === 'technician');
+  const brusselsToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' }).format(now);
+  const [myOpdrachten, myShifts] = isStaff && siteId
+    ? await Promise.all([
+        Opdracht.find({
+          site_id: siteId,
+          is_done: false,
+          $or: [{ assigned_to_ids: session.userId }, { assigned_to_ids: { $size: 0 } }],
+        }).sort({ date: -1, created_at: -1 }).limit(5).select('date text assigned_to_ids').lean(),
+        Planning.find({ site_id: siteId, user_id: session.userId, date: { $gte: new Date(`${brusselsToday}T00:00:00Z`) } })
+          .sort({ date: 1, start_time: 1 }).limit(3).select('date start_time end_time note').lean(),
+      ])
+    : [[], []];
+
   return (
     <div className={styles.root}>
       <NavBar sites={allowedSites} activeSiteId={siteId} backHref="/" />
       <main className={styles.main}>
+        <div className={styles.column}>
+        <VoorJou
+          siteId={siteId ?? ''}
+          locale={locale}
+          opdrachten={myOpdrachten.map((o) => ({
+            id: (o._id as Types.ObjectId).toString(),
+            date: new Date(o.date as Date).toISOString().slice(0, 10),
+            text: o.text as string,
+            forEveryone: ((o.assigned_to_ids as unknown[]) ?? []).length === 0,
+          }))}
+          shifts={myShifts.map((p) => ({
+            id: (p._id as Types.ObjectId).toString(),
+            date: new Date(p.date as Date).toISOString().slice(0, 10),
+            start: (p.start_time as string) ?? '',
+            end: (p.end_time as string) ?? '',
+            note: (p.note as string) ?? '',
+          }))}
+        />
         <DagficheForm
           key={siteId}
           siteId={siteId}
@@ -147,6 +181,7 @@ export default async function DagfichePage({
           maintenanceTasks={maintenanceTasks}
           todayEvents={todayEvents}
         />
+        </div>
       </main>
     </div>
   );

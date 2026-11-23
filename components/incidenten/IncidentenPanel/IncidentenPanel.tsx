@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -82,6 +82,12 @@ export function IncidentenPanel({
     if (match) setOpenIncident(match);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
+
+  const defectFormRef = useRef<HTMLDivElement>(null);
+  function openDefectForm() {
+    setDefectFormOpen(true);
+    requestAnimationFrame(() => defectFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
 
   async function handleDefectSave() {
     if (!omschrijving.trim()) return;
@@ -177,10 +183,57 @@ export function IncidentenPanel({
       )}
 
       {/* ── Report tabs ───────────────────────────────────────── */}
+      {/* Always in both languages: the teams are mixed Dutch/French speaking */}
       <div className={styles.reportBtns}>
-        <Link href={schadeHref} className={styles.reportBtn}>{t('typeSchade')}</Link>
-        <Link href={ehboHref} className={styles.reportBtn}>{t('typeEhbo')}</Link>
+        <button
+          type="button"
+          className={[styles.reportBtn, defectFormOpen ? styles.reportBtnActive : ''].filter(Boolean).join(' ')}
+          onClick={() => (defectFormOpen ? setDefectFormOpen(false) : openDefectForm())}
+          aria-expanded={defectFormOpen}
+        >
+          <span>Defect melden</span>
+          <span className={styles.reportBtnSub}>Signaler panne</span>
+        </button>
+        <Link href={schadeHref} className={styles.reportBtn}>
+          <span>Schadegeval</span>
+          <span className={styles.reportBtnSub}>Dégât véhicule</span>
+        </Link>
+        <Link href={ehboHref} className={styles.reportBtn}>
+          <span>EHBO</span>
+          <span className={styles.reportBtnSub}>Accident de travail</span>
+        </Link>
       </div>
+
+      {defectFormOpen && (
+        <div className={styles.defectPanel} ref={defectFormRef}>
+          <h2 className={styles.sectionTitle}>{t('technischDefectMelden')}</h2>
+          <textarea
+            className={styles.defectTextarea}
+            placeholder={t('omschrijfProbleem')}
+            value={omschrijving}
+            onChange={(e) => setOmschrijving(e.target.value)}
+            rows={3}
+          />
+          <div className={styles.ernstRow}>
+            <span className={styles.ernstLabel}>{t('ernst')}</span>
+            <SeverityChips value={ernst} onChange={setErnst} />
+          </div>
+          <PhotoUpload photos={defectPhotos} onChange={setDefectPhotos} maxPhotos={5} />
+          <div className={styles.defectFormActions}>
+            <button type="button" className={styles.defectCancelBtn} onClick={() => setDefectFormOpen(false)}>
+              {tCommon('annuleren')}
+            </button>
+            <button
+              type="button"
+              className={styles.defectSaveBtn}
+              onClick={handleDefectSave}
+              disabled={saving || !omschrijving.trim()}
+            >
+              {saved ? t('opgeslagen') : saving ? tCommon('bezig') : t('defectOpslaan')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ── Incident list ─────────────────────────────────────── */}
       <div className={styles.listHeader}>
@@ -250,38 +303,8 @@ export function IncidentenPanel({
         </button>
       )}
 
-      {/* ── Defect quick-report (collapsible, like Dagfiche) ──── */}
-      {defectFormOpen ? (
-        <div className={styles.defectPanel}>
-          <h2 className={styles.sectionTitle}>{t('technischDefectMelden')}</h2>
-          <textarea
-            className={styles.defectTextarea}
-            placeholder={t('omschrijfProbleem')}
-            value={omschrijving}
-            onChange={(e) => setOmschrijving(e.target.value)}
-            rows={3}
-          />
-          <div className={styles.ernstRow}>
-            <span className={styles.ernstLabel}>{t('ernst')}</span>
-            <SeverityChips value={ernst} onChange={setErnst} />
-          </div>
-          <PhotoUpload photos={defectPhotos} onChange={setDefectPhotos} maxPhotos={5} />
-          <div className={styles.defectFormActions}>
-            <button type="button" className={styles.defectCancelBtn} onClick={() => setDefectFormOpen(false)}>
-              {tCommon('annuleren')}
-            </button>
-            <button
-              type="button"
-              className={styles.defectSaveBtn}
-              onClick={handleDefectSave}
-              disabled={saving || !omschrijving.trim()}
-            >
-              {saved ? t('opgeslagen') : saving ? tCommon('bezig') : t('defectOpslaan')}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button type="button" className={styles.openDefectBtn} onClick={() => setDefectFormOpen(true)}>
+      {!defectFormOpen && (
+        <button type="button" className={styles.openDefectBtn} onClick={openDefectForm}>
           {t('openDefectMelden')}
         </button>
       )}
