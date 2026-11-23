@@ -203,8 +203,19 @@ export async function waterPerIngave(siteId: string, limit = 6): Promise<IngaveP
 
 // Leak / unusual use outside opening hours on `day`, compared with the 14 days before.
 // Returns a message, or null when nothing stands out.
-export function waterAnomaly(day: WaterDay, previous: WaterDay[]): { kind: 'leak' | 'night'; liters: number } | null {
+export const CONTINUOUS_MIN_LITERS_PER_HOUR = 50;
+
+export function waterAnomaly(day: WaterDay, previous: WaterDay[]): { kind: 'leak' | 'continuous' | 'night'; liters: number; perHour?: number } | null {
   if (day.leak >= 50) return { kind: 'leak', liters: day.leak };
+  // Water that never stops at night (every hour 00–06 at least 50 L): osmosis and
+  // softener switch on and off, so a flow that keeps running is a leak or a valve or
+  // float that stays open. Needs no history, so a new meter is covered from day one,
+  // and a flow that keeps running does not become "normal" over time.
+  const night = day.hourly.slice(0, 6);
+  const minNight = Math.min(...night);
+  if (night.length === 6 && minNight >= CONTINUOUS_MIN_LITERS_PER_HOUR) {
+    return { kind: 'continuous', liters: day.closed, perHour: minNight };
+  }
   const prev = previous.map((d) => d.closed).sort((a, b) => a - b);
   const median = prev.length ? prev[Math.floor(prev.length / 2)] : 0;
   // Osmosis/softener run every night: only alert when clearly above that usual level

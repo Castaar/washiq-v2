@@ -49,9 +49,12 @@ async function waterAlerts(siteId: string, days: string[]): Promise<number> {
     const a = waterAnomaly(day, previous);
     if (!a) continue;
     const when = date.split('-').reverse().join('/');
+    const fmt = (n: number) => n.toLocaleString('nl-BE');
     await notifySiteManagersNow(siteId, a.kind === 'leak'
-      ? { title: `Mogelijk waterlek — ${name}`, body: `Shayp mat ${a.liters.toLocaleString('nl-BE')} L lekverlies op ${when}. Controleer kranen, kleppen en leidingen.`, url: `/water?site=${siteId}` }
-      : { title: `Ongewoon waterverbruik buiten openingsuren — ${name}`, body: `${a.liters.toLocaleString('nl-BE')} L buiten de openingsuren op ${when}, meer dan normaal. Osmose, ontharder of een lek?`, url: `/water?site=${siteId}` });
+      ? { title: `Mogelijk waterlek — ${name}`, body: `Shayp mat ${fmt(a.liters)} L lekverlies op ${when}. Controleer kranen, kleppen en leidingen.`, url: `/water?site=${siteId}` }
+      : a.kind === 'continuous'
+      ? { title: `Dringend: water stopt niet — ${name}`, body: `Op ${when} liep er de hele nacht water, elk uur minstens ${fmt(a.perHour ?? 0)} L (${fmt(a.liters)} L buiten de openingsuren). Mogelijk lek, of een klep of vlotter die openstaat. Laat dit zo snel mogelijk nakijken.`, url: `/water?site=${siteId}` }
+      : { title: `Ongewoon waterverbruik buiten openingsuren — ${name}`, body: `${fmt(a.liters)} L buiten de openingsuren op ${when}, meer dan normaal. Osmose, ontharder of een lek?`, url: `/water?site=${siteId}` });
     await IntegrationDay.updateOne({ site_id: siteId, provider: 'shayp', date }, { $set: { alert_sent_at: new Date() } });
     sent++;
   }
