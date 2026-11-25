@@ -840,6 +840,12 @@ export async function CarwashPage({
   // events — check-in/out, deliveries, dagfiche, onderhoud done, incidents.
   const dayLogEntries: { ts: number; item: AlertItem }[] = [];
 
+  // Technicians with an account: their arrival/departure opens their day overview
+  const attendanceUserIds = [...new Set(dayAttendance.map((l) => String(l.user_id ?? '')).filter(Boolean))];
+  const technicianIds = new Set(attendanceUserIds.length
+    ? (await User.find({ _id: { $in: attendanceUserIds }, role: 'technician' }).select('_id').lean()).map((u) => String(u._id))
+    : []);
+
   for (const l of dayAttendance) {
     const ts = new Date(l.timestamp as Date);
     const isExtern = (l.person_type as string) === 'technician_extern';
@@ -891,7 +897,9 @@ export async function CarwashPage({
         date: fmtTime(ts),
         severity: 'low' as const,
         iconName: 'check',
-        href: `/planning?site=${siteId}&week=${attendanceDate}`,
+        href: isExtern || technicianIds.has(String(l.user_id ?? ''))
+          ? `/dagoverzicht?site=${siteId}&date=${brusselsDay(ts)}&person=${encodeURIComponent(isExtern ? `x:${(l.user_name as string) ?? ''}` : String(l.user_id))}`
+          : `/planning?site=${siteId}&week=${attendanceDate}`,
       },
     });
   }

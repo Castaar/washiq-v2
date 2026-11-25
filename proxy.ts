@@ -59,6 +59,7 @@ export async function proxy(req: NextRequest) {
       pathname.startsWith('/historiek') ||
       pathname.startsWith('/instellingen') ||
       pathname.startsWith('/water') ||
+      pathname.startsWith('/dagoverzicht') ||
       pathname.startsWith('/dagfiches') ||
       pathname.startsWith('/setup') ||
       pathname.startsWith('/technieker') ||

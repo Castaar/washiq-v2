@@ -1105,7 +1105,12 @@
       "begin": "Begin",
       "perWagenUnit": "{unit}/wagen",
       "geenData": "Geen verbruiksdata beschikbaar. Voeg maandelijkse ingaves toe om grafieken te zien.",
-      "alleProducten": "Alle producten"
+      "alleProducten": "Alle producten",
+      "energie": "Energie",
+      "chemie": "Chemie",
+      "doekjes": "Doekjes",
+      "euroPerWasbeurt": "€/wasbeurt",
+      "literPerWasbeurt": "L/wasbeurt"
     },
     "fallback": {
       "schade": "Schade",
@@ -1210,7 +1215,11 @@
       "beginsaldo": "Beginsaldo",
       "standTeller": "Stand teller",
       "wagensAantal": "{count} wagens"
-    }
+    },
+    "kostPerWasbeurtTitle": "Kostprijs per wasbeurt — {site}",
+    "kostPerWasbeurtSub": "In euro per wasbeurt, per maandelijkse ingave: water, energie (factuur), chemie en doekjes (uit de voorraadtellingen, met de prijzen uit Instellingen).",
+    "literPerWasbeurtTitle": "Verbruik per wasbeurt — {site}",
+    "literPerWasbeurtSub": "In liter per wasbeurt, per maandelijkse ingave. Water op de linkse as, chemie op de rechtse as (zonder zout en flockmiddel)."
   },
   "ingave": {
     "kiesDatum": "Kies een datum in de week die u wilt invullen",
@@ -1621,5 +1630,28 @@
     "jouwPlanning": "Jouw planning",
     "bekijkAlle": "Bekijk alle",
     "voorIedereen": "voor iedereen"
+  },
+  "dagoverzicht": {
+    "titel": "Dagoverzicht {name}",
+    "onbekend": "onbekend",
+    "externeTechnieker": "Externe technieker",
+    "technieker": "Technieker",
+    "medewerker": "Medewerker",
+    "vorigeDag": "Vorige dag",
+    "volgendeDag": "Volgende dag",
+    "gewerkt": "{uren} u gewerkt",
+    "niets": "Niets geregistreerd op deze dag.",
+    "aangekomen": "Aangekomen",
+    "vertrokken": "Vertrokken",
+    "pauzeStart": "Pauze",
+    "pauzeEinde": "Terug van pauze",
+    "geregistreerdDoor": "geregistreerd door {name}",
+    "onderhoud": "Onderhoud uitgevoerd: {task}",
+    "defectOpgelost": "Defect opgelost",
+    "defectGemeld": "Defect gemeld",
+    "reactie": "Reactie",
+    "opdrachtAfgewerkt": "Opdracht afgewerkt",
+    "externUitleg": "Een externe technieker heeft geen account in de app. Je ziet enkel de aankomst, het vertrek en de opmerking die bij het registreren werd ingevuld.",
+    "aanwezigSinds": "Aanwezig sinds {tijd}"
   }
 }

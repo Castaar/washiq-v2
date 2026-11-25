@@ -22,6 +22,9 @@ export interface ChemieDataPoint {
 export interface ChemieChartProps {
   data: ChemieDataPoint[];
   products: { name: string; unit: string }[];
+  // Series drawn against a second Y axis on the right (for values on another scale,
+  // e.g. chemistry in liters next to water in liters per wash)
+  rightAxis?: string[];
 }
 
 const COLORS = [
@@ -29,7 +32,7 @@ const COLORS = [
   '#10b981', '#f97316', '#06b6d4', '#ec4899', '#84cc16',
 ];
 
-export function ChemieChart({ data, products }: ChemieChartProps) {
+export function ChemieChart({ data, products, rightAxis = [] }: ChemieChartProps) {
   const t = useTranslations('historiek.chart');
   const [activeProduct, setActiveProduct] = useState<string | null>(null);
 
@@ -73,11 +76,22 @@ export function ChemieChart({ data, products }: ChemieChartProps) {
             axisLine={false}
           />
           <YAxis
+            yAxisId="left"
             tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
             tickLine={false}
             axisLine={false}
             width={40}
           />
+          {rightAxis.length > 0 && (
+            <YAxis
+              yAxisId="right"
+              orientation="right"
+              tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+              tickLine={false}
+              axisLine={false}
+              width={44}
+            />
+          )}
           <Tooltip
             contentStyle={{
               background: 'var(--color-surface)',
@@ -95,6 +109,7 @@ export function ChemieChart({ data, products }: ChemieChartProps) {
               key={p.name}
               type="monotone"
               dataKey={p.name}
+              yAxisId={rightAxis.includes(p.name) ? 'right' : 'left'}
               name={`${p.name} (${p.unit})`}
               stroke={COLORS[products.indexOf(p) % COLORS.length]}
               strokeWidth={2}

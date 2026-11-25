@@ -11,11 +11,12 @@ import type { ChemieDataPoint } from '@/components/historiek/ChemieChart/ChemieC
 import { EventHistoryPanel } from '@/components/historiek/EventHistoryPanel/EventHistoryPanel';
 import type { DefectHistoryItem, SchadeHistoryItem, OrderHistoryItem, MaintenanceHistoryItem, StockLedgerItem } from '@/components/historiek/EventHistoryPanel/EventHistoryPanel';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Site, WashProgram, WeeklyEntry, ChemicalStock, StockReading, User, EnergyBill, Defect, IncidentSchade, IncidentEhbo, OrderRequest, MaintenanceLog, StockDelivery, StockTransfer, StockAdjustment } from '@/lib/models';
+import { Site, WashProgram, WeeklyEntry, ChemicalStock, StockReading, User, EnergyBill, PriceConfig, Defect, IncidentSchade, IncidentEhbo, OrderRequest, MaintenanceLog, StockDelivery, StockTransfer, StockAdjustment } from '@/lib/models';
 import { getSession } from '@/lib/session';
 import type { Types } from 'mongoose';
 import { entryDateFilter, statsFromInstant, billBeforeStatsFrom } from '@/lib/statsFrom';
 import { counterOffset } from '@/lib/counter';
+import { priceAt, pricePerStockUnit } from '@/lib/prices';
 import { filterSitesForUser, resolveActiveSite, redirectIfSetupNeeded, redirectWithSiteParam } from '@/lib/getUserSites';
 import styles from './page.module.scss';
 
@@ -124,35 +125,6 @@ export default async function HistoriekPage({
     ),
   }));
 
-  // ── Build weekly chart data: water + elektriciteit per wassing ──
-  // Series names double as chart data keys (display only, never stored)
-  const waterName = th('chart.water');
-  const elektriciteitName = th('chart.elektriciteit');
-  const allProducts = [{ name: waterName, unit: th('chart.unitWater') }, { name: elektriciteitName, unit: th('chart.unitElektriciteit') }];
-
-  function weekLabel(date: Date): string {
-    const d = new Date(date);
-    return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-  }
-
-  const entryChartData: ChemieDataPoint[] = entryDocs.map((e) => {
-    const row: ChemieDataPoint = { week: weekLabel(new Date(e.week_start as Date)) };
-    const totalWagens = ((e.program_counts ?? []) as { count?: number }[]).reduce((s, pc) => s + (pc.count ?? 0), 0);
-    if (totalWagens > 0) {
-      const weekStart = new Date(e.week_start as Date);
-      const billKey = `${weekStart.getUTCFullYear()}-${weekStart.getUTCMonth() + 1}`;
-      const billAmount = energyBillsByMonth[billKey] ?? 0;
-      row[waterName] = Math.round(((e.water_liters ?? 0) / totalWagens) * 1000) / 1000;
-      row[elektriciteitName] = Math.round((billAmount / totalWagens) * 100) / 100;
-    }
-    return row;
-  });
-
-  // Prepend a "Begin" baseline point with 0 for all products
-  const beginRow: ChemieDataPoint = { week: th('chart.begin') };
-  for (const p of allProducts) beginRow[p.name] = 0;
-  const chartData: ChemieDataPoint[] = entryDocs.length > 0 ? [beginRow, ...entryChartData] : [];
-
   // Counts marked "ongeldig" are skipped in every calculation (their neighbours merge).
   // Counts before stats_from are left out, so the first count after it is the baseline.
   const statsFromAt = statsFromInstant(statsFrom);
@@ -239,6 +211,72 @@ export default async function HistoriekPage({
     return [...byLabel.values()];
   })();
   const chemiePerWagenProducts = chemieProducts.map((p) => ({ name: p.name, unit: th('chart.perWagenUnit', { unit: p.unit }) }));
+
+  // ── Per wasbeurt, per maandelijkse ingave: kost in € en verbruik in liter ──
+  // Each ingave closes a period (day after the previous ingave → its own date). Water
+  // and wagens come from the ingave, energy from the month's bill, chemistry and
+  // cloths from the stock counts in that period (counts are made on the ingave date),
+  // priced with the price version valid at the ingave date.
+  const priceDocs = siteId ? await PriceConfig.find({ site_id: siteId }).select('valid_from water_per_liter chemicals').lean() : [];
+  const isCloth = (name: string, unit: string) => /doek/i.test(name) || /^(st|stuks?)$/i.test(unit);
+  const isWaterTreatment = (name: string) => /zout|flock/i.test(name);
+  const serie = {
+    water: th('chart.water'),
+    energie: th('chart.energie'),
+    chemie: th('chart.chemie'),
+    doekjes: th('chart.doekjes'),
+  };
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  const r3 = (v: number) => Math.round(v * 1000) / 1000;
+  const costRows: ChemieDataPoint[] = [];
+  const literRows: ChemieDataPoint[] = [];
+  entryWagens.forEach((e, i) => {
+    if (e.wagens <= 0) return;
+    const entry = entryDocs[i];
+    const at = new Date(entry.week_start as Date);
+    const label = at.toLocaleDateString(loc, { month: 'short', year: '2-digit', timeZone: 'UTC' });
+    const price = priceAt(priceDocs as { valid_from?: Date; water_per_liter?: number; chemicals?: { name: string; price_per_unit?: number; price_unit?: string; liters_per_1000kg?: number }[] }[], at);
+    const waterM3 = (entry.water_liters as number) ?? 0;
+    const bill = energyBillsByMonth[`${at.getUTCFullYear()}-${at.getUTCMonth() + 1}`];
+    const cost: ChemieDataPoint = { week: label };
+    const liters: ChemieDataPoint = { week: label };
+    if (waterM3 > 0) {
+      cost[serie.water] = r2((waterM3 * (price?.water_per_liter ?? 0)) / e.wagens);
+      liters[serie.water] = r2((waterM3 * 1000) / e.wagens);
+    }
+    if (bill) cost[serie.energie] = r2(bill / e.wagens);
+    // Stock counts in this period (none before the first ingave: no start point)
+    const prevDay = i > 0 ? entryWagens[i - 1].day : null;
+    if (prevDay) {
+      let chemEuro = 0, clothEuro = 0, chemLiters = 0, hasChem = false, hasCloth = false;
+      const perProduct = new Map<string, { unit: string; amount: number }>();
+      for (const r of validReadings) {
+        const day = brusselsDay(r.recorded_at as Date);
+        if (day <= prevDay || day > e.day || r.consumption == null) continue;
+        const name = r.name as string;
+        const cur = perProduct.get(name) ?? { unit: (r.unit as string) ?? '', amount: 0 };
+        cur.amount += r.consumption as number;
+        perProduct.set(name, cur);
+      }
+      for (const [name, { unit, amount }] of perProduct) {
+        // A product whose stock rose without a logged delivery has no usable figure
+        const used = Math.max(0, amount);
+        const euro = used * pricePerStockUnit(price?.chemicals?.find((c) => c.name === name));
+        if (isCloth(name, unit)) { clothEuro += euro; hasCloth = true; continue; }
+        chemEuro += euro; hasChem = true;
+        if (/^l$/i.test(unit) && !isWaterTreatment(name)) chemLiters += used;
+      }
+      if (hasChem) {
+        cost[serie.chemie] = r2(chemEuro / e.wagens);
+        liters[serie.chemie] = r3(chemLiters / e.wagens);
+      }
+      if (hasCloth) cost[serie.doekjes] = r2(clothEuro / e.wagens);
+    }
+    if (Object.keys(cost).length > 1) costRows.push(cost);
+    if (Object.keys(liters).length > 1) literRows.push(liters);
+  });
+  const costProducts = [serie.water, serie.energie, serie.chemie, serie.doekjes].map((name) => ({ name, unit: th('chart.euroPerWasbeurt') }));
+  const literProducts = [serie.water, serie.chemie].map((name) => ({ name, unit: th('chart.literPerWasbeurt') }));
 
   // ── Verbruik in liters per periode tussen twee tellingen ──────
   const [ledgerDeliveries, ledgerTransfers, ledgerAdjustments] = siteId
@@ -478,14 +516,23 @@ export default async function HistoriekPage({
       <NavBar sites={allowedSites} activeSiteId={siteId ?? ''} backHref={backHref} />
       <main className={styles.main}>
 
-        {/* ── Verbruiksgrafieken ──────────────────────────────── */}
-        {!isSelfcarwash && allProducts.length > 0 && (
+        {/* ── Kost en verbruik per wasbeurt ───────────────────── */}
+        {!isSelfcarwash && (
           <div className={styles.card}>
             <div className={styles.header}>
-              <h2 className={styles.title}>{th('verbruikPerWassingTitle', { site: siteName })}</h2>
-              <p className={styles.subtitle}>{th('verbruikPerWassingSub')}</p>
+              <h2 className={styles.title}>{th('kostPerWasbeurtTitle', { site: siteName })}</h2>
+              <p className={styles.subtitle}>{th('kostPerWasbeurtSub')}</p>
             </div>
-            <ChemieChart data={chartData} products={allProducts} />
+            <ChemieChart data={costRows} products={costProducts} />
+          </div>
+        )}
+        {!isSelfcarwash && (
+          <div className={styles.card}>
+            <div className={styles.header}>
+              <h2 className={styles.title}>{th('literPerWasbeurtTitle', { site: siteName })}</h2>
+              <p className={styles.subtitle}>{th('literPerWasbeurtSub')}</p>
+            </div>
+            <ChemieChart data={literRows} products={literProducts} rightAxis={[serie.chemie]} />
           </div>
         )}
 
