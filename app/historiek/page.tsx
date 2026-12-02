@@ -130,13 +130,18 @@ export default async function HistoriekPage({
   // Counts before stats_from are left out, so the first count after it is the baseline.
   const statsFromAt = statsFromInstant(statsFrom);
   const validReadings = readingDocs.filter((r) => !r.is_invalid && (!statsFromAt || (r.recorded_at as Date) >= statsFromAt));
+  // Per-product views only show products that still exist: readings of a deleted product
+  // (e.g. "Flock" in L, replaced by "Flockmiddel" in kg) would show up as a stray row.
+  // Costs per wash keep using every reading, so past months stay complete.
+  const existingChem = new Set(stockDocs.map((s) => String(s._id)));
+  const productReadings = validReadings.filter((r) => existingChem.has(String(r.chemical_id)));
 
   // ── Build monthly chart data: chemie-verbruik per product, uit voorraadtellingen ──
-  const productReadingNames = [...new Set(validReadings.map((r) => r.name as string))];
+  const productReadingNames = [...new Set(productReadings.map((r) => r.name as string))];
   const chemieProducts = productReadingNames.length > 0
     ? productReadingNames.map((name) => ({
         name,
-        unit: (validReadings.find((r) => r.name === name)?.unit as string) ?? 'L',
+        unit: (productReadings.find((r) => r.name === name)?.unit as string) ?? 'L',
       }))
     : stockDocs.map((s) => ({ name: s.name as string, unit: (s.unit as string) ?? 'L' }));
 
@@ -159,7 +164,7 @@ export default async function HistoriekPage({
       return d.toISOString().slice(0, 10);
     };
     const prevByProduct = new Map<string, Date>();
-    for (const r of validReadings) {
+    for (const r of productReadings) {
       const name = r.name as string;
       const at = r.recorded_at as Date;
       const prev = prevByProduct.get(name);
@@ -195,7 +200,7 @@ export default async function HistoriekPage({
   const chemiePerWagenData: ChemieDataPoint[] = (() => {
     const byLabel = new Map<string, ChemieDataPoint>();
     const prevByProduct = new Map<string, Date>();
-    for (const r of validReadings) {
+    for (const r of productReadings) {
       const name = r.name as string;
       const at = r.recorded_at as Date;
       const prev = prevByProduct.get(name);
@@ -293,7 +298,7 @@ export default async function HistoriekPage({
     rows.map(pick).filter((r) => r.id === cid && r.at > from && r.at <= to).reduce((sum, r) => sum + r.q, 0);
   const verbruikProducts: VerbruikProduct[] = (() => {
     const byChem = new Map<string, { name: string; unit: string; list: typeof readingDocs }>();
-    for (const r of validReadings) {
+    for (const r of productReadings) {
       const cid = idStr(r.chemical_id);
       if (!byChem.has(cid)) byChem.set(cid, { name: r.name as string, unit: (r.unit as string) ?? '', list: [] });
       byChem.get(cid)!.list.push(r);
