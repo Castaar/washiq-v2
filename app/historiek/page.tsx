@@ -17,6 +17,7 @@ import type { Types } from 'mongoose';
 import { entryDateFilter, statsFromInstant, billBeforeStatsFrom } from '@/lib/statsFrom';
 import { counterOffset } from '@/lib/counter';
 import { priceAt, pricePerStockUnit } from '@/lib/prices';
+import { orderStatusOf, orderStepsOf } from '@/lib/order-status';
 import { filterSitesForUser, resolveActiveSite, redirectIfSetupNeeded, redirectWithSiteParam } from '@/lib/getUserSites';
 import styles from './page.module.scss';
 
@@ -422,6 +423,8 @@ export default async function HistoriekPage({
     isHandled: Boolean(o.is_handled),
     requestedByName: (o.requested_by_name as string) || '',
     requestedAt: (o.requested_at as Date).toISOString(),
+    status: orderStatusOf(o),
+    lastStep: (() => { const st = orderStepsOf(o); return st.length > 1 ? st[st.length - 1] : null; })(),
   }));
 
   // Undo only applies to the most recent completion of a task.

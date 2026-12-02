@@ -9,6 +9,7 @@ import { Site, User, OrderItem, OrderRequest } from '@/lib/models';
 import { getSession } from '@/lib/session';
 import { getTranslationMap, translateContent } from '@/lib/contentTranslations';
 import { filterSitesForUser, resolveActiveSite, redirectWithSiteParam } from '@/lib/getUserSites';
+import { orderStatusOf, orderStepsOf } from '@/lib/order-status';
 import styles from './page.module.scss';
 
 export default async function OrdersPage({
@@ -63,6 +64,8 @@ export default async function OrdersPage({
     requested_at: (d.requested_at as Date).toISOString(),
     is_handled: d.is_handled as boolean,
     handled_by_name: (d.handled_by_name as string) ?? '',
+    status: orderStatusOf(d),
+    steps: orderStepsOf(d),
   }));
 
   const otherSites = allowedSites.filter((s) => s.id !== siteId).map((s) => ({ id: s.id, name: s.name }));

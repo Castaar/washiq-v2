@@ -4,6 +4,7 @@ import { OrderItem, OrderRequest, User, Site } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import { sendPushToUser } from '@/lib/push';
 import type { Types } from 'mongoose';
+import { orderStatusOf, orderStepsOf } from '@/lib/order-status';
 
 // GET /api/orders/requests?siteId=xxx — open + recent requests, for everyone
 // working on that site (colleagues need to see what's already been ordered).
@@ -29,6 +30,8 @@ export async function GET(req: NextRequest) {
       requested_at: (d.requested_at as Date).toISOString(),
       is_handled: d.is_handled,
       handled_by_name: d.handled_by_name ?? '',
+      status: orderStatusOf(d),
+      steps: orderStepsOf(d),
     })),
   );
 }
@@ -54,6 +57,7 @@ export async function POST(req: NextRequest) {
     details: body.details?.trim() ?? '',
     requested_by: session.userId,
     requested_by_name: session.name,
+    status: 'aangevraagd',
   });
 
   const [siteDoc, notifyUsers] = await Promise.all([

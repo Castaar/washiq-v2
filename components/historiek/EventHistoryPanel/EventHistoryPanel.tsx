@@ -40,6 +40,9 @@ export interface OrderHistoryItem {
   isHandled: boolean;
   requestedByName: string;
   requestedAt: string;
+  status: string;
+  // Latest status change after the request (who / when), if any
+  lastStep: { status: string; byName: string; at: string } | null;
 }
 
 export interface MaintenanceHistoryItem {
@@ -92,6 +95,7 @@ const LEDGER_ENDPOINT: Record<StockLedgerItem['kind'], string> = {
 export function EventHistoryPanel({ defects, schades, orders, maintenance, stockLedger }: EventHistoryPanelProps) {
   const router = useRouter();
   const t = useTranslations('historiek.events');
+  const tOrders = useTranslations('orders');
   const loc = useLocale() === 'fr' ? 'fr-BE' : 'nl-BE';
   const { showToast } = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -250,14 +254,19 @@ export function EventHistoryPanel({ defects, schades, orders, maintenance, stock
         <div className={styles.list}>
           {orders.length === 0 && <p className={styles.empty}>{t('geenBestellingen')}</p>}
           {orders.map((o) => (
-            <div key={o.id} className={[styles.row, o.isHandled ? styles.rowDone : ''].join(' ')}>
+            <div key={o.id} className={[styles.row, o.status === 'geleverd' || o.status === 'geannuleerd' ? styles.rowDone : ''].join(' ')}>
               <div className={styles.rowBody}>
                 <span className={styles.rowTitle}>{o.itemName}</span>
                 {o.details && <span className={styles.rowSub}>{o.details}</span>}
                 <span className={styles.rowMeta}>{o.requestedByName} · {fmtDate(o.requestedAt, loc)}</span>
+                {o.lastStep && (
+                  <span className={styles.rowMeta}>
+                    {tOrders(`stap.${o.lastStep.status}`, { name: o.lastStep.byName || '—' })} · {fmtDate(o.lastStep.at, loc)}
+                  </span>
+                )}
               </div>
-              <span className={[styles.badge, o.isHandled ? styles.badgeDone : styles.badgeOpen].join(' ')}>
-                {o.isHandled ? t('besteld') : t('open')}
+              <span className={[styles.badge, o.status === 'aangevraagd' ? styles.badgeOpen : styles.badgeDone].join(' ')}>
+                {tOrders(`status.${o.status}`)}
               </span>
               <button
                 type="button"

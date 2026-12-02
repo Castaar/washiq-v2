@@ -96,7 +96,7 @@
 .itemCard,
 .requestCard {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3);
   background: var(--color-bg-tertiary);
@@ -339,4 +339,52 @@
   transition: opacity 0.15s;
 
   &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+
+// ── Status of a bestelling ───────────────────────────────────
+.steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 2px;
+}
+
+.step {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.requestActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.statusBadge {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.status_aangevraagd { color: var(--color-accent-amber); border-color: var(--color-accent-amber-border); }
+.status_besteld { color: var(--color-accent-blue, #3b82f6); border-color: currentColor; }
+.status_geleverd { color: var(--color-accent-teal); border-color: var(--color-accent-teal); }
+.status_geannuleerd { color: var(--color-text-muted); }
+
+.statusSelect {
+  height: 30px;
+  padding: 0 var(--space-2);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  font-size: 0.75rem;
+  font-family: inherit;
 }

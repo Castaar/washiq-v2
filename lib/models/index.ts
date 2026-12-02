@@ -850,7 +850,13 @@ export interface IOrderRequest extends Document {
   is_handled: boolean;
   handled_by_name: string;
   handled_at?: Date;
+  status?: OrderStatus;
+  status_history?: { status: OrderStatus; by_name: string; at: Date }[];
 }
+// aangevraagd → besteld → geleverd (or geannuleerd). is_handled stays in sync
+// (= no longer waiting for the owner) for the places that only need open/handled.
+export type OrderStatus = 'aangevraagd' | 'besteld' | 'geleverd' | 'geannuleerd';
+export const ORDER_STATUSES: OrderStatus[] = ['aangevraagd', 'besteld', 'geleverd', 'geannuleerd'];
 const OrderRequestSchema = new Schema<IOrderRequest>({
   site_id: { type: Schema.Types.ObjectId, ref: 'Site', required: true },
   item_id: { type: Schema.Types.ObjectId, ref: 'OrderItem', required: true },
@@ -863,6 +869,8 @@ const OrderRequestSchema = new Schema<IOrderRequest>({
   is_handled: { type: Boolean, default: false },
   handled_by_name: { type: String, default: '' },
   handled_at: { type: Date },
+  status: { type: String, enum: ['aangevraagd', 'besteld', 'geleverd', 'geannuleerd'] },
+  status_history: [{ _id: false, status: String, by_name: String, at: Date }],
 });
 OrderRequestSchema.index({ site_id: 1, is_handled: 1 });
 export const OrderRequest = models.OrderRequest || model<IOrderRequest>('OrderRequest', OrderRequestSchema);

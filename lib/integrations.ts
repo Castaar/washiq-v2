@@ -211,8 +211,12 @@ export async function fillMissingDays(link: LinkDoc, from: string, to: string, l
   const yesterday = addDays(brusselsDay(new Date()), -1);
   const wanted = daysBetween(from, to < yesterday ? to : yesterday).slice(-limit);
   if (wanted.length === 0) return;
+  // A day fetched while it was still running (the every-few-hours MyCarwash run) only
+  // holds the count so far: fetch it again so the ingave gets the full day.
   const have = new Set(
-    (await IntegrationDay.find({ site_id: link.site_id, provider: link.provider, date: { $in: wanted } }).select('date').lean()).map((d) => d.date as string),
+    (await IntegrationDay.find({ site_id: link.site_id, provider: link.provider, date: { $in: wanted } }).select('date fetched_at').lean())
+      .filter((d) => !d.fetched_at || new Date(d.fetched_at as Date).getTime() >= brusselsInstant(addDays(d.date as string, 1), '00:00:00').getTime())
+      .map((d) => d.date as string),
   );
   const missing = wanted.filter((d) => !have.has(d));
   if (missing.length === 0) return;

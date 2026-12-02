@@ -749,7 +749,21 @@
     "geenBestellingen": "Geen bestellingen.",
     "vinkjeBesteld": "✓ Besteld",
     "markeerBesteld": "Markeer besteld",
-    "aangevraagd": "Aangevraagd"
+    "aangevraagd": "Aangevraagd",
+    "status": {
+      "aangevraagd": "Aangevraagd",
+      "besteld": "Besteld",
+      "geleverd": "Geleverd",
+      "geannuleerd": "Geannuleerd"
+    },
+    "stap": {
+      "aangevraagd": "Aangevraagd door {name}",
+      "besteld": "Besteld door {name}",
+      "geleverd": "Geleverd — aangeduid door {name}",
+      "geannuleerd": "Geannuleerd door {name}"
+    },
+    "statusWijzigen": "Status wijzigen",
+    "markeerGeleverd": "✓ Geleverd"
   },
   "planning": {
     "dagKort": {

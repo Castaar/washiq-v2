@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
+import type { OrderStatus } from '@/lib/models';
+import { isOrderOpen, type OrderStatusStep } from '@/lib/order-status';
 import styles from './OrdersPanel.module.scss';
 
 export type OrderCategory = 'algemeen' | 'chemie';
@@ -22,6 +24,8 @@ export interface OrderRequestData {
   requested_at: string;
   is_handled: boolean;
   handled_by_name: string;
+  status: OrderStatus;
+  steps: OrderStatusStep[];
 }
 
 export interface OrderSiteOption {
@@ -83,7 +87,7 @@ export function OrdersPanel({
     if (!requestId) return;
     const match = requests.find((r) => r.id === requestId);
     if (!match) return;
-    if (match.is_handled) setRequestFilter('alles');
+    if (!isOrderOpen(match.status)) setRequestFilter('alles');
     setHighlightId(requestId);
     const timeout = setTimeout(() => {
       rowRefs.current[requestId]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -191,17 +195,19 @@ export function OrdersPanel({
     }
   }
 
-  async function handleToggleHandled(req: OrderRequestData) {
+  async function handleSetStatus(req: OrderRequestData, status: OrderStatus) {
+    if (status === req.status) return;
     setHandlingId(req.id);
     try {
       const res = await fetch(`/api/orders/requests/${req.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ is_handled: !req.is_handled }),
+        body: JSON.stringify({ status }),
       });
       if (res.ok) {
+        const data = (await res.json()) as { status: OrderStatus; steps: OrderStatusStep[] };
         setRequests((prev) =>
-          prev.map((r) => (r.id === req.id ? { ...r, is_handled: !req.is_handled } : r)),
+          prev.map((r) => (r.id === req.id ? { ...r, status: data.status, steps: data.steps, is_handled: data.status !== 'aangevraagd' } : r)),
         );
       }
     } finally {
@@ -209,8 +215,8 @@ export function OrdersPanel({
     }
   }
 
-  const filteredRequests = requests.filter((r) => (requestFilter === 'open' ? !r.is_handled : true));
-  const openCount = requests.filter((r) => !r.is_handled).length;
+  const filteredRequests = requests.filter((r) => (requestFilter === 'open' ? isOrderOpen(r.status) : true));
+  const openCount = requests.filter((r) => isOrderOpen(r.status)).length;
   const categories: OrderCategory[] = ['algemeen', 'chemie'];
 
   return (
@@ -370,31 +376,48 @@ export function OrdersPanel({
                   ref={(el) => { rowRefs.current[req.id] = el; }}
                   className={[
                     styles.requestCard,
-                    req.is_handled ? styles.requestCardDone : '',
+                    !isOrderOpen(req.status) ? styles.requestCardDone : '',
                     highlightId === req.id ? styles.requestCardHighlight : '',
                   ].filter(Boolean).join(' ')}
                 >
                   <div className={styles.itemBody}>
                     <span className={styles.itemName}>{req.item_name}</span>
                     {req.details && <span className={styles.itemDesc}>{req.details}</span>}
-                    <span className={styles.itemDesc}>
-                      {req.requested_by_name} · {fmtDateTime(req.requested_at, locale)}
-                    </span>
+                    <ul className={styles.steps}>
+                      {req.steps.map((st, i) => (
+                        <li key={i} className={styles.step}>
+                          {t(`stap.${st.status}`, { name: st.byName || '—' })} · {fmtDateTime(st.at, locale)}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  {canManage ? (
-                    <button
-                      type="button"
-                      className={[styles.resolveBtn, req.is_handled ? styles.resolveBtnDone : ''].filter(Boolean).join(' ')}
-                      onClick={() => handleToggleHandled(req)}
-                      disabled={handlingId === req.id}
-                    >
-                      {req.is_handled ? t('vinkjeBesteld') : t('markeerBesteld')}
-                    </button>
-                  ) : (
-                    <span className={[styles.resolveBtn, styles.statusTag, req.is_handled ? styles.resolveBtnDone : ''].filter(Boolean).join(' ')}>
-                      {req.is_handled ? t('vinkjeBesteld') : t('aangevraagd')}
+                  <div className={styles.requestActions}>
+                    <span className={[styles.statusBadge, styles[`status_${req.status}`]].filter(Boolean).join(' ')}>
+                      {t(`status.${req.status}`)}
                     </span>
-                  )}
+                    {canManage ? (
+                      <select
+                        className={styles.statusSelect}
+                        value={req.status}
+                        disabled={handlingId === req.id}
+                        onChange={(e) => handleSetStatus(req, e.target.value as OrderStatus)}
+                        aria-label={t('statusWijzigen')}
+                      >
+                        {(['aangevraagd', 'besteld', 'geleverd', 'geannuleerd'] as const).map((st) => (
+                          <option key={st} value={st}>{t(`status.${st}`)}</option>
+                        ))}
+                      </select>
+                    ) : isOrderOpen(req.status) && (
+                      <button
+                        type="button"
+                        className={styles.resolveBtn}
+                        onClick={() => handleSetStatus(req, 'geleverd')}
+                        disabled={handlingId === req.id}
+                      >
+                        {t('markeerGeleverd')}
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

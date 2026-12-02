@@ -276,7 +276,21 @@
     "geenBestellingen": "Aucune commande.",
     "vinkjeBesteld": "✓ Commandé",
     "markeerBesteld": "Marquer commandé",
-    "aangevraagd": "Demandé"
+    "aangevraagd": "Demandé",
+    "status": {
+      "aangevraagd": "Demandé",
+      "besteld": "Commandé",
+      "geleverd": "Livré",
+      "geannuleerd": "Annulé"
+    },
+    "stap": {
+      "aangevraagd": "Demandé par {name}",
+      "besteld": "Commandé par {name}",
+      "geleverd": "Livré — indiqué par {name}",
+      "geannuleerd": "Annulé par {name}"
+    },
+    "statusWijzigen": "Modifier le statut",
+    "markeerGeleverd": "✓ Livré"
   },
   "planning": {
     "dagKort": {
