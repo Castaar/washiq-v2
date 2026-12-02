@@ -22,6 +22,8 @@ import {
   EnergyBill,
   AttendanceLog,
   OrderRequest,
+  IntegrationDay,
+  SiteIntegration,
 } from '@/lib/models';
 import { ProgrammaCard } from '@/components/dashboard/ProgrammaCard/ProgrammaCard';
 import type { ProgramOption } from '@/components/dashboard/ProgrammaCard/ProgrammaCard';
@@ -1172,6 +1174,24 @@ export async function CarwashPage({
   }));
 
   const isOwner = userRole === 'owner' || userRole === 'developer';
+
+  // Wasbeurten of the viewed day from MyCarwash (fetched every few hours, so today is
+  // the count so far). Only programs linked to a Glosiv program count.
+  const washesDay = await (async () => {
+    if (!siteId || !isOwner) return null;
+    const link = await SiteIntegration.findOne({ site_id: siteId, provider: 'mycarwash', enabled: true, external_id: { $ne: '' } }).select('program_map').lean();
+    if (!link) return null;
+    const day = await IntegrationDay.findOne({ site_id: siteId, provider: 'mycarwash', date: logDateStr }).select('counters fetched_at').lean();
+    if (!day) return null;
+    const map = ((link.program_map as { number: number; program_id?: unknown }[] | undefined) ?? []).filter((m) => m.program_id);
+    const names = new Map(programs.map((p) => [String(p._id), translateContent(contentTranslations, 'program', p.name as string)]));
+    const rows = map.map((m) => {
+      const c = ((day.counters as { number: number; controller?: number; pos?: number }[] | undefined) ?? []).find((x) => x.number === m.number);
+      return { name: names.get(String(m.program_id)) ?? '', count: c ? (c.controller || c.pos || 0) : 0 };
+    }).filter((r) => r.name);
+    const fetchedAt = day.fetched_at ? new Date(day.fetched_at as Date) : null;
+    return { total: rows.reduce((s, r) => s + r.count, 0), rows: rows.filter((r) => r.count > 0), fetchedAt };
+  })();
   const isEmployee = userRole === 'employee';
 
   // ── Greeting hero ─────────────────────────────────────────────
@@ -1274,6 +1294,22 @@ export async function CarwashPage({
               <div className={styles.anomalyBanner}>
                 <span className={styles.anomalyTitle}>{topAnomaly.title}</span>
                 {topAnomaly.subtitle && <span className={styles.anomalySubtitle}>{topAnomaly.subtitle}</span>}
+              </div>
+            )}
+
+            {washesDay && (
+              <div className={styles.washesDay}>
+                <span className={styles.washesDayTitle}>
+                  {tp(dayLogIsToday ? 'wasbeurtenVandaag' : 'wasbeurtenDag', { count: washesDay.total.toLocaleString(dateLocale) })}
+                </span>
+                {washesDay.rows.length > 0 && (
+                  <span className={styles.washesDaySub}>{washesDay.rows.map((r) => `${r.name} ${r.count}`).join(' · ')}</span>
+                )}
+                {washesDay.fetchedAt && (
+                  <span className={styles.washesDayMeta}>
+                    {tp('mycarwashBijgewerkt', { tijd: washesDay.fetchedAt.toLocaleString(dateLocale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' }) })}
+                  </span>
+                )}
               </div>
             )}
 

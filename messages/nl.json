@@ -922,7 +922,10 @@
     "terugVanPauze": "{name} is terug van pauze",
     "pauzeDuur": "{duur} pauze",
     "dezeMaandKort": "deze maand",
-    "defectOpgelost": "Defect opgelost: {name}"
+    "defectOpgelost": "Defect opgelost: {name}",
+    "wasbeurtenVandaag": "Vandaag tot nu: {count} wasbeurten",
+    "wasbeurtenDag": "{count} wasbeurten deze dag",
+    "mycarwashBijgewerkt": "MyCarwash · bijgewerkt {tijd}"
   },
   "washPrograms": {
     "confirmVerwijderen": "Programma \"{name}\" verwijderen?",

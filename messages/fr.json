@@ -481,7 +481,10 @@
     "terugVanPauze": "{name} est de retour de pause",
     "pauzeDuur": "{duur} de pause",
     "dezeMaandKort": "ce mois-ci",
-    "defectOpgelost": "Panne résolue : {name}"
+    "defectOpgelost": "Panne résolue : {name}",
+    "wasbeurtenVandaag": "Aujourd’hui jusqu’à présent : {count} lavages",
+    "wasbeurtenDag": "{count} lavages ce jour-là",
+    "mycarwashBijgewerkt": "MyCarwash · mis à jour {tijd}"
   },
   "incidenten": {
     "ehboRapport": "Rapport premiers secours",
