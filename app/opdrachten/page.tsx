@@ -50,13 +50,17 @@ export default async function OpdrachtenPage({
   const [opdrachtenDocs, employeeDocs] = await Promise.all([
     Opdracht.find({
       site_id: siteId,
-      date: { $gte: from, $lt: to },
-      ...(!isOwner && session?.userId ? {
-        $or: [
-          { assigned_to_ids: { $size: 0 } },
-          { assigned_to_ids: session.userId },
-        ],
-      } : {}),
+      $and: [
+        // The coming days, plus older opdrachten that are still open (otherwise they
+        // could never be found or checked off once they fall out of the window)
+        { $or: [{ date: { $gte: from, $lt: to } }, { date: { $lt: from }, is_done: false }] },
+        ...(!isOwner && session?.userId ? [{
+          $or: [
+            { assigned_to_ids: { $size: 0 } },
+            { assigned_to_ids: session.userId },
+          ],
+        }] : []),
+      ],
     }).sort({ date: 1, created_at: 1 }).lean(),
     isOwner
       ? User.find({ site_ids: siteId, role: { $in: ['employee', 'technician'] }, is_demo: { $ne: true } }).select('_id name role').lean()

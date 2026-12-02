@@ -205,7 +205,8 @@ export async function CarwashPage({
     MaintenanceLog.find({ ...filter, done_at: { $gte: dayStart, $lt: dayEnd } }).sort({ done_at: -1 }).populate('task_id', MAINTENANCE_LOG_TASK_FIELDS).lean(),
     IncidentSchade.find({ ...filter, created_at: { $gte: dayStart, $lt: dayEnd } }).sort({ created_at: -1 }).lean(),
     IncidentEhbo.find({ ...filter, created_at: { $gte: dayStart, $lt: dayEnd } }).sort({ created_at: -1 }).lean(),
-    Defect.find({ ...filter, created_at: { $gte: dayStart, $lt: dayEnd } }).sort({ created_at: -1 }).lean(),
+    // Reported that day, or resolved that day (a repair shows on the day it was done)
+    Defect.find({ ...filter, $or: [{ created_at: { $gte: dayStart, $lt: dayEnd } }, { resolved_at: { $gte: dayStart, $lt: dayEnd } }] }).sort({ created_at: -1 }).lean(),
   ]);
 
   // Figures before stats_from belong to a previous owner (lib/statsFrom.ts): left out
@@ -840,11 +841,6 @@ export async function CarwashPage({
   // events — check-in/out, deliveries, dagfiche, onderhoud done, incidents.
   const dayLogEntries: { ts: number; item: AlertItem }[] = [];
 
-  // Technicians with an account: their arrival/departure opens their day overview
-  const attendanceUserIds = [...new Set(dayAttendance.map((l) => String(l.user_id ?? '')).filter(Boolean))];
-  const technicianIds = new Set(attendanceUserIds.length
-    ? (await User.find({ _id: { $in: attendanceUserIds }, role: 'technician' }).select('_id').lean()).map((u) => String(u._id))
-    : []);
 
   for (const l of dayAttendance) {
     const ts = new Date(l.timestamp as Date);
@@ -897,7 +893,9 @@ export async function CarwashPage({
         date: fmtTime(ts),
         severity: 'low' as const,
         iconName: 'check',
-        href: isExtern || technicianIds.has(String(l.user_id ?? ''))
+        // Opens what this person did that day (jobstudents without account: their planning week)
+        // (a jobstudent log carries the id of whoever registered it, so not for them)
+        href: isExtern || (l.user_id && (l.person_type as string) !== 'jobstudent')
           ? `/dagoverzicht?site=${siteId}&date=${brusselsDay(ts)}&person=${encodeURIComponent(isExtern ? `x:${(l.user_name as string) ?? ''}` : String(l.user_id))}`
           : `/planning?site=${siteId}&week=${attendanceDate}`,
       },
@@ -1049,6 +1047,31 @@ export async function CarwashPage({
   for (const d of dayDefects) {
     const ts = new Date(d.created_at as Date);
     const id = (d._id as Types.ObjectId).toString();
+    const resolvedAt = d.resolved_at ? new Date(d.resolved_at as Date) : null;
+    if (d.is_resolved && resolvedAt && resolvedAt >= dayStart && resolvedAt < dayEnd) {
+      dayLogEntries.push({
+        ts: resolvedAt.getTime(),
+        item: {
+          id: `${id}-resolved`, refId: id, refType: 'defect' as const, siteId: siteId ?? '',
+          title: tp('defectOpgelost', { name: (d.omschrijving as string)?.slice(0, 40) || tm('defect') }),
+          subtitle: (d.resolved_by_name as string) ? tp('door', { name: d.resolved_by_name as string }) : undefined,
+          date: fmtTime(resolvedAt),
+          severity: 'low' as const,
+          iconName: 'check',
+          payload: {
+            type: 'defect',
+            isResolved: true,
+            resolvedByName: (d.resolved_by_name as string) || '',
+            reportedBy: (d.reported_by_name as string) || '',
+            date: fmtDate(ts),
+            omschrijving: (d.omschrijving as string) || '',
+            ernst: (d.ernst as string) || 'medium',
+            photos: (d.photos as string[]) ?? [],
+          } satisfies DefectPayload,
+        },
+      });
+    }
+    if (ts < dayStart || ts >= dayEnd) continue;
     const payload: DefectPayload = {
       type: 'defect',
       isResolved: Boolean(d.is_resolved),

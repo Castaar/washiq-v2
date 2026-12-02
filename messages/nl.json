@@ -921,7 +921,8 @@
     "neemtPauze": "{name} neemt pauze",
     "terugVanPauze": "{name} is terug van pauze",
     "pauzeDuur": "{duur} pauze",
-    "dezeMaandKort": "deze maand"
+    "dezeMaandKort": "deze maand",
+    "defectOpgelost": "Defect opgelost: {name}"
   },
   "washPrograms": {
     "confirmVerwijderen": "Programma \"{name}\" verwijderen?",
@@ -1187,7 +1188,10 @@
       "ongeldig": "Ongeldig",
       "ongedaanMaken": "Ongedaan maken",
       "confirmUndo": "\"{name}\" als niet uitgevoerd terugzetten?",
-      "onderhoudTeruggezet": "Onderhoud teruggezet"
+      "onderhoudTeruggezet": "Onderhoud teruggezet",
+      "opgelostDoorOp": "Opgelost door {name} op {date}",
+      "opgelostDoor": "Opgelost door {name}",
+      "opgelostOp": "Opgelost op {date}"
     },
     "list": {
       "confirmDelete": "Ingave van {date} definitief verwijderen? De tellerstand valt terug op de vorige ingave.",

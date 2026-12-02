@@ -342,6 +342,7 @@ export default async function HistoriekPage({
     isResolved: Boolean(d.is_resolved),
     reportedByName: (d.reported_by_name as string) || '',
     resolvedByName: (d.resolved_by_name as string) || '',
+    resolvedAt: d.is_resolved && d.resolved_at ? (d.resolved_at as Date).toISOString() : null,
     createdAt: (d.created_at as Date).toISOString(),
     siteId: siteId ?? '',
     payload: {
@@ -355,6 +356,8 @@ export default async function HistoriekPage({
       photos: (d.photos as string[]) ?? [],
     },
   }));
+  // Latest activity first: a repair today moves the defect to the top
+  defectHistory.sort((a, b) => (b.resolvedAt ?? b.createdAt).localeCompare(a.resolvedAt ?? a.createdAt));
 
   const schadeHistory: SchadeHistoryItem[] = [
     ...schadeDocs.map((s) => ({

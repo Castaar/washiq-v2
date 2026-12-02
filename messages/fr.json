@@ -480,7 +480,8 @@
     "neemtPauze": "{name} prend sa pause",
     "terugVanPauze": "{name} est de retour de pause",
     "pauzeDuur": "{duur} de pause",
-    "dezeMaandKort": "ce mois-ci"
+    "dezeMaandKort": "ce mois-ci",
+    "defectOpgelost": "Panne résolue : {name}"
   },
   "incidenten": {
     "ehboRapport": "Rapport premiers secours",
@@ -775,7 +776,10 @@
       "ongeldig": "Non valide",
       "ongedaanMaken": "Annuler",
       "confirmUndo": "Remettre « {name} » comme non effectué ?",
-      "onderhoudTeruggezet": "Entretien remis à faire"
+      "onderhoudTeruggezet": "Entretien remis à faire",
+      "opgelostDoorOp": "Résolu par {name} le {date}",
+      "opgelostDoor": "Résolu par {name}",
+      "opgelostOp": "Résolu le {date}"
     },
     "list": {
       "confirmDelete": "Supprimer définitivement la saisie du {date} ? Le compteur revient à la saisie précédente.",

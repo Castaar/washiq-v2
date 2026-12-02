@@ -16,6 +16,7 @@ export interface DefectHistoryItem {
   isResolved: boolean;
   reportedByName: string;
   resolvedByName: string;
+  resolvedAt: string | null;
   createdAt: string;
   siteId: string;
   payload: DefectPayload;
@@ -211,6 +212,13 @@ export function EventHistoryPanel({ defects, schades, orders, maintenance, stock
               <div className={styles.rowBody}>
                 <span className={styles.rowTitle}>{d.omschrijving}</span>
                 <span className={styles.rowMeta}>{d.reportedByName} · {fmtDate(d.createdAt, loc)}</span>
+                {d.isResolved && (d.resolvedByName || d.resolvedAt) && (
+                  <span className={styles.rowMeta}>
+                    {d.resolvedByName && d.resolvedAt
+                      ? t('opgelostDoorOp', { name: d.resolvedByName, date: fmtDate(d.resolvedAt, loc) })
+                      : d.resolvedByName ? t('opgelostDoor', { name: d.resolvedByName }) : t('opgelostOp', { date: fmtDate(d.resolvedAt as string, loc) })}
+                  </span>
+                )}
               </div>
               <span className={[styles.badge, d.isResolved ? styles.badgeDone : styles.badgeOpen].join(' ')}>
                 {d.isResolved ? t('opgelost') : t('open')}
