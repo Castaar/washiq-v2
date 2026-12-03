@@ -47,6 +47,18 @@ select {
   outline: none;
 }
 
+// iOS Safari zooms the page in when a form control with a font-size below 16px gets
+// focus, and stays zoomed afterwards (e.g. after picking a carwash, the header ended
+// up half off-screen). On iOS only, form controls get at least 16px; the invisible
+// <select> overlays are unaffected visually.
+@supports (-webkit-touch-callout: none) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
 // Native <select> popups are a separate OS-rendered layer that doesn't
 // follow `background: none` — on Windows Chrome it falls back to a white
 // popup, and the inherited light text becomes white-on-white. Give the
