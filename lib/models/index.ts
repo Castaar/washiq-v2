@@ -976,6 +976,7 @@ export interface IIntegrationDay extends Document {
   water_liters: number | null; // shayp
   water_hourly: number[]; // shayp: liters per Brussels hour 0..23
   water_leak_liters: number | null; // shayp: what Shayp classified as leak that day
+  water_hours_known?: number | null; // shayp account API: hours of the day already reported
   alert_sent_at: Date | null; // leak / unusual night use already notified
   fetched_at: Date;
 }
@@ -987,6 +988,8 @@ const IntegrationDaySchema = new Schema<IIntegrationDay>({
   water_liters: { type: Number, default: null },
   water_hourly: { type: [Number], default: [] },
   water_leak_liters: { type: Number, default: null },
+  // Hours of the day Shayp already reported (account API, today: the day so far)
+  water_hours_known: { type: Number, default: null },
   alert_sent_at: { type: Date, default: null },
   fetched_at: { type: Date, default: Date.now },
 });

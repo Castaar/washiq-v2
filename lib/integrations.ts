@@ -155,6 +155,7 @@ async function shaypAccountHourly(c: ConnectionLike, password: string, deviceId:
   if (!account) throw new Error('Watermeter niet gevonden in het Shayp-account');
   const hourly = new Map<string, number[]>(days.map((d) => [d, Array(24).fill(0)]));
   const leaks = new Map<string, number>(days.map((d) => [d, 0]));
+  const hoursKnown = new Map<string, number>(days.map((d) => [d, 0]));
   // Stay well inside one response: at most 7 days per call
   for (let i = 0; i < days.length; i += 7) {
     const chunk = days.slice(i, i + 7);
@@ -173,9 +174,11 @@ async function shaypAccountHourly(c: ConnectionLike, password: string, deviceId:
       const h = hourly.get(day);
       if (h) h[hour] += Number(p.consumption) || 0;
       if (leaks.has(day)) leaks.set(day, (leaks.get(day) ?? 0) + (Number(p.leak) || 0));
+      // Hours not reported yet come back as null
+      if (p.consumption !== null && hoursKnown.has(day)) hoursKnown.set(day, Math.max(hoursKnown.get(day) ?? 0, hour + 1));
     }
   }
-  return { hourly, leaks };
+  return { hourly, leaks, hoursKnown };
 }
 
 // Day and hour in Brussels of a timestamp. With an explicit offset ("+01:00") it is
@@ -281,13 +284,14 @@ export async function syncDays(link: LinkDoc, days: string[]): Promise<number> {
     const today = brusselsDay(new Date());
     const wanted = [...days].sort().filter((d) => d <= today);
     if (wanted.length === 0) return 0;
-    const { hourly, leaks } = await shaypAccountHourly(conn, secret, link.external_id, wanted);
+    const { hourly, leaks, hoursKnown } = await shaypAccountHourly(conn, secret, link.external_id, wanted);
     for (const [date, hours] of hourly) {
       const rounded = hours.map((v) => Math.round(v));
       await upsert(date, {
         water_liters: rounded.reduce((a, b) => a + b, 0),
         water_hourly: rounded,
         water_leak_liters: Math.round(leaks.get(date) ?? 0),
+        water_hours_known: hoursKnown.get(date) ?? null,
       });
       stored++;
     }

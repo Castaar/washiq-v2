@@ -6,7 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { NavBar } from '@/components/layout/NavBar/NavBar';
 import { WaterCharts } from '@/components/water/WaterCharts/WaterCharts';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Site, User } from '@/lib/models';
+import { IntegrationDay, Site, User } from '@/lib/models';
 import { getSession } from '@/lib/session';
 import { filterSitesForUser, resolveActiveSite, redirectIfSetupNeeded, redirectWithSiteParam } from '@/lib/getUserSites';
 import { addDays, brusselsDay } from '@/lib/integrations';
@@ -48,6 +48,11 @@ export default async function WaterPage({ searchParams }: { searchParams: Promis
   const monthLabel = new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString(loc, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
   const meter = siteId ? await hasWaterMeter(siteId) : false;
+  // Today so far (Shayp account API reports during the day), only on the current month
+  const todayDoc = meter && siteId && month === today.slice(0, 7)
+    ? await IntegrationDay.findOne({ site_id: siteId, provider: 'shayp', date: today }).select('water_liters water_hours_known').lean()
+    : null;
+  const todaySoFar = todayDoc && todayDoc.water_hours_known ? { liters: (todayDoc.water_liters as number) ?? 0, untilHour: todayDoc.water_hours_known as number } : null;
   const ov = siteId && meter && to >= monthStart ? await waterOverview(siteId, monthStart, to) : null;
   const periods = siteId && meter ? await waterPerIngave(siteId) : [];
   const latestPeriod = periods.find((p) => p.litersPerWash !== null) ?? null;
@@ -90,6 +95,9 @@ export default async function WaterPage({ searchParams }: { searchParams: Promis
               )}
 
               <div className={styles.tiles}>
+                {todaySoFar && (
+                  <div className={styles.tile}><span className={styles.tileLabel}>{t('vandaagTotNu')}</span><span className={styles.tileValue}>{L(todaySoFar.liters)}</span><span className={styles.tileSub}>{t('totUur', { uur: todaySoFar.untilHour })}</span></div>
+                )}
                 <div className={styles.tile}><span className={styles.tileLabel}>{t('totaal')}</span><span className={styles.tileValue}>{M3(ov.total)}</span><span className={styles.tileSub}>{t('dagenGemeten', { count: ov.measuredDays })}</span></div>
                 <div className={styles.tile}><span className={styles.tileLabel}>{t('kost')}</span><span className={styles.tileValue}>{EUR(ov.cost)}</span><span className={styles.tileSub}>{t('perM3', { prijs: EUR(ov.pricePerM3) })}</span></div>
                 <div className={styles.tile}><span className={styles.tileLabel}>{t('gemPerDag')}</span><span className={styles.tileValue}>{L(ov.avgPerDay)}</span>{ov.peakDay && <span className={styles.tileSub}>{t('piek', { date: fmtDay(ov.peakDay.date), liters: L(ov.peakDay.total) })}</span>}</div>

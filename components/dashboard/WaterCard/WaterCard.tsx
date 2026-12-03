@@ -16,9 +16,10 @@ export interface WaterCardProps {
   litersPerWash: number | null;
   perWashSource: string; // e.g. "deze maand" or the ingave period
   noFlowSince?: string | null; // first of 3+ days in a row at 0 L, up to the latest day
+  today?: { liters: number; untilHour: number } | null; // today so far (Shayp account API)
 }
 
-export function WaterCard({ siteId, yesterday, avgPerDay, monthTotal, monthCost, monthClosed, prevMonthSamePeriod, bars, litersPerWash, perWashSource, noFlowSince = null }: WaterCardProps) {
+export function WaterCard({ siteId, yesterday, avgPerDay, monthTotal, monthCost, monthClosed, prevMonthSamePeriod, bars, litersPerWash, perWashSource, noFlowSince = null, today = null }: WaterCardProps) {
   const t = useTranslations('water');
   const loc = useLocale() === 'fr' ? 'fr-BE' : 'nl-BE';
   const L = (n: number) => `${Math.round(n).toLocaleString(loc)} L`;
@@ -32,6 +33,15 @@ export function WaterCard({ siteId, yesterday, avgPerDay, monthTotal, monthCost,
         <Link href={`/water?site=${siteId}`} className={styles.detailLink}>{t('details')} →</Link>
       </div>
 
+      {today && (
+        <div className={styles.row}>
+          <span className={styles.label}>{t('vandaagTotNu')}</span>
+          <span className={styles.value}>
+            {L(today.liters)}
+            <span className={styles.sub}> {t('totUur', { uur: today.untilHour })}</span>
+          </span>
+        </div>
+      )}
       <div className={styles.row}>
         <span className={styles.label}>{yesterday ? t('laatsteDag', { date: yesterday.date.split('-').reverse().slice(0, 2).join('/') }) : t('gisteren')}</span>
         <span className={styles.value}>

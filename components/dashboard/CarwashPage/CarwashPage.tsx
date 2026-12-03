@@ -534,6 +534,11 @@ export async function CarwashPage({
         // Average over the days water actually ran, so a stretch at 0 L does not drag it down
         avgPerDay: flowing14.length ? Math.round(flowing14.reduce((s, d) => s + d.total, 0) / flowing14.length) : 0,
         noFlowSince,
+        today: await (async () => {
+          const d = await IntegrationDay.findOne({ site_id: siteId, provider: 'shayp', date: todayStr }).select('water_liters water_hours_known').lean();
+          const known = (d?.water_hours_known as number | null | undefined) ?? null;
+          return d && known ? { liters: (d.water_liters as number) ?? 0, untilHour: known } : null;
+        })(),
         monthTotal: yesterdayStr >= monthStart ? month.total : 0,
         monthCost: yesterdayStr >= monthStart ? month.cost : 0,
         monthClosed: yesterdayStr >= monthStart ? month.closed : 0,

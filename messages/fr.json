@@ -1282,7 +1282,9 @@
     "kolWagens": "Voitures",
     "kolWater": "Eau",
     "nietVolledig": "compteur pas actif toute la période",
-    "geenStadswater": "Aucune eau de ville mesurée depuis le {date}. Le car-wash tourne sur l’eau de puits ou recyclée, ou la vanne principale est fermée ? Alors c’est normal ; sinon : vérifiez le compteur."
+    "geenStadswater": "Aucune eau de ville mesurée depuis le {date}. Le car-wash tourne sur l’eau de puits ou recyclée, ou la vanne principale est fermée ? Alors c’est normal ; sinon : vérifiez le compteur.",
+    "vandaagTotNu": "Aujourd’hui jusqu’à présent",
+    "totUur": "(jusqu’à {uur}h)"
   },
   "voorJou": {
     "titel": "Pour vous",
