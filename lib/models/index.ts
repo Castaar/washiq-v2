@@ -373,6 +373,8 @@ export interface IDailyChecklist extends Document {
   defect_note: string;
   damage_report: Record<string, unknown>;
   submitted_at: Date;
+  // Total counter of the wash tunnel, typed in at closing as a check
+  tellerstand?: number | null;
 }
 const DailyChecklistSchema = new Schema<IDailyChecklist>({
   site_id: { type: Schema.Types.ObjectId, ref: 'Site' },
@@ -382,6 +384,7 @@ const DailyChecklistSchema = new Schema<IDailyChecklist>({
   defect_note: String,
   damage_report: Schema.Types.Mixed,
   submitted_at: Date,
+  tellerstand: { type: Number, default: null },
 });
 DailyChecklistSchema.index({ site_id: 1, submitted_at: -1 });
 DailyChecklistSchema.index({ user_id: 1 });

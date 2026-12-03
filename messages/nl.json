@@ -373,7 +373,14 @@
       "Boxen uitgespoten?",
       "Vuilbakken leeg?",
       "Stofzuigers nagezien?"
-    ]
+    ],
+    "tellerLabel": "Tellerstand wastunnel (totaal)",
+    "tellerPlaceholder": "bv. 661250",
+    "tellerUitleg": "Vul 's avonds de totale tellerstand van de wastunnel in, als controle.",
+    "tellerVorige": "Vorige: {waarde} op {datum} ({naam})",
+    "tellerVerschil": "{aantal} wasbeurten sindsdien",
+    "tellerVerplicht": "Vul de tellerstand van de wastunnel in.",
+    "tellerLagerBevestig": "De tellerstand is lager dan de vorige ({vorige}). Klopt dit, bv. omdat de teller op nul gezet werd?"
   },
   "activity": {
     "reactie": "Reactie",
@@ -483,7 +490,9 @@
     "extraFotoToevoegen": "Extra foto toevoegen",
     "fotoToevoegen": "Foto toevoegen",
     "fotoOpslaan": "Foto opslaan…",
-    "elkeWeken": "{count, plural, one {Elke week} other {Elke # weken}}"
+    "elkeWeken": "{count, plural, one {Elke week} other {Elke # weken}}",
+    "tellerstand": "Tellerstand wastunnel",
+    "tellerSindsVorige": "{aantal} sinds vorige dagfiche"
   },
   "alerts": {
     "meldingen": "Meldingen",
@@ -939,7 +948,8 @@
     "defectOpgelost": "Defect opgelost: {name}",
     "wasbeurtenVandaag": "Vandaag tot nu: {count} wasbeurten",
     "wasbeurtenDag": "{count} wasbeurten deze dag",
-    "mycarwashBijgewerkt": "MyCarwash · bijgewerkt {tijd}"
+    "mycarwashBijgewerkt": "MyCarwash · bijgewerkt {tijd}",
+    "tellerKort": "teller {waarde}"
   },
   "washPrograms": {
     "confirmVerwijderen": "Programma \"{name}\" verwijderen?",

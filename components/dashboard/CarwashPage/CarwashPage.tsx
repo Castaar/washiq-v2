@@ -30,6 +30,8 @@ import type { ProgramOption } from '@/components/dashboard/ProgrammaCard/Program
 import { OmzetCard, type OmzetRow } from '@/components/dashboard/OmzetCard/OmzetCard';
 import { WaterCard, type WaterCardProps } from '@/components/dashboard/WaterCard/WaterCard';
 import { hasWaterMeter, waterOverview, waterPerIngave } from '@/lib/water';
+import { previousTellerstand } from '@/lib/tellerstand';
+import { orderStatusOf, orderStepsOf } from '@/lib/order-status';
 import { addDays as addDaysStr, brusselsDay as brusselsDayStr } from '@/lib/integrations';
 import { AlertsPanel } from '@/components/dashboard/AlertsPanel/AlertsPanel';
 import { VoorraadPanel } from '@/components/dashboard/VoorraadPanel/VoorraadPanel';
@@ -131,6 +133,7 @@ export async function CarwashPage({
   const tm = await getTranslations('modals');
   const ti = await getTranslations('incidenten');
   const tCommon = await getTranslations('common');
+  const tOrders = await getTranslations('orders');
   const dateLocale = locale === 'fr' ? 'fr-BE' : 'nl-BE';
 
   // ── Resolve site ─────────────────────────────────────────────
@@ -197,7 +200,11 @@ export async function CarwashPage({
     // All stock readings for this site, oldest first — used to derive monthly chemistry consumption
     StockReading.find({ ...filter, is_invalid: { $ne: true } }).select('name unit consumption recorded_at').sort({ recorded_at: 1 }).lean(),
     // Pending orders — stay visible until marked handled, regardless of the day/period toggle
-    siteId ? OrderRequest.find({ site_id: siteId, is_handled: false }).sort({ requested_at: -1 }).lean() : [],
+    // Open = aangevraagd or besteld (older requests without a status: from is_handled)
+    siteId ? OrderRequest.find({
+      site_id: siteId,
+      $or: [{ status: { $in: ['aangevraagd', 'besteld'] } }, { status: { $exists: false } }, { status: null }],
+    }).sort({ requested_at: -1 }).lean() : [],
     // Every ingave's date + wagens — chemistry per wagen divides a count period's consumption by the wagens in that period
     WeeklyEntry.find(filter).select('week_start program_counts revenue water_liters').sort({ week_start: 1 }).lean(),
     // ── Day log (owner/developer "Meldingen" tab: only the selected day) ──
@@ -936,6 +943,15 @@ export async function CarwashPage({
       items: clItems.map(({ label, checked, opmerking }) => ({ label, checked, opmerking })),
       defectNote: cl.defect_note ? String(cl.defect_note) : undefined,
     };
+    const teller = (cl.tellerstand as number | null | undefined) ?? null;
+    if (teller !== null && siteId) {
+      const prev = await previousTellerstand(siteId, ts);
+      payload.tellerstand = teller;
+      payload.tellerVerschil = prev ? teller - prev.value : null;
+    }
+    const tellerText = teller !== null
+      ? tp('tellerKort', { waarde: teller.toLocaleString(dateLocale) }) + (payload.tellerVerschil != null ? ` (${payload.tellerVerschil >= 0 ? '+' : ''}${payload.tellerVerschil.toLocaleString(dateLocale)})` : '')
+      : undefined;
     dayLogEntries.push({
       ts: ts.getTime(),
       item: {
@@ -943,7 +959,7 @@ export async function CarwashPage({
         refType: 'daily_checklist' as const,
         siteId: siteId ?? '',
         title: tp('dagficheIngediend'),
-        subtitle: userNameMap[cl.user_id?.toString() ?? ''] ?? undefined,
+        subtitle: [userNameMap[cl.user_id?.toString() ?? ''], tellerText].filter(Boolean).join(' · ') || undefined,
         date: fmtTime(ts),
         severity: (uncheckedCount > 0 ? 'medium' : 'low') as 'medium' | 'low',
         iconName: 'clipboard',
@@ -1139,15 +1155,25 @@ export async function CarwashPage({
 
   // Bestellingen: open orders stay visible until marked handled, so the
   // owner doesn't have to go into Orders to see what's pending.
-  const bestellingenItems: AlertItem[] = openOrderRequests.map((r) => ({
-    id: r._id.toString(),
-    title: translateContent(contentTranslations, 'order', r.item_name as string),
-    severity: 'medium',
-    iconName: 'shopping-cart',
-    date: new Date(r.requested_at as Date).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' }),
-    subtitle: [r.details as string, r.requested_by_name as string].filter(Boolean).join(' · '),
-    href: `/orders?site=${siteId}&request=${r._id.toString()}`,
-  }));
+  const bestellingenItems: AlertItem[] = openOrderRequests.map((r) => {
+    const status = orderStatusOf(r);
+    const steps = orderStepsOf(r);
+    const last = steps[steps.length - 1];
+    const fmt = (iso: string) => new Date(iso).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' });
+    return {
+      id: r._id.toString(),
+      title: `${translateContent(contentTranslations, 'order', r.item_name as string)} — ${tOrders(`status.${status}`)}`,
+      severity: status === 'aangevraagd' ? 'medium' as const : 'low' as const,
+      iconName: 'shopping-cart',
+      date: fmt(last?.at ?? new Date(r.requested_at as Date).toISOString()),
+      subtitle: [
+        r.details as string,
+        tOrders('stap.aangevraagd', { name: (r.requested_by_name as string) || '—' }),
+        status !== 'aangevraagd' && last ? `${tOrders(`stap.${last.status}`, { name: last.byName || '—' })} · ${fmt(last.at)}` : '',
+      ].filter(Boolean).join(' · '),
+      href: `/orders?site=${siteId}&request=${r._id.toString()}`,
+    };
+  });
 
   const alertsPanelData: AlertsPanelData = {
     alerts: isTechnician

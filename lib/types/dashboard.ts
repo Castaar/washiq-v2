@@ -20,6 +20,9 @@ export interface DagfichePayload {
   submittedAt: string;
   items: { label: string; checked: boolean; opmerking?: string }[];
   defectNote?: string;
+  tellerstand?: number | null;
+  // Difference with the previous evening's tellerstand (null when unknown)
+  tellerVerschil?: number | null;
 }
 
 export interface IncidentSchadePayload {

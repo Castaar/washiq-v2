@@ -448,7 +448,9 @@
     "fotoAltText": "Photo {number}",
     "jaarlijks": "{date} (annuel)",
     "opgelostDoor": "Résolu par {name}",
-    "elkeWeken": "{count, plural, one {Chaque semaine} other {Toutes les # semaines}}"
+    "elkeWeken": "{count, plural, one {Chaque semaine} other {Toutes les # semaines}}",
+    "tellerstand": "Compteur du tunnel",
+    "tellerSindsVorige": "{aantal} depuis le rapport précédent"
   },
   "carwashPage": {
     "kostWater": "Eau",
@@ -498,7 +500,8 @@
     "defectOpgelost": "Panne résolue : {name}",
     "wasbeurtenVandaag": "Aujourd’hui jusqu’à présent : {count} lavages",
     "wasbeurtenDag": "{count} lavages ce jour-là",
-    "mycarwashBijgewerkt": "MyCarwash · mis à jour {tijd}"
+    "mycarwashBijgewerkt": "MyCarwash · mis à jour {tijd}",
+    "tellerKort": "compteur {waarde}"
   },
   "incidenten": {
     "ehboRapport": "Rapport premiers secours",
@@ -1089,7 +1092,14 @@
   },
   "dagfiche": {
     "controlepunten": "Points de contrôle ({checked}/{total})",
-    "reportTemplate": "[Rapport du jour généré automatiquement : {name} · {date} · {site} · {count} lavages{extra}]"
+    "reportTemplate": "[Rapport du jour généré automatiquement : {name} · {date} · {site} · {count} lavages{extra}]",
+    "tellerLabel": "Compteur du tunnel de lavage (total)",
+    "tellerPlaceholder": "ex. 661250",
+    "tellerUitleg": "Indiquez le soir le compteur total du tunnel de lavage, comme contrôle.",
+    "tellerVorige": "Précédent : {waarde} le {datum} ({naam})",
+    "tellerVerschil": "{aantal} lavages depuis",
+    "tellerVerplicht": "Indiquez le compteur du tunnel de lavage.",
+    "tellerLagerBevestig": "Le compteur est inférieur au précédent ({vorige}). Est-ce correct, par ex. parce que le compteur a été remis à zéro ?"
   },
   "dashboard": {
     "klaarVoorShiftSite": "Prêt pour votre shift à {site} ?",

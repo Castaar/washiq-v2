@@ -9,6 +9,7 @@ import { dbConnect } from '@/lib/db/mongoose';
 import { Site, User, DailyChecklist } from '@/lib/models';
 import { getSession } from '@/lib/session';
 import { filterSitesForUser, resolveActiveSite, redirectIfSetupNeeded, redirectWithSiteParam } from '@/lib/getUserSites';
+import { previousTellerstand } from '@/lib/tellerstand';
 import styles from './page.module.scss';
 
 function fmtDateTime(d: Date, dateLocale: string) {
@@ -59,6 +60,17 @@ export default async function DagfichesPage({
   const users = userIds.length ? await User.find({ _id: { $in: userIds } }).select('_id name').lean() : [];
   const userNameMap = Object.fromEntries(users.map((u) => [(u._id as Types.ObjectId).toString(), u.name as string]));
 
+  // Difference with the previous dagfiche's tunnel counter (list is newest first)
+  const tellerDiff = new Map<string, number>();
+  const withTeller = checklistDocs.filter((c) => c.tellerstand != null);
+  for (let i = 0; i < withTeller.length; i++) {
+    const cur = withTeller[i];
+    const prevVal = i + 1 < withTeller.length
+      ? (withTeller[i + 1].tellerstand as number)
+      : (siteId ? (await previousTellerstand(siteId, cur.submitted_at as Date))?.value : undefined);
+    if (prevVal != null) tellerDiff.set((cur._id as Types.ObjectId).toString(), (cur.tellerstand as number) - prevVal);
+  }
+
   const items: DagficheOverviewItem[] = checklistDocs.map((c) => {
     const ts = new Date((c.submitted_at as Date) ?? (c.date as Date));
     const clItems = (c.items as { label: string; checked: boolean; opmerking?: string }[]) ?? [];
@@ -77,6 +89,8 @@ export default async function DagfichesPage({
         submittedAt: fmtDateTime(ts, dateLocale),
         items: clItems.map(({ label, checked, opmerking }) => ({ label, checked, opmerking })),
         defectNote: c.defect_note ? String(c.defect_note) : undefined,
+        tellerstand: (c.tellerstand as number | null | undefined) ?? null,
+        tellerVerschil: tellerDiff.get((c._id as Types.ObjectId).toString()) ?? null,
       },
     };
   });

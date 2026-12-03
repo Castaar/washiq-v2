@@ -13,6 +13,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const body = await req.json() as {
     items?: { label: string; checked: boolean; opmerking?: string }[];
     dagrapport?: string;
+    tellerstand?: number | null;
   };
 
   await dbConnect();
@@ -25,6 +26,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     doc.items = body.items.map((it) => ({ label: it.label, checked: Boolean(it.checked), opmerking: it.opmerking ?? '' }));
   }
   if (typeof body.dagrapport === 'string') doc.defect_note = body.dagrapport;
+  if (body.tellerstand === null) doc.tellerstand = null;
+  else if (typeof body.tellerstand === 'number' && Number.isFinite(body.tellerstand) && body.tellerstand >= 0) doc.tellerstand = Math.round(body.tellerstand);
   await doc.save();
 
   return NextResponse.json({ ok: true });

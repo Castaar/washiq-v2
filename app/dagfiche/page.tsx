@@ -8,6 +8,7 @@ import type { TodayEvent } from '@/components/forms/DagficheForm/DagficheForm';
 import { dbConnect } from '@/lib/db/mongoose';
 import { Site, WeeklyEntry, MaintenanceTask, MaintenanceLog, User, IncidentSchade, IncidentEhbo, Defect, StockDelivery, ChemicalStock, AttendanceLog, Opdracht, Planning } from '@/lib/models';
 import { VoorJou } from '@/components/forms/VoorJou/VoorJou';
+import { previousTellerstand } from '@/lib/tellerstand';
 import { getSession } from '@/lib/session';
 import { computeIsOverdue } from '@/lib/maintenance';
 import { filterSitesForUser, resolveActiveSite, redirectIfSetupNeeded, redirectWithSiteParam } from '@/lib/getUserSites';
@@ -149,6 +150,10 @@ export default async function DagfichePage({
       ])
     : [[], []];
 
+  // Last tunnel counter typed in on a dagfiche at this carwash, as a reference
+  const lastTeller = siteId ? await previousTellerstand(siteId, new Date()) : null;
+  const lastTellerBy = lastTeller?.userId ? await User.findById(lastTeller.userId).select('name').lean() : null;
+
   return (
     <div className={styles.root}>
       <NavBar sites={allowedSites} activeSiteId={siteId} backHref="/" />
@@ -180,6 +185,7 @@ export default async function DagfichePage({
           totalWagens={totalWagens}
           maintenanceTasks={maintenanceTasks}
           todayEvents={todayEvents}
+          lastTellerstand={lastTeller ? { value: lastTeller.value, at: lastTeller.at.toISOString(), byName: (lastTellerBy?.name as string) ?? '' } : null}
         />
         </div>
       </main>

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { SeverityChips, type Severity } from '@/components/ui/Chip/Chip';
 import { PhotoUpload } from '@/components/ui/PhotoUpload/PhotoUpload';
 import styles from './DagficheForm.module.scss';
@@ -23,6 +23,8 @@ export interface DagficheFormProps {
   totalWagens: number;
   maintenanceTasks?: { id: string; description: string }[];
   todayEvents?: TodayEvent[];
+  // Last tunnel counter typed in on a dagfiche (shown as a reference)
+  lastTellerstand?: { value: number; at: string; byName: string } | null;
 }
 
 function buildReport(
@@ -60,10 +62,11 @@ function buildReport(
   return t('reportTemplate', { name: shortName, date, site: siteName, count: totalWagens, extra: checkText });
 }
 
-export function DagficheForm({ siteId, siteName, siteType = 'wasstraat', userName, totalWagens, maintenanceTasks = [], todayEvents = [] }: DagficheFormProps) {
+export function DagficheForm({ siteId, siteName, siteType = 'wasstraat', userName, totalWagens, maintenanceTasks = [], todayEvents = [], lastTellerstand = null }: DagficheFormProps) {
   const router = useRouter();
   const t = useTranslations('dagfiche');
   const tCommon = useTranslations('common');
+  const dateLocale = useLocale() === 'fr' ? 'fr-BE' : 'nl-BE';
   const checklistItems = (siteType === 'selfcarwash' ? t.raw('checklistItemsSelfcarwash') : t.raw('checklistItems')) as string[];
   const [items, setItems] = useState(
     checklistItems.map((label) => ({ label, checked: false, opmerking: '' })),
@@ -72,6 +75,10 @@ export function DagficheForm({ siteId, siteName, siteType = 'wasstraat', userNam
     Object.fromEntries(maintenanceTasks.map((task) => [task.id, { checked: false, opmerking: '' }])),
   );
   const [submitting, setSubmitting] = useState(false);
+  const askTeller = siteType !== 'selfcarwash';
+  const [teller, setTeller] = useState('');
+  const [tellerError, setTellerError] = useState('');
+  const tellerNum = teller.trim() === '' ? null : Number(teller.replace(/[.\s]/g, '').replace(',', '.'));
   const [submitted, setSubmitted] = useState(false);
   const reportRef = useRef<HTMLTextAreaElement>(null);
 
@@ -133,6 +140,17 @@ export function DagficheForm({ siteId, siteName, siteType = 'wasstraat', userNam
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (askTeller) {
+      if (tellerNum === null || !Number.isFinite(tellerNum) || tellerNum < 0) {
+        setTellerError(t('tellerVerplicht'));
+        document.getElementById('dagfiche-teller')?.focus();
+        return;
+      }
+      if (lastTellerstand && tellerNum < lastTellerstand.value && !window.confirm(t('tellerLagerBevestig', { vorige: lastTellerstand.value.toLocaleString(dateLocale) }))) {
+        return;
+      }
+    }
+    setTellerError('');
     setSubmitting(true);
     const checkedMaintenance = Object.entries(maintenanceChecks)
       .filter(([, { checked }]) => checked)
@@ -147,6 +165,7 @@ export function DagficheForm({ siteId, siteName, siteType = 'wasstraat', userNam
           dagrapport,
           maintenanceChecks: checkedMaintenance,
           totalWagens,
+          tellerstand: askTeller ? tellerNum : null,
         }),
       });
       setSubmitted(true);
@@ -286,6 +305,32 @@ export function DagficheForm({ siteId, siteName, siteType = 'wasstraat', userNam
         <button type="button" className={styles.openDefectBtn} onClick={() => setShowDefect(true)}>
           {t('openDefectMelden')}
         </button>
+      )}
+
+      {/* ── Tellerstand wastunnel (controle bij sluiting) ──── */}
+      {askTeller && (
+        <div className={styles.section}>
+          <label className={styles.sectionLabel} htmlFor="dagfiche-teller">{t('tellerLabel')}</label>
+          <input
+            id="dagfiche-teller"
+            className={styles.tellerInput}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder={t('tellerPlaceholder')}
+            value={teller}
+            onChange={(e) => { setTeller(e.target.value); setTellerError(''); }}
+          />
+          {lastTellerstand ? (
+            <p className={styles.tellerHint}>
+              {t('tellerVorige', { waarde: lastTellerstand.value.toLocaleString(dateLocale), datum: new Date(lastTellerstand.at).toLocaleDateString(dateLocale, { day: '2-digit', month: '2-digit', timeZone: 'Europe/Brussels' }), naam: lastTellerstand.byName })}
+              {tellerNum !== null && Number.isFinite(tellerNum) && tellerNum >= lastTellerstand.value && ` · ${t('tellerVerschil', { aantal: (tellerNum - lastTellerstand.value).toLocaleString(dateLocale) })}`}
+            </p>
+          ) : (
+            <p className={styles.tellerHint}>{t('tellerUitleg')}</p>
+          )}
+          {tellerError && <p className={styles.tellerError}>{tellerError}</p>}
+        </div>
       )}
 
       {/* ── Dagrapport (auto-gegenereerd) ─────────────────── */}

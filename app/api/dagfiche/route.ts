@@ -17,7 +17,11 @@ export async function POST(req: NextRequest) {
     dagrapport: string;
     maintenanceChecks?: { taskId: string; notes?: string }[];
     totalWagens?: number;
+    tellerstand?: number | null;
   };
+  const tellerstand = typeof body.tellerstand === 'number' && Number.isFinite(body.tellerstand) && body.tellerstand >= 0
+    ? Math.round(body.tellerstand)
+    : null;
 
   const doc = await DailyChecklist.create({
     site_id: body.siteId,
@@ -26,6 +30,7 @@ export async function POST(req: NextRequest) {
     items: body.items,
     defect_note: body.dagrapport,
     submitted_at: new Date(),
+    tellerstand,
   });
 
   if (body.maintenanceChecks?.length) {

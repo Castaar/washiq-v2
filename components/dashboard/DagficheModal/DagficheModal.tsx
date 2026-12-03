@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { DagfichePayload } from '@/lib/types/dashboard';
 import { IconCheck } from '@/components/ui/icons';
 import { ActivitySection } from '@/components/dashboard/ActivitySection/ActivitySection';
@@ -19,12 +19,14 @@ interface DagficheModalProps {
 
 export function DagficheModal({ payload, refId, refType, siteId, onClose }: DagficheModalProps) {
   const t = useTranslations('modals');
+  const dateLocale = useLocale() === 'fr' ? 'fr-BE' : 'nl-BE';
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [items, setItems] = useState(payload.items.map((i) => ({ ...i, opmerking: i.opmerking ?? '' })));
   const [dagrapport, setDagrapport] = useState(payload.defectNote ?? '');
+  const [teller, setTeller] = useState(payload.tellerstand != null ? String(payload.tellerstand) : '');
 
   function failMessage(status: number) {
     return status === 403 ? t('enkelMelderOfBeheerder') : t('actieMislukt');
@@ -37,7 +39,11 @@ export function DagficheModal({ payload, refId, refType, siteId, onClose }: Dagf
       const res = await fetch(`/api/dagfiche/${refId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items, dagrapport }),
+        body: JSON.stringify({
+          items,
+          dagrapport,
+          tellerstand: teller.trim() === '' ? null : Number(teller.replace(/[.\s]/g, '').replace(',', '.')),
+        }),
       });
       if (res.ok) {
         setEditing(false);
@@ -79,7 +85,7 @@ export function DagficheModal({ payload, refId, refType, siteId, onClose }: Dagf
       <div className={styles.actions}>
         {editing ? (
           <>
-            <button type="button" className={styles.actionBtn} onClick={() => { setEditing(false); setItems(payload.items.map((i) => ({ ...i, opmerking: i.opmerking ?? '' }))); setDagrapport(payload.defectNote ?? ''); }} disabled={saving}>{t('annuleren')}</button>
+            <button type="button" className={styles.actionBtn} onClick={() => { setEditing(false); setItems(payload.items.map((i) => ({ ...i, opmerking: i.opmerking ?? '' }))); setDagrapport(payload.defectNote ?? ''); setTeller(payload.tellerstand != null ? String(payload.tellerstand) : ''); }} disabled={saving}>{t('annuleren')}</button>
             <button type="button" className={styles.actionBtnPrimary} onClick={handleSave} disabled={saving}>{saving ? '...' : t('opslaan')}</button>
           </>
         ) : (
@@ -117,6 +123,10 @@ export function DagficheModal({ payload, refId, refType, siteId, onClose }: Dagf
               ))}
             </ul>
             <div className={styles.dagrapport}>
+              <p className={styles.dagrapportLabel}>{t('tellerstand')}</p>
+              <input className={styles.editInput} inputMode="numeric" value={teller} onChange={(e) => setTeller(e.target.value)} />
+            </div>
+            <div className={styles.dagrapport}>
               <p className={styles.dagrapportLabel}>{t('dagrapport')}</p>
               <textarea className={styles.editTextarea} value={dagrapport} onChange={(e) => setDagrapport(e.target.value)} />
             </div>
@@ -142,6 +152,17 @@ export function DagficheModal({ payload, refId, refType, siteId, onClose }: Dagf
             );
           })}
         </ul>
+
+        {/* Tellerstand wastunnel */}
+        {payload.tellerstand != null && (
+          <div className={styles.dagrapport}>
+            <p className={styles.dagrapportLabel}>{t('tellerstand')}</p>
+            <p className={styles.dagrapportText}>
+              {payload.tellerstand.toLocaleString(dateLocale)}
+              {payload.tellerVerschil != null && ` · ${t('tellerSindsVorige', { aantal: `${payload.tellerVerschil >= 0 ? '+' : ''}${payload.tellerVerschil.toLocaleString(dateLocale)}` })}`}
+            </p>
+          </div>
+        )}
 
         {/* Dagrapport */}
         {payload.defectNote && payload.defectNote.trim() && (
