@@ -1653,7 +1653,8 @@
     "kolPeriode": "Periode",
     "kolWagens": "Wagens",
     "kolWater": "Water",
-    "nietVolledig": "meter mat niet de hele periode"
+    "nietVolledig": "meter mat niet de hele periode",
+    "geenStadswater": "Geen stadswater gemeten sinds {date}. Draait de carwash op put- of recyclagewater, of staat de hoofdkraan dicht? Dan is dit normaal; anders: kijk de meter na."
   },
   "voorJou": {
     "titel": "Voor jou",

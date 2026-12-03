@@ -494,11 +494,19 @@ export async function CarwashPage({
     const last14 = recent.days.filter((d) => d.date >= recentFrom);
     // Latest measured day: Shayp only serves a day 12h after it ended, so this is often the day before yesterday
     const y = recent.days[recent.days.length - 1] ?? null;
+    // 3+ days in a row at 0 L up to the latest day: no city water flows (well/recycled
+    // water, main valve closed or meter offline) — say so instead of a bare "0 L"
+    let zeroRun = 0;
+    for (let i = recent.days.length - 1; i >= 0 && recent.days[i].total === 0; i--) zeroRun++;
+    const noFlowSince = zeroRun >= 3 ? recent.days[recent.days.length - zeroRun].date : null;
+    const flowing14 = last14.filter((d) => d.total > 0);
     if (recent.measuredDays > 0) {
       waterCard = {
         siteId,
         yesterday: y ? { date: y.date, total: y.total, closed: y.closed, leak: y.leak } : null,
-        avgPerDay: last14.length ? Math.round(last14.reduce((s, d) => s + d.total, 0) / last14.length) : 0,
+        // Average over the days water actually ran, so a stretch at 0 L does not drag it down
+        avgPerDay: flowing14.length ? Math.round(flowing14.reduce((s, d) => s + d.total, 0) / flowing14.length) : 0,
+        noFlowSince,
         monthTotal: yesterdayStr >= monthStart ? month.total : 0,
         monthCost: yesterdayStr >= monthStart ? month.cost : 0,
         monthClosed: yesterdayStr >= monthStart ? month.closed : 0,

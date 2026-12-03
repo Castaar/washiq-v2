@@ -15,9 +15,10 @@ export interface WaterCardProps {
   bars: { date: string; open: number; closed: number }[]; // last 14 days
   litersPerWash: number | null;
   perWashSource: string; // e.g. "deze maand" or the ingave period
+  noFlowSince?: string | null; // first of 3+ days in a row at 0 L, up to the latest day
 }
 
-export function WaterCard({ siteId, yesterday, avgPerDay, monthTotal, monthCost, monthClosed, prevMonthSamePeriod, bars, litersPerWash, perWashSource }: WaterCardProps) {
+export function WaterCard({ siteId, yesterday, avgPerDay, monthTotal, monthCost, monthClosed, prevMonthSamePeriod, bars, litersPerWash, perWashSource, noFlowSince = null }: WaterCardProps) {
   const t = useTranslations('water');
   const loc = useLocale() === 'fr' ? 'fr-BE' : 'nl-BE';
   const L = (n: number) => `${Math.round(n).toLocaleString(loc)} L`;
@@ -56,6 +57,9 @@ export function WaterCard({ siteId, yesterday, avgPerDay, monthTotal, monthCost,
           {litersPerWash !== null && perWashSource && <span className={styles.sub}> ({perWashSource})</span>}
         </span>
       </div>
+      {noFlowSince && (
+        <p className={styles.note}>{t('geenStadswater', { date: noFlowSince.split('-').reverse().slice(0, 2).join('/') })}</p>
+      )}
       {yesterday && yesterday.leak > 0 && (
         <p className={styles.alert}>{t('lekGisteren', { liters: L(yesterday.leak), date: yesterday.date.split('-').reverse().slice(0, 2).join('/') })}</p>
       )}
