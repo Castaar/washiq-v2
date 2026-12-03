@@ -39,7 +39,7 @@ interface Props {
   programs: { id: string; name: string }[];
 }
 
-const EMPTY_DRAFT = { provider: 'mycarwash' as Provider, label: '', baseUrl: '', username: '', customerId: '', secret: '' };
+const EMPTY_DRAFT = { provider: 'mycarwash' as Provider, label: '', baseUrl: '', username: '', customerId: '', secret: '', shaypMode: 'login' as 'login' | 'apikey' };
 
 export function KoppelingenPanel({ siteId, siteName, siteType, programs }: Props) {
   const t = useTranslations('koppelingen');
@@ -86,7 +86,12 @@ export function KoppelingenPanel({ siteId, siteName, siteType, programs }: Props
       const res = await fetch('/api/integrations/connections', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(draft),
+        // Shayp: login = account API (username + password); apikey = public API (customer ID + key)
+        body: JSON.stringify(draft.provider === 'shayp'
+          ? (draft.shaypMode === 'login'
+            ? { provider: 'shayp', label: draft.label, username: draft.username, secret: draft.secret }
+            : { provider: 'shayp', label: draft.label, customerId: draft.customerId, secret: draft.secret })
+          : draft),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setNewError((data as { error?: string }).error ?? t('opslaanMislukt')); return; }
@@ -187,8 +192,33 @@ export function KoppelingenPanel({ siteId, siteName, siteType, programs }: Props
                       <input className={styles.input} type="password" autoComplete="new-password" value={draft.secret} onChange={(e) => setDraft({ ...draft, secret: e.target.value })} />
                     </label>
                   </>
+                ) : draft.shaypMode === 'login' ? (
+                  <>
+                    <label className={styles.field}>
+                      <span className={styles.label}>{t('shaypManier')}</span>
+                      <select className={styles.input} value={draft.shaypMode} onChange={(e) => setDraft({ ...draft, shaypMode: e.target.value as 'login' | 'apikey' })}>
+                        <option value="login">{t('shaypLogin')}</option>
+                        <option value="apikey">{t('shaypApiKey')}</option>
+                      </select>
+                    </label>
+                    <label className={styles.field}>
+                      <span className={styles.label}>{t('gebruikersnaam')}</span>
+                      <input className={styles.input} autoComplete="off" value={draft.username} onChange={(e) => setDraft({ ...draft, username: e.target.value })} />
+                    </label>
+                    <label className={styles.field}>
+                      <span className={styles.label}>{t('wachtwoord')}</span>
+                      <input className={styles.input} type="password" autoComplete="new-password" value={draft.secret} onChange={(e) => setDraft({ ...draft, secret: e.target.value })} />
+                    </label>
+                  </>
                 ) : (
                   <>
+                    <label className={styles.field}>
+                      <span className={styles.label}>{t('shaypManier')}</span>
+                      <select className={styles.input} value={draft.shaypMode} onChange={(e) => setDraft({ ...draft, shaypMode: e.target.value as 'login' | 'apikey' })}>
+                        <option value="login">{t('shaypLogin')}</option>
+                        <option value="apikey">{t('shaypApiKey')}</option>
+                      </select>
+                    </label>
                     <label className={styles.field}>
                       <span className={styles.label}>{t('klantId')}</span>
                       <input className={styles.input} value={draft.customerId} placeholder="xxxxxxxx-xxxx-…" onChange={(e) => setDraft({ ...draft, customerId: e.target.value })} />
@@ -200,7 +230,7 @@ export function KoppelingenPanel({ siteId, siteName, siteType, programs }: Props
                   </>
                 )}
               </div>
-              <p className={styles.muted}>{draft.provider === 'mycarwash' ? t('mycarwashHint') : t('shaypHint')}</p>
+              <p className={styles.muted}>{draft.provider === 'mycarwash' ? t('mycarwashHint') : draft.shaypMode === 'login' ? t('shaypLoginHint') : t('shaypHint')}</p>
               {newError && <p className={styles.error}>{newError}</p>}
               <div className={styles.footer}>
                 <button type="button" className={styles.linkBtn} onClick={() => { setShowNew(false); setNewError(''); setDraft(EMPTY_DRAFT); }}>{t('annuleren')}</button>

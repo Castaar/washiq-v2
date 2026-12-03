@@ -1600,7 +1600,11 @@
     "opgeslagen": "Opgeslagen.",
     "uitgeschakeld": "Uitgeschakeld voor deze carwash.",
     "nuOphalen": "Nu ophalen",
-    "opslaan": "Opslaan"
+    "opslaan": "Opslaan",
+    "shaypManier": "Manier",
+    "shaypLogin": "Inloggen met Shayp-account (snel, aanbevolen)",
+    "shaypApiKey": "API-sleutel (oud, 12 uur vertraging)",
+    "shaypLoginHint": "Gebruikersnaam en wachtwoord van het Shayp-account (app.shayp.io). Het water komt dan doorheen de dag binnen, in plaats van pas een halve dag later. Het wachtwoord wordt versleuteld bewaard; wijzigt het in Shayp, pas het dan hier ook aan."
   },
   "water": {
     "titel": "Water — {site}",

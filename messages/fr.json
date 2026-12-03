@@ -1221,7 +1221,11 @@
     "opgeslagen": "Enregistré.",
     "uitgeschakeld": "Désactivé pour cette station.",
     "nuOphalen": "Récupérer maintenant",
-    "opslaan": "Enregistrer"
+    "opslaan": "Enregistrer",
+    "shaypManier": "Méthode",
+    "shaypLogin": "Connexion avec le compte Shayp (rapide, recommandé)",
+    "shaypApiKey": "Clé API (ancienne, 12 h de délai)",
+    "shaypLoginHint": "Nom d’utilisateur et mot de passe du compte Shayp (app.shayp.io). L’eau arrive alors au cours de la journée, au lieu d’une demi-journée plus tard. Le mot de passe est stocké chiffré ; s’il change dans Shayp, modifiez-le ici aussi."
   },
   "water": {
     "titel": "Eau — {site}",

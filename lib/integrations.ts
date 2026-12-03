@@ -79,6 +79,118 @@ async function shaypGet<T>(c: ConnectionLike, secret: string, path: string): Pro
   return (await fetchJson(`${shaypBase(c)}${path}`, { headers: { Authorization: `APIKey ${secret}` } })) as T;
 }
 
+// ── Shayp, account API (login with username + password) ──────
+// The newer API (backend.shayp.io/api/v1/accounts/…) serves consumption per hour
+// without the public API's 12-hour delay. It needs a login token, obtained with the
+// Shayp username and password. A Shayp connection with a username uses this API;
+// one with a customer ID and API key keeps using the public API.
+
+export const SHAYP_ACCOUNT_URL = 'https://backend.shayp.io';
+
+export function isShaypAccountApi(c: Pick<ConnectionLike, 'provider' | 'username'>): boolean {
+  return c.provider === 'shayp' && !!c.username?.trim();
+}
+
+function shaypAccountUrl(c: ConnectionLike): string {
+  return trimUrl(c.base_url && !c.base_url.includes('shayp.backend.shayp.io') ? c.base_url : SHAYP_ACCOUNT_URL);
+}
+
+async function shaypLogin(c: ConnectionLike, password: string): Promise<string> {
+  let j: unknown;
+  try {
+    j = await fetchJson(`${shaypAccountUrl(c)}/api/v1/auth/login/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: c.username.trim(), password }),
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/HTTP 400|Unable to log in/i.test(msg)) throw new Error('Inloggen bij Shayp mislukt — controleer gebruikersnaam en wachtwoord');
+    throw err;
+  }
+  const token = (j as { token?: string } | null)?.token;
+  if (!token) throw new Error('Inloggen bij Shayp mislukt — controleer gebruikersnaam en wachtwoord');
+  return token;
+}
+
+async function shaypAccountGet<T>(c: ConnectionLike, token: string, path: string): Promise<T> {
+  return (await fetchJson(`${shaypAccountUrl(c)}${path}`, { headers: { Authorization: `Token ${token}` } })) as T;
+}
+
+type ShaypAccount = { id: string; name?: string; devices?: string[] };
+
+async function shaypAccounts(c: ConnectionLike, token: string): Promise<ShaypAccount[]> {
+  const out: ShaypAccount[] = [];
+  let path: string | null = '/api/v1/accounts/?limit=100';
+  for (let page = 0; path && page < 10; page++) {
+    const j: { results?: ShaypAccount[]; next?: string | null } = await shaypAccountGet(c, token, path);
+    out.push(...(j.results ?? []));
+    path = j.next ? j.next.slice(j.next.indexOf('/api/v1/')) : null;
+  }
+  return out;
+}
+
+async function shaypAccountTargets(c: ConnectionLike, password: string): Promise<ExternalTarget[]> {
+  const token = await shaypLogin(c, password);
+  const out: ExternalTarget[] = [];
+  for (const acc of await shaypAccounts(c, token)) {
+    let path: string | null = `/api/v1/accounts/${encodeURIComponent(acc.id)}/devices/?limit=100`;
+    for (let page = 0; path && page < 10; page++) {
+      const j: { results?: { id: string; shaypId?: string; description?: string | null; energyType?: string }[]; next?: string | null } =
+        await shaypAccountGet(c, token, path);
+      for (const d of j.results ?? []) {
+        if (d.energyType && d.energyType !== 'WATER') continue;
+        out.push({ id: d.id, name: d.description || d.shaypId || d.id, detail: [d.shaypId, acc.name].filter(Boolean).join(' · ') });
+      }
+      path = j.next ? j.next.slice(j.next.indexOf('/api/v1/')) : null;
+    }
+  }
+  return out;
+}
+
+// Hourly consumption (and leak) per Brussels day for the given days, today included
+async function shaypAccountHourly(c: ConnectionLike, password: string, deviceId: string, days: string[]) {
+  const token = await shaypLogin(c, password);
+  const account = (await shaypAccounts(c, token)).find((a) => (a.devices ?? []).includes(deviceId));
+  if (!account) throw new Error('Watermeter niet gevonden in het Shayp-account');
+  const hourly = new Map<string, number[]>(days.map((d) => [d, Array(24).fill(0)]));
+  const leaks = new Map<string, number>(days.map((d) => [d, 0]));
+  // Stay well inside one response: at most 7 days per call
+  for (let i = 0; i < days.length; i += 7) {
+    const chunk = days.slice(i, i + 7);
+    const qs = new URLSearchParams({
+      date_start: brusselsInstant(chunk[0], '00:00:00').toISOString(),
+      date_end: brusselsInstant(addDays(chunk[chunk.length - 1], 1), '00:00:00').toISOString(),
+      granularity: 'hour',
+      timezone: 'Europe/Brussels',
+      with_leak: 'true',
+    });
+    const series = await shaypAccountGet<{ timestamp: string; consumption: number | null; leak: number | null }[]>(
+      c, token, `/api/v1/accounts/${encodeURIComponent(account.id)}/devices/${encodeURIComponent(deviceId)}/consumptions/?${qs}`,
+    );
+    for (const p of Array.isArray(series) ? series : []) {
+      const { day, hour } = brusselsHourOf(String(p.timestamp));
+      const h = hourly.get(day);
+      if (h) h[hour] += Number(p.consumption) || 0;
+      if (leaks.has(day)) leaks.set(day, (leaks.get(day) ?? 0) + (Number(p.leak) || 0));
+    }
+  }
+  return { hourly, leaks };
+}
+
+// Day and hour in Brussels of a timestamp. With an explicit offset ("+01:00") it is
+// converted; a bare or "Z" timestamp is taken as already in Brussels time, as the
+// public API does when a timezone is requested.
+function brusselsHourOf(ts: string): { day: string; hour: number } {
+  if (/[+-]\d{2}:?\d{2}$/.test(ts)) {
+    const d = new Date(ts);
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).formatToParts(d);
+    const get = (t: string) => parts.find((x) => x.type === t)?.value ?? '00';
+    return { day: `${get('year')}-${get('month')}-${get('day')}`, hour: Number(get('hour')) % 24 };
+  }
+  return { day: ts.slice(0, 10), hour: Number(ts.slice(11, 13)) || 0 };
+}
+
 // ── Common ────────────────────────────────────────────────────
 
 function secretOf(c: ConnectionLike): string {
@@ -95,6 +207,7 @@ export async function discoverTargets(c: ConnectionLike): Promise<ExternalTarget
     const j = await mycarwashGet<{ locations?: { externalId: number; code?: string; description?: string; city?: string }[] }>(c, token, '/api/v1/transactions/locations');
     return (j.locations ?? []).map((l) => ({ id: String(l.externalId), name: l.description || `#${l.externalId}`, detail: [l.code, l.city].filter(Boolean).join(' · ') }));
   }
+  if (isShaypAccountApi(c)) return shaypAccountTargets(c, secret);
   const out: ExternalTarget[] = [];
   let path: string | null = '/devices/?limit=100';
   for (let page = 0; path && page < 10; page++) {
@@ -160,6 +273,22 @@ export async function syncDays(link: LinkDoc, days: string[]): Promise<number> {
       const j = await mycarwashGet<McCounters>(conn, token, `/api/v1/transactions/counters/${encodeURIComponent(link.external_id)}?date=${date}`);
       const counters = (j.counters ?? []).map((x) => ({ number: x.number, name: x.name ?? '', controller: x.controllerCounter ?? 0, pos: x.posCounter ?? 0 }));
       await upsert(date, { counters });
+      stored++;
+    }
+  } else if (isShaypAccountApi(conn)) {
+    // Account API: no 12-hour delay, so today (so far) is fetched too; a day fetched
+    // before it ended is fetched again later (see fillMissingDays).
+    const today = brusselsDay(new Date());
+    const wanted = [...days].sort().filter((d) => d <= today);
+    if (wanted.length === 0) return 0;
+    const { hourly, leaks } = await shaypAccountHourly(conn, secret, link.external_id, wanted);
+    for (const [date, hours] of hourly) {
+      const rounded = hours.map((v) => Math.round(v));
+      await upsert(date, {
+        water_liters: rounded.reduce((a, b) => a + b, 0),
+        water_hourly: rounded,
+        water_leak_liters: Math.round(leaks.get(date) ?? 0),
+      });
       stored++;
     }
   } else {

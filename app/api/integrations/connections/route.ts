@@ -4,7 +4,7 @@ import { IntegrationConnection } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import { isManager } from '@/lib/permissions';
 import { seal } from '@/lib/secret-box';
-import { discoverTargets, publicConnection, visibleConnectionIds, PROVIDERS, SHAYP_DEFAULT_URL } from '@/lib/integrations';
+import { discoverTargets, publicConnection, visibleConnectionIds, PROVIDERS, SHAYP_DEFAULT_URL, SHAYP_ACCOUNT_URL } from '@/lib/integrations';
 import type { IntegrationProvider } from '@/lib/models';
 
 // GET /api/integrations/connections — connections this owner may use (no secrets)
@@ -28,12 +28,14 @@ export async function POST(req: NextRequest) {
   const provider = body.provider as IntegrationProvider;
   if (!PROVIDERS.includes(provider)) return NextResponse.json({ error: 'Onbekend type koppeling' }, { status: 400 });
   const secret = (body.secret ?? '').trim();
-  const baseUrl = (body.baseUrl ?? '').trim() || (provider === 'shayp' ? SHAYP_DEFAULT_URL : '');
-  if (!secret) return NextResponse.json({ error: provider === 'shayp' ? 'API-sleutel ontbreekt' : 'Wachtwoord ontbreekt' }, { status: 400 });
+  // Shayp with a username = account API (login with username + password, no 12h delay)
+  const shaypLogin = provider === 'shayp' && !!(body.username ?? '').trim();
+  const baseUrl = (body.baseUrl ?? '').trim() || (provider === 'shayp' ? (shaypLogin ? SHAYP_ACCOUNT_URL : SHAYP_DEFAULT_URL) : '');
+  if (!secret) return NextResponse.json({ error: provider === 'shayp' && !shaypLogin ? 'API-sleutel ontbreekt' : 'Wachtwoord ontbreekt' }, { status: 400 });
   if (provider === 'mycarwash' && (!baseUrl || !(body.username ?? '').trim())) {
     return NextResponse.json({ error: 'URL en gebruikersnaam zijn verplicht' }, { status: 400 });
   }
-  if (provider === 'shayp' && !(body.customerId ?? '').trim()) {
+  if (provider === 'shayp' && !shaypLogin && !(body.customerId ?? '').trim()) {
     return NextResponse.json({ error: 'Klant-ID ontbreekt' }, { status: 400 });
   }
   if (!/^https:\/\//i.test(baseUrl)) return NextResponse.json({ error: 'De URL moet met https:// beginnen' }, { status: 400 });
