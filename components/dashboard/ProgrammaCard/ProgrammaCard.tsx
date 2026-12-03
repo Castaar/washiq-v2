@@ -12,6 +12,7 @@ export interface ProgramOption {
   count: number;
   prevCount: number;
   chemicals?: string[];
+  liveCount?: number; // this month so far (MyCarwash)
 }
 
 export interface CostBreakdown {
@@ -28,11 +29,14 @@ interface ProgrammaCardProps {
   costBreakdown: CostBreakdown[];
   prevCostBreakdown?: CostBreakdown[];
   view?: 'prijs' | 'liter';
+  // Wasbeurten this month so far from MyCarwash; null when there is no koppeling
+  live?: { total: number; updated: string } | null;
+  ingaveDate?: string; // date of the ingave the counts and costs come from
 }
 
 const ALL_ID = '__all__';
 
-export function ProgrammaCard({ programs, totalWagens, costBreakdown, prevCostBreakdown = [], view = 'prijs' }: ProgrammaCardProps) {
+export function ProgrammaCard({ programs, totalWagens, costBreakdown, prevCostBreakdown = [], view = 'prijs', live = null, ingaveDate = '' }: ProgrammaCardProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -108,8 +112,23 @@ export function ProgrammaCard({ programs, totalWagens, costBreakdown, prevCostBr
 
       <div className={styles.divider} />
 
+      {live && (
+        <>
+          <div className={styles.countRow}>
+            <span className={styles.chemieLabel}>{t('dezeMaandTotNu')}</span>
+            <div className={styles.chemieValues}>
+              <span className={styles.chemieValue}>
+                {(selectedId === ALL_ID ? live.total : (selected.liveCount ?? 0)).toLocaleString(numLocale)}
+              </span>
+              {live.updated && <span className={styles.liveMeta}>{t('mycarwashBijgewerktKort', { tijd: live.updated })}</span>}
+            </div>
+          </div>
+          <div className={styles.divider} />
+        </>
+      )}
+
       <div className={styles.countRow}>
-        <span className={styles.chemieLabel}>{t('wagens')}</span>
+        <span className={styles.chemieLabel}>{ingaveDate ? t('wagensIngave', { datum: ingaveDate }) : t('wagens')}</span>
         <div className={styles.chemieValues}>
           <span className={styles.chemieValue}>{selected.count.toLocaleString(numLocale)}</span>
           {countDelta !== 0 && (

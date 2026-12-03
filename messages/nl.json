@@ -210,7 +210,10 @@
     "kostenTovOmzet": "Kosten t.o.v. omzet",
     "omzetExclBtw": "Omzet (excl. btw)",
     "totaalKostenOmzet": "Totaal kosten",
-    "vorigePct": "vorige {pct}"
+    "vorigePct": "vorige {pct}",
+    "dezeMaandTotNu": "Deze maand tot nu",
+    "mycarwashBijgewerktKort": "MyCarwash · {tijd}",
+    "wagensIngave": "Wagens (ingave {datum})"
   },
   "ehboForm": {
     "titel": "Nieuw EHBO incident rapporteren",

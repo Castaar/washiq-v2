@@ -457,6 +457,32 @@ export async function CarwashPage({
   // ── Wagens is already calculated above ───────────────────────
 
   // ── ProgrammaCard: programOptions ────────────────────────────────
+  // Wasbeurten this month so far from MyCarwash (fetched every few hours), per Glosiv program
+  const liveMonth = await (async () => {
+    if (!siteId) return null;
+    const link = await SiteIntegration.findOne({ site_id: siteId, provider: 'mycarwash', enabled: true, external_id: { $ne: '' } }).select('program_map').lean();
+    if (!link) return null;
+    const today = brusselsDayStr(new Date());
+    const days = await IntegrationDay.find({ site_id: siteId, provider: 'mycarwash', date: { $gte: `${today.slice(0, 7)}-01`, $lte: today } }).select('counters fetched_at').lean();
+    if (days.length === 0) return null;
+    const map = new Map(((link.program_map as { number: number; program_id?: unknown }[] | undefined) ?? [])
+      .filter((m) => m.program_id).map((m) => [m.number, String(m.program_id)]));
+    const perProgram = new Map<string, number>();
+    let updated = 0;
+    for (const d of days) {
+      updated = Math.max(updated, d.fetched_at ? new Date(d.fetched_at as Date).getTime() : 0);
+      for (const c of (d.counters as { number: number; controller?: number; pos?: number }[] | undefined) ?? []) {
+        const pid = map.get(c.number);
+        if (pid) perProgram.set(pid, (perProgram.get(pid) ?? 0) + (c.controller || c.pos || 0));
+      }
+    }
+    return {
+      perProgram,
+      total: [...perProgram.values()].reduce((a, b) => a + b, 0),
+      updated: updated ? new Date(updated).toLocaleString(dateLocale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' }) : '',
+    };
+  })();
+
   const programOptions: ProgramOption[] = programs.map((p) => {
     const pid = (p._id as Types.ObjectId).toString();
     const curr = (latestEntry?.program_counts ?? []).find(
@@ -470,6 +496,7 @@ export async function CarwashPage({
       name: translateContent(contentTranslations, 'program', p.name as string),
       count: curr?.count ?? 0,
       prevCount: prev?.count ?? 0,
+      liveCount: liveMonth ? (liveMonth.perProgram.get(pid) ?? 0) : undefined,
       chemicals: ((p.chemicals as string[]) ?? []).map((n) => translateContent(contentTranslations, 'product', n)),
     };
   });
@@ -1382,6 +1409,8 @@ export async function CarwashPage({
                   view={view}
                   costBreakdown={latestCostRows}
                   prevCostBreakdown={prevCostRows}
+                  live={liveMonth ? { total: liveMonth.total, updated: liveMonth.updated } : null}
+                  ingaveDate={latestEntry ? new Date(latestEntry.week_start as Date).toLocaleDateString(dateLocale, { day: '2-digit', month: '2-digit', timeZone: 'UTC' }) : ''}
                 />
               )}
               {omzetCard && <OmzetCard {...omzetCard} />}

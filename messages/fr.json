@@ -1107,7 +1107,10 @@
     "kostenTovOmzet": "Coûts / chiffre d'affaires",
     "omzetExclBtw": "Chiffre d'affaires (HTVA)",
     "totaalKostenOmzet": "Total des coûts",
-    "vorigePct": "précédent {pct}"
+    "vorigePct": "précédent {pct}",
+    "dezeMaandTotNu": "Ce mois-ci jusqu’à présent",
+    "mycarwashBijgewerktKort": "MyCarwash · {tijd}",
+    "wagensIngave": "Voitures (saisie {datum})"
   },
   "ehboForm": {
     "geregistreerdDoor": "Enregistré par : <b>{name}</b>"
