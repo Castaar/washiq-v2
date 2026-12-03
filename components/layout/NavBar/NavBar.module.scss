@@ -19,6 +19,10 @@
   min-width: 0;
   flex: 1 1 auto;
   overflow: hidden;
+  // clip (not hidden): an overflow:hidden box can still be scrolled by the browser.
+  // Safari scrolled it to keep the focused carwash <select> in view, which shifted
+  // "Glosiv" half out of sight after switching carwash.
+  overflow: clip;
 }
 
 .brand {
@@ -56,6 +60,7 @@
   min-width: 0;
   line-height: 1.2;
   overflow: hidden;
+  overflow: clip;
   white-space: nowrap;
 }
 
