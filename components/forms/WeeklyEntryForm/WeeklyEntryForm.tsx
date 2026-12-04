@@ -196,7 +196,12 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
   const [prefill, setPrefill] = useState<{
     mycarwash?: PrefillInfo & { programCounts: Record<string, number>; unmapped: { number: number; name: string; count: number }[] };
     shayp?: PrefillInfo & { liters: number };
+    dagfiche?: { tellerstand: number; at: string };
   } | null>(null);
+  // Water: with a complete Shayp period the reading is filled in and locked
+  // ("automatisch"); the owner can still choose to type it himself.
+  const [waterManual, setWaterManual] = useState(false);
+  useEffect(() => { setWaterManual(false); }, [pickedDate]);
   const autoValues = useRef<Record<string, string>>({});
   useEffect(() => {
     if (!siteId || !lastEntry?.weekStart || lastDay >= pickedDate) { setPrefill(null); return; }
@@ -220,12 +225,25 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
             return next;
           });
         }
-        const sh = data.shayp as { liters: number; days: number } | undefined;
+        const sh = data.shayp as PrefillInfo & { liters: number } | undefined;
         if (sh && sh.days > 0) {
-          const v = String(Math.round(previousWaterTellerstand + sh.liters / 1000));
+          const v = String(Math.round((previousWaterTellerstand + sh.liters / 1000) * 10) / 10);
+          const complete = sh.days === sh.totalDays && sh.missingDays.length === 0 && !sh.error;
           setNewWaterTellerstand((prev) => {
-            if (!keep('water', prev)) return prev;
+            // A complete period is locked to the meter's figure; otherwise only an empty
+            // (or earlier auto-filled) field is filled
+            if (!complete && !keep('water', prev)) return prev;
             autoValues.current.water = v;
+            return v;
+          });
+        }
+        // Tunnel counter from the dagfiche at closing on the ingave date
+        const df = data.dagfiche as { tellerstand: number } | undefined;
+        if (df && !isSelfcarwash) {
+          const v = String(df.tellerstand);
+          setNewTellerstand((prev) => {
+            if (!keep('teller', prev)) return prev;
+            autoValues.current.teller = v;
             return v;
           });
         }
@@ -234,6 +252,10 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [siteId, lastDay, pickedDate]);
+
+  const shaypComplete = !!prefill?.shayp && prefill.shayp.days > 0 && prefill.shayp.days === prefill.shayp.totalDays
+    && prefill.shayp.missingDays.length === 0 && !prefill.shayp.error;
+  const waterLocked = shaypComplete && !waterManual;
 
   const prefillNote = (info: PrefillInfo | undefined, label: string) => {
     if (!info) return null;
@@ -404,6 +426,11 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
             delta={null}
           />
         </div>
+        {prefill?.dagfiche && newTellerstand === String(prefill.dagfiche.tellerstand) && (
+          <p className={styles.tellerstandOk}>
+            {t('tellerUitDagfiche', { tijd: new Date(prefill.dagfiche.at).toLocaleString(loc, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' }) })}
+          </p>
+        )}
         {maintenanceWarnings.length > 0 && (
           <div className={styles.maintenanceWarnings}>
             {maintenanceWarnings.map(({ task, type, remaining }) => (
@@ -482,14 +509,25 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
         <div className={styles.tellerstandDisplay}>
           <span className={styles.lastValue}>{t('vorigeWater', { value: previousWaterTellerstand.toLocaleString(loc) })}</span>
         </div>
-        <div className={styles.fieldsRow}>
-          <EntryField
-            label={t('nieuweWater')}
-            value={newWaterTellerstand}
-            onChange={setNewWaterTellerstand}
-            delta={null}
-          />
-        </div>
+        {waterLocked ? (
+          <div className={styles.autoValue}>
+            <span className={styles.fieldLabel}>{t('nieuweWater')}</span>
+            <span className={styles.autoValueNumber}>{Number(newWaterTellerstand || 0).toLocaleString(loc, { maximumFractionDigits: 1 })} m³</span>
+            <span className={styles.autoValueHint}>
+              {t('waterAutomatisch')}{' '}
+              <button type="button" className={styles.linkBtn} onClick={() => setWaterManual(true)}>{t('zelfAanpassen')}</button>
+            </span>
+          </div>
+        ) : (
+          <div className={styles.fieldsRow}>
+            <EntryField
+              label={t('nieuweWater')}
+              value={newWaterTellerstand}
+              onChange={setNewWaterTellerstand}
+              delta={null}
+            />
+          </div>
+        )}
         {newWaterTellerstandNum !== null && (
           <p className={styles.tellerstandOk}>{t('verbruikPeriode', { value: waterUsage.toLocaleString(loc) })}</p>
         )}

@@ -340,3 +340,36 @@
     cursor: not-allowed;
   }
 }
+
+// ── Value filled in automatically (koppeling) ────────────────
+.autoValue {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  border: 1px dashed var(--color-border-strong);
+}
+
+.autoValueNumber {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.autoValueHint {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.linkBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-accent-blue);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}

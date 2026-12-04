@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
-import { IntegrationDay, SiteIntegration } from '@/lib/models';
+import { DailyChecklist, IntegrationDay, SiteIntegration } from '@/lib/models';
+import { brusselsInstant } from '@/lib/dates';
 import { getSessionFromRequest } from '@/lib/session';
 import { canManageSite } from '@/lib/permissions';
 import { addDays, brusselsDay, daysBetween, fillMissingDays } from '@/lib/integrations';
@@ -22,11 +23,22 @@ export async function GET(req: NextRequest) {
   await dbConnect();
 
   const links = await SiteIntegration.find({ site_id: siteId, enabled: true, external_id: { $ne: '' } }).lean();
-  if (links.length === 0) return NextResponse.json({});
 
   const wanted = daysBetween(from, to);
   const yesterday = addDays(brusselsDay(new Date()), -1);
   const out: Record<string, unknown> = {};
+
+  // Tunnel counter typed in on the dagfiche at closing on the ingave date (the last
+  // one that day): the ingave's tellerstand without reading the machine again
+  const dagfiche = await DailyChecklist.findOne({
+    site_id: siteId,
+    tellerstand: { $ne: null },
+    submitted_at: { $gte: brusselsInstant(to, '00:00:00'), $lt: brusselsInstant(addDays(to, 1), '00:00:00') },
+  }).sort({ submitted_at: -1 }).select('tellerstand submitted_at').lean();
+  if (dagfiche && dagfiche.tellerstand != null) {
+    out.dagfiche = { tellerstand: dagfiche.tellerstand as number, at: (dagfiche.submitted_at as Date).toISOString() };
+  }
+  if (links.length === 0) return NextResponse.json(out);
   for (const l of links) {
     const provider = l.provider as string;
     let error = '';
