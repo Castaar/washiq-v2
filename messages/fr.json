@@ -883,7 +883,7 @@
     "waterHoogBevestig": "La consommation d’eau devient {verbruik} m³, bien plus que la période précédente ({vorige} m³). Le relevé est-il correct (pas un chiffre de trop, virgule oubliée) ? Enregistrer quand même ?",
     "waterAutomatisch": "Automatique : relevé précédent + ce que le compteur Shayp a mesuré sur cette période.",
     "zelfAanpassen": "Modifier moi-même",
-    "tellerUitDagfiche": "Repris du rapport du jour du {tijd}. Vérifiez qu’il est correct."
+    "tellerAutomatisch": "Automatique : relevé précédent + les lavages comptés par MyCarwash sur cette période."
   },
   "handleiding": {
     "introTitle": "Bienvenue dans Glosiv",
@@ -1111,12 +1111,12 @@
   "dagfiche": {
     "controlepunten": "Points de contrôle ({checked}/{total})",
     "reportTemplate": "[Rapport du jour généré automatiquement : {name} · {date} · {site} · {count} lavages{extra}]",
-    "tellerLabel": "Compteur du tunnel de lavage (total)",
+    "tellerLabel": "Compteur du tunnel de lavage (total, facultatif)",
     "tellerPlaceholder": "ex. 661250",
-    "tellerUitleg": "Indiquez le soir le compteur total du tunnel de lavage, comme contrôle.",
+    "tellerUitleg": "Facultatif : les lavages viennent automatiquement de MyCarwash. À remplir seulement comme contrôle, avec le grand compteur total du tunnel.",
     "tellerVorige": "Précédent : {waarde} le {datum} ({naam})",
     "tellerVerschil": "{aantal} lavages depuis",
-    "tellerVerplicht": "Indiquez le compteur du tunnel de lavage.",
+    "tellerVerplicht": "Compteur non valide. Laissez vide ou indiquez un nombre.",
     "tellerLagerBevestig": "Le compteur est inférieur au précédent ({vorige}). Est-ce correct, par ex. parce que le compteur a été remis à zéro ?"
   },
   "dashboard": {

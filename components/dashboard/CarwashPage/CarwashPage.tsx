@@ -47,6 +47,7 @@ import { counterOffset } from '@/lib/counter';
 import { buildSessions } from '@/lib/attendance-hours';
 import styles from './CarwashPage.module.scss';
 import type { Types } from 'mongoose';
+import { currentTellerstand as liveCounter } from '@/lib/live-counter';
 
 // Monday (00:00 UTC) of the ISO week containing the given date
 function mondayOf(date: Date): Date {
@@ -592,6 +593,9 @@ export async function CarwashPage({
     ?? (statsFrom ? counterOffset(counterResets, statsFrom) : startCarCount);
   const tellerstandDelta = latestEntry ? currentTellerstand - prevTellerstand : 0;
 
+  // Maintenance runs on the live counter: last ingave + MyCarwash washes since
+  const liveTeller = siteId ? await liveCounter(siteId) : currentTellerstand;
+
   // Energy bills for the two most recent ingave months
   const latestMonth = latestEntry ? new Date(latestEntry.week_start as Date).getUTCMonth() + 1 : curMonth;
   const latestYear  = latestEntry ? new Date(latestEntry.week_start as Date).getUTCFullYear() : curYear;
@@ -654,10 +658,10 @@ export async function CarwashPage({
   const alertItems: AlertItem[] = tasks
     // A washes-based task can't be "overdue" before any wagens have ever been recorded —
     // without that guard it falls back to a stale is_overdue flag and fires on day one.
-    .filter((t) => !(t.trigger_type === 'washes' && currentTellerstand <= 0))
-    .filter((t) => computeIsOverdue(t, now, currentTellerstand > 0 ? currentTellerstand : undefined))
+    .filter((t) => !(t.trigger_type === 'washes' && liveTeller <= 0))
+    .filter((t) => computeIsOverdue(t, now, liveTeller > 0 ? liveTeller : undefined))
     .map((t) => {
-      const remaining = currentTellerstand > 0 ? washesRemaining(t, currentTellerstand) : null;
+      const remaining = liveTeller > 0 ? washesRemaining(t, liveTeller) : null;
       const payload: MaintenanceTaskPayload = {
         type: 'maintenance_task',
         description: t.description,
@@ -669,7 +673,7 @@ export async function CarwashPage({
         lastDoneAt: t.last_done_at ? fmtDate(new Date(t.last_done_at)) : undefined,
         washesAtLastDone: t.washes_at_last_done,
         washesRemaining: remaining ?? undefined,
-        currentTellerstand: currentTellerstand > 0 ? currentTellerstand : undefined,
+        currentTellerstand: liveTeller > 0 ? liveTeller : undefined,
         doneByName: t.last_done_by_name || undefined,
       };
       return {
@@ -685,11 +689,11 @@ export async function CarwashPage({
     });
 
   // Approaching maintenance (within warning window, not yet overdue)
-  const approachingItems: AlertItem[] = currentTellerstand > 0
+  const approachingItems: AlertItem[] = liveTeller > 0
     ? tasks
-        .filter((t) => !computeIsOverdue(t, now, currentTellerstand) && computeIsApproaching(t, currentTellerstand))
+        .filter((t) => !computeIsOverdue(t, now, liveTeller) && computeIsApproaching(t, liveTeller))
         .map((t) => {
-          const remaining = washesRemaining(t, currentTellerstand);
+          const remaining = washesRemaining(t, liveTeller);
           const payload: MaintenanceTaskPayload = {
             type: 'maintenance_task',
             description: t.description,
@@ -701,7 +705,7 @@ export async function CarwashPage({
             lastDoneAt: t.last_done_at ? fmtDate(new Date(t.last_done_at)) : undefined,
             washesAtLastDone: t.washes_at_last_done,
             washesRemaining: remaining ?? undefined,
-            currentTellerstand,
+            currentTellerstand: liveTeller,
             doneByName: t.last_done_by_name || undefined,
           };
           return {

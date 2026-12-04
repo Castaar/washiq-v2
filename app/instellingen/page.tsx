@@ -3,11 +3,12 @@ import { NavBar } from '@/components/layout/NavBar/NavBar';
 import { InstellingenForm } from '@/components/forms/InstellingenForm/InstellingenForm';
 import { KoppelingenPanel } from '@/components/instellingen/KoppelingenPanel/KoppelingenPanel';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Site, PriceConfig, ChemicalStock, EnergyBill, User, MaintenanceTask, WeeklyEntry, WashProgram } from '@/lib/models';
+import { Site, PriceConfig, ChemicalStock, EnergyBill, User, MaintenanceTask, WashProgram } from '@/lib/models';
 import { getSession } from '@/lib/session';
 import type { Types } from 'mongoose';
 import { filterSitesForUser, resolveActiveSite, redirectIfSetupNeeded, redirectWithSiteParam } from '@/lib/getUserSites';
 import styles from './page.module.scss';
+import { currentTellerstand as liveCounter } from '@/lib/live-counter';
 
 export default async function InstellingenPage({
   searchParams,
@@ -47,7 +48,7 @@ export default async function InstellingenPage({
     ChemicalStock.find(filter).sort({ name: 1 }).lean(),
     EnergyBill.find(filter).sort({ year: -1, month: -1 }).limit(12).lean(),
     MaintenanceTask.find(filter).sort({ description: 1 }).lean(),
-    WeeklyEntry.findOne(filter).sort({ week_start: -1 }).select('tellerstand').lean(),
+    siteId ? liveCounter(siteId) : Promise.resolve(0),
     WashProgram.find(filter).sort({ tier: 1 }).lean(),
     ChemicalStock.find({}).select('name unit').sort({ name: 1 }).lean(),
   ]);
@@ -103,7 +104,7 @@ export default async function InstellingenPage({
   }));
 
   // Same continuous counter the onderhouden page uses: latest ingave, else the start count.
-  const currentTotalWashes = ((latestEntry as { tellerstand?: number } | null)?.tellerstand as number) || startCarCount;
+  const currentTotalWashes = latestEntry || startCarCount;
 
   const programs = programDocs.map((p) => ({
     id: (p._id as Types.ObjectId).toString(),

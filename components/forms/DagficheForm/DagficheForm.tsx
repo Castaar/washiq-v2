@@ -141,12 +141,13 @@ export function DagficheForm({ siteId, siteName, siteType = 'wasstraat', userNam
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (askTeller) {
-      if (tellerNum === null || !Number.isFinite(tellerNum) || tellerNum < 0) {
+      // Optional: the counter comes from MyCarwash; an employee may still note it
+      if (tellerNum !== null && (!Number.isFinite(tellerNum) || tellerNum < 0)) {
         setTellerError(t('tellerVerplicht'));
         document.getElementById('dagfiche-teller')?.focus();
         return;
       }
-      if (lastTellerstand && tellerNum < lastTellerstand.value && !window.confirm(t('tellerLagerBevestig', { vorige: lastTellerstand.value.toLocaleString(dateLocale) }))) {
+      if (tellerNum !== null && lastTellerstand && tellerNum < lastTellerstand.value && !window.confirm(t('tellerLagerBevestig', { vorige: lastTellerstand.value.toLocaleString(dateLocale) }))) {
         return;
       }
     }

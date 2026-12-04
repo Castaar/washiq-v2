@@ -15,6 +15,8 @@ import { filterSitesForUser, resolveActiveSite, redirectIfSetupNeeded, redirectW
 import styles from './page.module.scss';
 import { isBeforeStatsFrom } from '@/lib/statsFrom';
 import type { AttendanceType } from '@/lib/attendance-hours';
+import { mycarwashWashesOn } from '@/lib/live-counter';
+import { brusselsDay } from '@/lib/integrations';
 
 // Runs server-side (Vercel = UTC) — pin the timezone so times aren't off by
 // 1-2 hours vs. Belgian local time.
@@ -77,7 +79,9 @@ export default async function DagfichePage({
   // An ingave from before a takeover (stats_from) belongs to the previous owner
   const statsFrom = (siteDocs.find((s) => (s._id as Types.ObjectId).toString() === siteId)?.stats_from as string | null | undefined) ?? null;
   const lastStatsEntry = lastEntry && !isBeforeStatsFrom(new Date(lastEntry.week_start as Date).toISOString().slice(0, 10), statsFrom) ? lastEntry : null;
-  const totalWagens = (lastStatsEntry?.program_counts ?? []).reduce(
+  // Today's washes from MyCarwash; without a koppeling the last ingave as before
+  const todayWashes = siteId ? await mycarwashWashesOn(siteId, brusselsDay(new Date())) : null;
+  const totalWagens = todayWashes ?? (lastStatsEntry?.program_counts ?? []).reduce(
     (sum: number, p: { count?: number }) => sum + (p.count ?? 0),
     0,
   );

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
-import { MaintenanceTask, MaintenanceLog, WeeklyEntry, Site } from '@/lib/models';
+import { MaintenanceTask, MaintenanceLog } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import { notifySiteManagers } from '@/lib/push';
+import { currentTellerstand as liveCounter } from '@/lib/live-counter';
 
 // POST /api/maintenance/[id]/complete — any logged-in user (e.g. technician) checks off
 // a maintenance task as done, with an optional note. Logs to MaintenanceLog.
@@ -27,13 +28,7 @@ export async function POST(
   // a bare 0 fallback here reset washes_at_last_done to 0 on every
   // completion, which made a washes-type task look instantly overdue again
   // the moment it was marked done (baseline tellerstand >> 0 + interval).
-  const [latestEntry, siteDoc] = await Promise.all([
-    WeeklyEntry.findOne({ site_id: task.site_id }).sort({ week_start: -1 }).select('tellerstand').lean(),
-    Site.findById(task.site_id).select('start_car_count').lean(),
-  ]);
-  const currentTellerstand = (latestEntry as { tellerstand?: number } | null)?.tellerstand
-    ?? (siteDoc as { start_car_count?: number } | null)?.start_car_count
-    ?? 0;
+  const currentTellerstand = await liveCounter(String(task.site_id));
 
   const now = new Date();
   await Promise.all([

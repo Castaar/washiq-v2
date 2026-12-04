@@ -196,12 +196,14 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
   const [prefill, setPrefill] = useState<{
     mycarwash?: PrefillInfo & { programCounts: Record<string, number>; unmapped: { number: number; name: string; count: number }[] };
     shayp?: PrefillInfo & { liters: number };
-    dagfiche?: { tellerstand: number; at: string };
   } | null>(null);
   // Water: with a complete Shayp period the reading is filled in and locked
   // ("automatisch"); the owner can still choose to type it himself.
   const [waterManual, setWaterManual] = useState(false);
-  useEffect(() => { setWaterManual(false); }, [pickedDate]);
+  // Tunnel counter: with a complete MyCarwash period it is the previous reading plus
+  // the washes MyCarwash counted, locked the same way
+  const [tellerManual, setTellerManual] = useState(false);
+  useEffect(() => { setWaterManual(false); setTellerManual(false); }, [pickedDate]);
   const autoValues = useRef<Record<string, string>>({});
   useEffect(() => {
     if (!siteId || !lastEntry?.weekStart || lastDay >= pickedDate) { setPrefill(null); return; }
@@ -212,7 +214,7 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
         if (cancelled || !data) return;
         setPrefill(data);
         const keep = (key: string, current: string) => current.trim() === '' || current === autoValues.current[key];
-        const mc = data.mycarwash as { programCounts: Record<string, number> } | undefined;
+        const mc = data.mycarwash as PrefillInfo & { programCounts: Record<string, number> } | undefined;
         if (mc && !isSelfcarwash) {
           setProgramCounts((prev) => {
             const next = { ...prev };
@@ -237,12 +239,13 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
             return v;
           });
         }
-        // Tunnel counter from the dagfiche at closing on the ingave date
-        const df = data.dagfiche as { tellerstand: number } | undefined;
-        if (df && !isSelfcarwash) {
-          const v = String(df.tellerstand);
+        // Tunnel counter = previous reading + washes MyCarwash counted in the period
+        if (mc && !isSelfcarwash && mc.days > 0) {
+          const washes = Object.values(mc.programCounts).reduce((sum, n) => sum + n, 0);
+          const v = String(previousTellerstand + washes - counterOffset(counterResets, pickedDate));
+          const complete = mc.days === mc.totalDays && mc.missingDays.length === 0 && !mc.error;
           setNewTellerstand((prev) => {
-            if (!keep('teller', prev)) return prev;
+            if (!complete && !keep('teller', prev)) return prev;
             autoValues.current.teller = v;
             return v;
           });
@@ -256,6 +259,9 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
   const shaypComplete = !!prefill?.shayp && prefill.shayp.days > 0 && prefill.shayp.days === prefill.shayp.totalDays
     && prefill.shayp.missingDays.length === 0 && !prefill.shayp.error;
   const waterLocked = shaypComplete && !waterManual;
+  const mycarwashComplete = !!prefill?.mycarwash && prefill.mycarwash.days > 0 && prefill.mycarwash.days === prefill.mycarwash.totalDays
+    && prefill.mycarwash.missingDays.length === 0 && !prefill.mycarwash.error;
+  const tellerLocked = mycarwashComplete && !tellerManual && !isSelfcarwash;
 
   const prefillNote = (info: PrefillInfo | undefined, label: string) => {
     if (!info) return null;
@@ -418,18 +424,24 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
             </span>
           ))}
         </div>
-        <div className={styles.fieldsRow}>
-          <EntryField
-            label={t('nieuweTellerstand')}
-            value={newTellerstand}
-            onChange={setNewTellerstand}
-            delta={null}
-          />
-        </div>
-        {prefill?.dagfiche && newTellerstand === String(prefill.dagfiche.tellerstand) && (
-          <p className={styles.tellerstandOk}>
-            {t('tellerUitDagfiche', { tijd: new Date(prefill.dagfiche.at).toLocaleString(loc, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' }) })}
-          </p>
+        {tellerLocked ? (
+          <div className={styles.autoValue}>
+            <span className={styles.fieldLabel}>{t('nieuweTellerstand')}</span>
+            <span className={styles.autoValueNumber}>{Number(newTellerstand || 0).toLocaleString(loc)}</span>
+            <span className={styles.autoValueHint}>
+              {t('tellerAutomatisch')}{' '}
+              <button type="button" className={styles.linkBtn} onClick={() => setTellerManual(true)}>{t('zelfAanpassen')}</button>
+            </span>
+          </div>
+        ) : (
+          <div className={styles.fieldsRow}>
+            <EntryField
+              label={t('nieuweTellerstand')}
+              value={newTellerstand}
+              onChange={setNewTellerstand}
+              delta={null}
+            />
+          </div>
         )}
         {maintenanceWarnings.length > 0 && (
           <div className={styles.maintenanceWarnings}>

@@ -5,10 +5,11 @@ import { NavBar } from '@/components/layout/NavBar/NavBar';
 import { TechniekerPanel } from '@/components/technieker/TechniekerPanel/TechniekerPanel';
 import type { TechniekerItem } from '@/components/technieker/TechniekerPanel/TechniekerPanel';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Site, User, Defect, IncidentSchade, MaintenanceTask, WeeklyEntry, OrderRequest } from '@/lib/models';
+import { Site, User, Defect, IncidentSchade, MaintenanceTask, OrderRequest } from '@/lib/models';
 import { getSession } from '@/lib/session';
 import { computeIsOverdue, computeIsApproaching, washesRemaining } from '@/lib/maintenance';
 import styles from './page.module.scss';
+import { currentTellerstand as liveCounter } from '@/lib/live-counter';
 
 // Runs server-side (Vercel = UTC) — pin the timezone so dates near midnight
 // don't roll over a day early/late vs. Belgian local time.
@@ -51,7 +52,7 @@ export default async function TechniekerPage() {
     }).sort({ created_at: -1 }).lean(),
     MaintenanceTask.find({ site_id: { $in: siteIds } }).lean(),
     Promise.all(
-      siteIds.map((sId) => WeeklyEntry.findOne({ site_id: sId }).sort({ week_start: -1 }).select('tellerstand').lean()),
+      siteIds.map((sId) => liveCounter(sId)),
     ),
     User.find({ site_ids: { $in: siteIds }, role: { $in: ['employee', 'technician'] }, is_demo: { $ne: true } }).select('_id name').lean(),
     OrderRequest.find({ site_id: { $in: siteIds }, is_handled: false }).sort({ requested_at: -1 }).lean(),
@@ -59,7 +60,7 @@ export default async function TechniekerPage() {
 
   const tellerstandBySite: Record<string, number> = {};
   siteIds.forEach((sId, i) => {
-    tellerstandBySite[sId] = (latestEntries[i] as { tellerstand?: number } | null)?.tellerstand ?? 0;
+    tellerstandBySite[sId] = latestEntries[i] ?? 0;
   });
 
   const now = new Date();

@@ -7,12 +7,13 @@ import type { OnderhoudTask } from '@/components/onderhouden/OnderhoudPanel/Onde
 import { BrushesPanel } from '@/components/onderhouden/BrushesPanel/BrushesPanel';
 import type { BrushItem } from '@/components/onderhouden/BrushesPanel/BrushesPanel';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Site, User, MaintenanceTask, WeeklyEntry, Brush } from '@/lib/models';
+import { Site, User, MaintenanceTask, Brush } from '@/lib/models';
 import { getSession } from '@/lib/session';
 import { getTranslationMap, translateContent } from '@/lib/contentTranslations';
 import { filterSitesForUser, resolveActiveSite, redirectIfSetupNeeded, redirectWithSiteParam } from '@/lib/getUserSites';
 import { computeIsOverdue, computeIsApproaching, washesRemaining } from '@/lib/maintenance';
 import styles from './page.module.scss';
+import { currentTellerstand as liveCounter } from '@/lib/live-counter';
 
 export default async function OnderhoudPage({
   searchParams,
@@ -48,12 +49,13 @@ export default async function OnderhoudPage({
   const [taskDocs, latestEntry, brushDocs] = siteId
     ? await Promise.all([
         MaintenanceTask.find({ site_id: siteId }).lean(),
-        WeeklyEntry.findOne({ site_id: siteId }).sort({ week_start: -1 }).select('tellerstand').lean(),
+        liveCounter(siteId),
         Brush.find({ site_id: siteId }).sort({ category: 1, order: 1 }).lean(),
       ])
-    : [[], null, []];
+    : [[], startCarCount, []];
 
-  const currentTellerstand = (latestEntry as Record<string, unknown> | null)?.tellerstand as number ?? startCarCount;
+  // Live: last ingave + MyCarwash washes since
+  const currentTellerstand = latestEntry as number;
   const now = new Date();
 
   const tasks: OnderhoudTask[] = taskDocs.map((t) => {

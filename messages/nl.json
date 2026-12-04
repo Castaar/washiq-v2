@@ -385,12 +385,12 @@
       "Vuilbakken leeg?",
       "Stofzuigers nagezien?"
     ],
-    "tellerLabel": "Tellerstand wastunnel (totaal)",
+    "tellerLabel": "Tellerstand wastunnel (totaal, optioneel)",
     "tellerPlaceholder": "bv. 661250",
-    "tellerUitleg": "Vul 's avonds de totale tellerstand van de wastunnel in, als controle.",
+    "tellerUitleg": "Niet verplicht: de wasbeurten komen automatisch uit MyCarwash. Vul enkel in als controle, met de grote totale teller van de wastunnel.",
     "tellerVorige": "Vorige: {waarde} op {datum} ({naam})",
     "tellerVerschil": "{aantal} wasbeurten sindsdien",
-    "tellerVerplicht": "Vul de tellerstand van de wastunnel in.",
+    "tellerVerplicht": "Geen geldige tellerstand. Laat leeg of vul een getal in.",
     "tellerLagerBevestig": "De tellerstand is lager dan de vorige ({vorige}). Klopt dit, bv. omdat de teller op nul gezet werd?"
   },
   "activity": {
@@ -1304,7 +1304,7 @@
     "waterHoogBevestig": "Het waterverbruik wordt {verbruik} m³, veel meer dan de vorige periode ({vorige} m³). Klopt de tellerstand, bv. niet een cijfer te veel of zonder komma? Toch opslaan?",
     "waterAutomatisch": "Automatisch: vorige stand + wat de Shayp-meter in deze periode mat.",
     "zelfAanpassen": "Zelf aanpassen",
-    "tellerUitDagfiche": "Overgenomen uit de dagfiche van {tijd}. Kijk even na of het klopt."
+    "tellerAutomatisch": "Automatisch: vorige stand + de wasbeurten die MyCarwash in deze periode telde."
   },
   "handleiding": {
     "introTitle": "Welkom bij Glosiv",

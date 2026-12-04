@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Brush, WeeklyEntry } from '@/lib/models';
+import { Brush } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
+import { currentTellerstand as liveCounter } from '@/lib/live-counter';
 
 // POST /api/brushes/[id]/replace — log that new textile was mounted on this
 // brush today. Any logged-in user (e.g. a technician doing the physical
@@ -19,11 +20,7 @@ export async function POST(
   const brush = await Brush.findById(id).lean();
   if (!brush) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  const latestEntry = await WeeklyEntry.findOne({ site_id: brush.site_id })
-    .sort({ week_start: -1 })
-    .select('tellerstand')
-    .lean();
-  const currentTellerstand = (latestEntry as { tellerstand?: number } | null)?.tellerstand ?? 0;
+  const currentTellerstand = await liveCounter(String(brush.site_id));
 
   const now = new Date();
   await Brush.findByIdAndUpdate(id, {

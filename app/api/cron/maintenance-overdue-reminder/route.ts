@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Site, MaintenanceTask, WeeklyEntry, User } from '@/lib/models';
+import { Site, MaintenanceTask, User } from '@/lib/models';
 import { computeIsOverdue } from '@/lib/maintenance';
 import { sendPushToUser } from '@/lib/push';
 import type { Types } from 'mongoose';
+import { currentTellerstand as liveCounter } from '@/lib/live-counter';
 
 // GET /api/cron/maintenance-overdue-reminder — called once daily by Vercel
 // Cron. For each site, finds overdue maintenance tasks and pushes a summary
@@ -28,13 +29,13 @@ export async function GET(req: NextRequest) {
 
     const [tasks, latestEntry, notifyUsers] = await Promise.all([
       MaintenanceTask.find({ site_id: siteId }).lean(),
-      WeeklyEntry.findOne({ site_id: siteId }).sort({ week_start: -1 }).select('tellerstand').lean(),
+      liveCounter(siteId),
       // Developers see every site regardless of their assigned site_ids —
       // owners stay scoped to their own sites.
       User.find({ is_active: true, $or: [{ role: 'developer' }, { site_ids: siteId, role: { $in: ['owner', 'technician', 'employee'] } }] }).select('_id').lean(),
     ]);
 
-    const currentTellerstand = (latestEntry as { tellerstand?: number } | null)?.tellerstand ?? 0;
+    const currentTellerstand = latestEntry;
 
     const overdueDue = tasks.filter((t) => {
       const overdue = computeIsOverdue(t, now, t.trigger_type === 'washes' ? currentTellerstand : undefined);

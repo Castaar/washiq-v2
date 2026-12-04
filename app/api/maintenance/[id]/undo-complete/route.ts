@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
-import { MaintenanceTask, MaintenanceLog, WeeklyEntry, Site } from '@/lib/models';
+import { MaintenanceTask, MaintenanceLog } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
+import { currentTellerstand as liveCounter } from '@/lib/live-counter';
 
 // POST /api/maintenance/[id]/undo-complete — reverts the most recent completion
 // (removes last MaintenanceLog entry and restores previous last_done_at).
@@ -32,13 +33,7 @@ export async function POST(
   // "current tellerstand" formula used everywhere else (latest weekly
   // reading, else the site's baseline). A bare 0 here made the task look
   // instantly overdue again right after undoing.
-  const [latestEntry, siteDoc] = await Promise.all([
-    WeeklyEntry.findOne({ site_id: task.site_id }).sort({ week_start: -1 }).select('tellerstand').lean(),
-    Site.findById(task.site_id).select('start_car_count').lean(),
-  ]);
-  const currentTellerstand = (latestEntry as { tellerstand?: number } | null)?.tellerstand
-    ?? (siteDoc as { start_car_count?: number } | null)?.start_car_count
-    ?? 0;
+  const currentTellerstand = await liveCounter(String(task.site_id));
 
   await MaintenanceTask.findByIdAndUpdate(id, {
     $set: {
