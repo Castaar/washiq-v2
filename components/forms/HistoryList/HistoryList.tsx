@@ -1,5 +1,7 @@
 'use client';
 
+import { waterUsageWarning } from '@/lib/water-check';
+
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -64,6 +66,7 @@ function EntryRow({
   previousTellerstand,
   previousDay,
   previousWaterTellerstand,
+  previousWaterUsage = null,
   siteId,
   initialElectricityAmount,
   isSelfcarwash = false,
@@ -75,6 +78,7 @@ function EntryRow({
   previousDay: string;
   counterResets?: CounterReset[];
   previousWaterTellerstand: number;
+  previousWaterUsage?: number | null;
   siteId: string;
   initialElectricityAmount: number | undefined;
   isSelfcarwash?: boolean;
@@ -173,6 +177,15 @@ function EntryRow({
       setError(
         tIn('mismatchError', { sum: programCountSum.toLocaleString(loc), diff: (expectedDiff ?? 0).toLocaleString(loc) }),
       );
+      return;
+    }
+
+    const waterWarn = newWaterTellerstandNum !== null ? waterUsageWarning(waterUsage, previousWaterUsage) : null;
+    if (waterWarn && !window.confirm(tIn(waterWarn === 'negatief' ? 'waterNegatiefBevestig' : 'waterHoogBevestig', {
+      verbruik: waterUsage.toLocaleString(loc, { maximumFractionDigits: 1 }),
+      vorige: (previousWaterUsage ?? 0).toLocaleString(loc, { maximumFractionDigits: 1 }),
+      stand: previousWaterTellerstand.toLocaleString(loc, { maximumFractionDigits: 1 }),
+    }))) {
       return;
     }
 
@@ -510,6 +523,7 @@ export function HistoryList({ entries, programs, startCarCount = 0, startWaterCo
             previousDay={previousDay}
             counterResets={counterResets}
             previousWaterTellerstand={previousWaterTellerstand}
+            previousWaterUsage={i < entries.length - 1 ? entries[i + 1].waterLiters : null}
             siteId={siteId}
             initialElectricityAmount={energyBillsByMonth[billKey]}
             isSelfcarwash={isSelfcarwash}

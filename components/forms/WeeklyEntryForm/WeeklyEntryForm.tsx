@@ -1,5 +1,6 @@
 'use client';
 
+import { waterUsageWarning } from '@/lib/water-check';
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -283,6 +284,16 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
       setSubmitError(
         t('mismatchError', { sum: programCountSum.toLocaleString(loc), diff: (expectedDiff ?? 0).toLocaleString(loc) }),
       );
+      return;
+    }
+
+    // A water reading with a digit too many / without its comma gives an absurd use
+    const waterWarn = newWaterTellerstandNum !== null ? waterUsageWarning(waterUsage, lastEntry?.waterLiters) : null;
+    if (waterWarn && !window.confirm(t(waterWarn === 'negatief' ? 'waterNegatiefBevestig' : 'waterHoogBevestig', {
+      verbruik: waterUsage.toLocaleString(loc, { maximumFractionDigits: 1 }),
+      vorige: (lastEntry?.waterLiters ?? 0).toLocaleString(loc, { maximumFractionDigits: 1 }),
+      stand: previousWaterTellerstand.toLocaleString(loc, { maximumFractionDigits: 1 }),
+    }))) {
       return;
     }
 

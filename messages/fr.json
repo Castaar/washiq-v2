@@ -878,7 +878,9 @@
     "opslaanBezig": "Enregistrement…",
     "autoIngevuld": "Rempli automatiquement via {bron} : {dagen} sur {totaal} jours",
     "autoOntbreekt": "{count, plural, one {# jour manquant} other {# jours manquants}}, vérifiez les chiffres",
-    "autoNietGekoppeld": "Programmes non associés (non comptés) : {lijst}. Associez-les dans Paramètres → Connexions."
+    "autoNietGekoppeld": "Programmes non associés (non comptés) : {lijst}. Associez-les dans Paramètres → Connexions.",
+    "waterNegatiefBevestig": "La consommation d’eau devient {verbruik} m³ (négative) : le nouveau relevé est inférieur au précédent ({stand} m³). Le relevé est-il correct (pas un chiffre de trop, virgule oubliée) ? Enregistrer quand même ?",
+    "waterHoogBevestig": "La consommation d’eau devient {verbruik} m³, bien plus que la période précédente ({vorige} m³). Le relevé est-il correct (pas un chiffre de trop, virgule oubliée) ? Enregistrer quand même ?"
   },
   "handleiding": {
     "introTitle": "Bienvenue dans Glosiv",

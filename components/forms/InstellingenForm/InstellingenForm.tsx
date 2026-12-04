@@ -428,7 +428,8 @@ export function InstellingenForm({ siteId, siteName, siteType, priceConfig, stoc
     await fetch(`/api/sites/${siteId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ start_water_count: parseInt(waterCount) || 0 }),
+      // Decimals allowed: a meter reads e.g. 1144,7 m³
+      body: JSON.stringify({ start_water_count: parseFloat(waterCount.replace(',', '.')) || 0 }),
     });
     setSavingWaterCount(false);
     setWaterCountSaved(true);
@@ -1219,7 +1220,7 @@ export function InstellingenForm({ siteId, siteName, siteType, priceConfig, stoc
               className={styles.priceInput}
               type="number"
               min="0"
-              step="1"
+              step="0.1"
               value={waterCount}
               onChange={(e) => { setWaterCount(e.target.value); setWaterCountSaved(false); }}
               placeholder="0"

@@ -1299,7 +1299,9 @@
     "opslaanBezig": "Opslaan...",
     "autoIngevuld": "Automatisch ingevuld via {bron}: {dagen} van {totaal} dagen",
     "autoOntbreekt": "{count, plural, one {# dag ontbreekt} other {# dagen ontbreken}}, controleer de cijfers",
-    "autoNietGekoppeld": "Niet gekoppelde programma's (tellen niet mee): {lijst}. Koppel ze in Instellingen → Koppelingen."
+    "autoNietGekoppeld": "Niet gekoppelde programma's (tellen niet mee): {lijst}. Koppel ze in Instellingen → Koppelingen.",
+    "waterNegatiefBevestig": "Het waterverbruik wordt {verbruik} m³ (negatief): de nieuwe watertellerstand is lager dan de vorige ({stand} m³). Klopt de tellerstand, bv. niet een cijfer te veel of zonder komma? Toch opslaan?",
+    "waterHoogBevestig": "Het waterverbruik wordt {verbruik} m³, veel meer dan de vorige periode ({vorige} m³). Klopt de tellerstand, bv. niet een cijfer te veel of zonder komma? Toch opslaan?"
   },
   "handleiding": {
     "introTitle": "Welkom bij Glosiv",

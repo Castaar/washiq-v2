@@ -26,8 +26,9 @@ export async function liveUsage(siteId: string): Promise<LiveUsage | null> {
     IntegrationDay.findOne({ site_id: siteId, provider: 'shayp', date: today }).select('water_liters water_hours_known fetched_at').lean(),
     IntegrationDay.findOne({ site_id: siteId, provider: 'mycarwash', date: today }).select('counters fetched_at').lean(),
   ]);
-  // Only today's figures from the account API carry the reported hours
-  if (!w || w.water_hours_known == null) return null;
+  // Only today's figures from the account API carry the reported hours; none reported
+  // yet (or no city water at all, e.g. running on well water) → nothing to show
+  if (!w || !w.water_hours_known) return null;
 
   const linked = new Set(((wash.program_map as { number: number; program_id?: unknown }[] | undefined) ?? [])
     .filter((p) => p.program_id).map((p) => p.number));
@@ -38,6 +39,9 @@ export async function liveUsage(siteId: string): Promise<LiveUsage | null> {
 
   const yesterday = addDays(today, -1);
   const past = await waterOverview(siteId, addDays(today, -30), yesterday);
+  // No city water today and the last 3 days either: the carwash runs on other water
+  const last3 = past.days.slice(-3);
+  if (waterLiters === 0 && last3.length === 3 && last3.every((d) => d.total === 0)) return null;
 
   const times = [w.fetched_at, m?.fetched_at].filter(Boolean).map((d) => new Date(d as Date).getTime());
   return {
