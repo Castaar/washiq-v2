@@ -174,8 +174,14 @@ async function shaypAccountHourly(c: ConnectionLike, password: string, deviceId:
       const h = hourly.get(day);
       if (h) h[hour] += Number(p.consumption) || 0;
       if (leaks.has(day)) leaks.set(day, (leaks.get(day) ?? 0) + (Number(p.leak) || 0));
-      // Hours not reported yet come back as null
+      // Hours not reported yet come back as null; the running hour comes back partly
+      // filled, so it doesn't count as reported yet
       if (p.consumption !== null && hoursKnown.has(day)) hoursKnown.set(day, Math.max(hoursKnown.get(day) ?? 0, hour + 1));
+    }
+    const today = brusselsDay(new Date());
+    if (hoursKnown.has(today)) {
+      const nowHour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Brussels', hour: '2-digit', hour12: false }).format(new Date())) % 24;
+      hoursKnown.set(today, Math.min(hoursKnown.get(today) ?? 0, nowHour));
     }
   }
   return { hourly, leaks, hoursKnown };

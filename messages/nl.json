@@ -1723,5 +1723,27 @@
     "gemiddelde": "Normaal (30 d.) {gem} L",
     "waterTot": "Water tot {uur}u",
     "bijgewerkt": "bijgewerkt {tijd}"
+  },
+  "planningOverzicht": {
+    "titel": "Uren {periode}",
+    "vorige": "Vorige maand",
+    "volgende": "Volgende maand",
+    "week": "Week",
+    "maand": "Maand",
+    "uitlegMaand": "Alle carwashes samen. Gepland = de shiften in de planning, gewerkt = wat in het logboek geregistreerd werd. Nog in te plannen = contracturen min gepland.",
+    "uitlegWeek": "Alle carwashes samen, voor de week die je hierboven bekijkt.",
+    "laden": "Laden…",
+    "leeg": "Geen geplande of gewerkte uren in deze periode.",
+    "medewerker": "Medewerker",
+    "gepland": "Gepland",
+    "gewerkt": "Gewerkt",
+    "contract": "Contract",
+    "nogInTePlannen": "Nog in te plannen",
+    "weekends": "Weekenddagen",
+    "dagen": "{count, plural, one {# dag} other {# dagen}}",
+    "geenContract": "geen contract",
+    "teVeel": "{uren} te veel",
+    "volledig": "volledig",
+    "totaal": "Totaal"
   }
 }

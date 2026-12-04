@@ -1,0 +1,149 @@
+@use '../../../styles/variables' as *;
+
+.card {
+  background: var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  text-transform: capitalize;
+}
+
+.navBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.toggle {
+  display: flex;
+  gap: 4px;
+}
+
+.toggleBtn {
+  height: 26px;
+  padding: 0 var(--space-3);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.toggleActive {
+  border-color: var(--color-accent-blue);
+  color: var(--color-accent-blue);
+}
+
+.sub,
+.muted {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.table {
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.15s;
+}
+
+.loading { opacity: 0.55; }
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.3fr) 1.6fr 1.4fr 0.8fr 1fr 0.6fr;
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.8125rem;
+  color: var(--color-text-primary);
+}
+
+.headRow {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.totalRow {
+  border-bottom: none;
+  border-top: 1px solid var(--color-border-strong);
+  margin-top: var(--space-1);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+
+  small {
+    font-size: 0.6875rem;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+}
+
+.todo { color: var(--color-accent-blue); }
+.done { color: var(--color-text-secondary); }
+.over { color: var(--color-accent-amber); }
+.weekendWarn { color: var(--color-accent-amber); font-weight: 700; }
+
+// Small screens: one card per employee, labels in front of each value
+@media (max-width: 767px) {
+  .headRow { display: none; }
+
+  .row {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .name { grid-column: 1 / -1; }
+
+  .cell:empty { display: none; }
+
+  .cell[data-label]:not([data-label=''])::before {
+    content: attr(data-label);
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted);
+  }
+}

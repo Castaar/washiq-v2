@@ -1351,5 +1351,27 @@
     "gemiddelde": "Normal (30 j) {gem} L",
     "waterTot": "Eau jusqu’à {uur}h",
     "bijgewerkt": "mis à jour {tijd}"
+  },
+  "planningOverzicht": {
+    "titel": "Heures {periode}",
+    "vorige": "Mois précédent",
+    "volgende": "Mois suivant",
+    "week": "Semaine",
+    "maand": "Mois",
+    "uitlegMaand": "Tous les car-wash ensemble. Planifié = les shifts du planning, travaillé = ce qui a été enregistré dans le registre. Reste à planifier = heures du contrat moins planifié.",
+    "uitlegWeek": "Tous les car-wash ensemble, pour la semaine affichée ci-dessus.",
+    "laden": "Chargement…",
+    "leeg": "Aucune heure planifiée ou travaillée sur cette période.",
+    "medewerker": "Collaborateur",
+    "gepland": "Planifié",
+    "gewerkt": "Travaillé",
+    "contract": "Contrat",
+    "nogInTePlannen": "Reste à planifier",
+    "weekends": "Jours de week-end",
+    "dagen": "{count, plural, one {# jour} other {# jours}}",
+    "geenContract": "pas de contrat",
+    "teVeel": "{uren} de trop",
+    "volledig": "complet",
+    "totaal": "Total"
   }
 }

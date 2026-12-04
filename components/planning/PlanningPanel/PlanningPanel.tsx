@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { ContractAlert } from '@/components/contract/ContractAlert/ContractAlert';
+import { PlanningOverview } from '@/components/planning/PlanningOverview/PlanningOverview';
 import type { ContractStatus } from '@/lib/contract-hours';
 import styles from './PlanningPanel.module.scss';
 
@@ -85,32 +86,12 @@ function fmtDayLabel(dateStr: string, locale: string): string {
   return d.toLocaleDateString(locale === 'fr' ? 'fr-BE' : 'nl-BE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
-function shiftHours(startTime: string, endTime: string): number {
-  const [sh, sm] = startTime.split(':').map(Number);
-  const [eh, em] = endTime.split(':').map(Number);
-  return Math.max(0, (eh * 60 + em - sh * 60 - sm) / 60);
-}
 
-function monthLabel(dateStr: string, locale: string): string {
-  const d = new Date(`${dateStr}T00:00:00Z`);
-  return d.toLocaleDateString(locale === 'fr' ? 'fr-BE' : 'nl-BE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-}
 
-function isWeekend(dateStr: string): boolean {
-  const d = new Date(`${dateStr}T00:00:00Z`).getUTCDay();
-  return d === 0 || d === 6;
-}
 
-// Count weekend days worked in the last N weeks for a given employee across all shifts
-function weekendsInWindow(shifts: Shift[], userId: string, windowWeeks: number, refDate: string): number {
-  const ref = new Date(`${refDate}T00:00:00Z`);
-  const from = new Date(ref);
-  from.setUTCDate(from.getUTCDate() - windowWeeks * 7);
-  const days = new Set(
-    shifts.filter((s) => s.userId === userId && isWeekend(s.date) && new Date(`${s.date}T00:00:00Z`) >= from).map((s) => s.date),
-  );
-  return days.size;
-}
+
+
+
 
 export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initialShifts, employees, agendaEvents: initialAgendaEvents, verlofItems: initialVerlofItems, weekStart: initialWeekStart, allowedSites = [], contractStatus = [] }: PlanningPanelProps) {
   const t = useTranslations('planning');
@@ -122,7 +103,6 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
   const [agendaEvents, setAgendaEvents] = useState<AgendaEventItem[]>(initialAgendaEvents);
   const [verlofItems, setVerlofItems] = useState<VerlofItem[]>(initialVerlofItems);
   const [weekStart, setWeekStart] = useState(getMondayOf(initialWeekStart));
-  const [hoursView, setHoursView] = useState<'week' | 'month'>('week');
   const [shiftError, setShiftError] = useState('');
 
   // New verlof form (per day, opened inline like agenda-item)
@@ -179,10 +159,6 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
 
   // Filter shifts to current week
   const weekShifts = shifts.filter((s) => weekDays.includes(s.date));
-  // Filter shifts to the calendar month the currently viewed week falls in
-  const monthPrefix = weekStart.slice(0, 7); // "YYYY-MM"
-  const monthShifts = shifts.filter((s) => s.date.startsWith(monthPrefix));
-  const hoursShifts = hoursView === 'week' ? weekShifts : monthShifts;
   const weekAgenda = agendaEvents.filter((a) => weekDays.includes(a.date));
   // Upcoming agenda notes, for the employee view (not tied to their own shifts)
   const upcomingAgenda = agendaEvents
@@ -431,7 +407,6 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
 
   // ── Owner view: week calendar ───────────────────────────────
   const contractOf = (userId: string) => contractStatus.find((c) => c.userId === userId);
-  const fmtH = (n: number) => n.toLocaleString(locale === 'fr' ? 'fr-BE' : 'nl-BE', { maximumFractionDigits: 2 });
 
   return (
     <div className={styles.wrapper}>
@@ -606,72 +581,8 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
         })}
       </div>
 
-      {/* ── Uren & weekend overzicht per medewerker ─────────── */}
-      {employees.length > 0 && (
-        <div className={styles.hoursTable}>
-          <div className={styles.hoursHeader}>
-            <h3 className={styles.hoursTitle}>
-              {hoursView === 'week' ? t('overzichtWeek') : t('overzichtMaand', { month: monthLabel(weekStart, locale) })}
-            </h3>
-            <div className={styles.hoursToggle}>
-              <button
-                type="button"
-                className={[styles.hoursToggleBtn, hoursView === 'week' ? styles.hoursToggleActive : ''].filter(Boolean).join(' ')}
-                onClick={() => setHoursView('week')}
-              >
-                {t('week')}
-              </button>
-              <button
-                type="button"
-                className={[styles.hoursToggleBtn, hoursView === 'month' ? styles.hoursToggleActive : ''].filter(Boolean).join(' ')}
-                onClick={() => setHoursView('month')}
-              >
-                {t('maand')}
-              </button>
-            </div>
-          </div>
-          <div className={styles.hoursRows}>
-            {employees.map((emp) => {
-              const empHoursShifts = hoursShifts.filter((s) => s.userId === emp.id);
-              const totalHours = empHoursShifts.reduce((sum, s) => sum + shiftHours(s.startTime, s.endTime), 0);
-              const weekendDays4w = weekendsInWindow(shifts, emp.id, 4, weekStart);
-              const weekendWarn = weekendDays4w >= 4;
-              const daysInPeriod = new Set(empHoursShifts.map((s) => s.date)).size;
-              const weekendInPeriod = new Set(empHoursShifts.filter((s) => isWeekend(s.date)).map((s) => s.date)).size;
-              const contract = contractOf(emp.id);
-              return (
-                <div key={emp.id} className={styles.hoursRow}>
-                  <span className={styles.hoursName}>{emp.name}</span>
-                  <span className={styles.hoursVal}>
-                    {totalHours > 0 ? t('uren', { uren: totalHours.toFixed(1).replace('.0', '') }) : '—'}
-                  </span>
-                  {daysInPeriod > 0 && (
-                    <span className={styles.periodBadge}>
-                      {t('dagenInPeriode', { dagen: daysInPeriod, weekend: weekendInPeriod })}
-                    </span>
-                  )}
-                  <span
-                    className={[styles.weekendBadge, weekendWarn ? styles.weekendWarn : ''].filter(Boolean).join(' ')}
-                    title={t('weekendDagenUitleg')}
-                  >
-                    {t('weekendDagen', { count: weekendDays4w })}
-                    {weekendWarn && ' ⚠'}
-                  </span>
-                  {contract && (
-                    <span
-                      className={[styles.contractBadge, contract.reached ? styles.contractReached : ''].filter(Boolean).join(' ')}
-                      title={tContract('gewerktDezeMaand')}
-                    >
-                      {tContract('gewerktVan', { gewerkt: fmtH(contract.workedHours), contract: fmtH(contract.contractHours) })}
-                      {contract.reached && ' ⚠'}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {/* ── Uren per medewerker: gepland vs gewerkt, alle carwashes ── */}
+      {employees.length > 0 && <PlanningOverview weekStart={weekStart} />}
 
       {/* Add shift form */}
       <form className={styles.addForm} onSubmit={handleAddShift} noValidate>
