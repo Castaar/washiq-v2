@@ -36,7 +36,7 @@ export async function workedHoursForUsers(userIds: string[], year: number, month
   const logs = await AttendanceLog.find({
     user_id: { $in: userIds },
     timestamp: { $gte: from, $lt: to },
-    person_type: { $nin: ['technician_extern', 'jobstudent'] },
+    person_type: { $nin: ['technician_extern', 'jobstudent', 'extern_werknemer'] },
   }).select('user_id site_id timestamp type').lean();
   const byUser = new Map<string, typeof logs>();
   for (const l of logs) {

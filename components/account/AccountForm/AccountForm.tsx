@@ -12,6 +12,8 @@ import { NotificationSettings } from '@/components/account/NotificationSettings/
 interface UserItem {
   id: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
   email: string;
   role: string;
   contractHours: number | null;
@@ -39,7 +41,7 @@ export interface MaintenanceTaskItem {
 export interface AccountFormProps {
   users: UserItem[];
   siteId: string;
-  currentUser: { id: string; name: string; email: string; birthday?: string } | null;
+  currentUser: { id: string; name: string; firstName?: string; lastName?: string; email: string; birthday?: string } | null;
   role: 'developer' | 'owner' | 'employee' | 'technician';
   maintenanceTasks: MaintenanceTaskItem[];
   currentTotalWashes: number;
@@ -158,11 +160,49 @@ export function AccountForm({ users: initialUsers, siteId, currentUser, role, ma
   const [email, setEmail] = useState(currentUser?.email ?? '');
   const [password, setPassword] = useState('');
   const [birthday, setBirthday] = useState(currentUser?.birthday ?? '');
+  const [myFirst, setMyFirst] = useState(currentUser?.firstName ?? '');
+  const [myLast, setMyLast] = useState(currentUser?.lastName ?? '');
+  const [myNameSaved, setMyNameSaved] = useState(false);
+  const myNameComplete = myFirst.trim() !== '' && myLast.trim() !== '';
+  async function saveMyName() {
+    if (!myNameComplete) return;
+    if (myFirst.trim() === (currentUser?.firstName ?? '') && myLast.trim() === (currentUser?.lastName ?? '')) return;
+    const res = await fetch('/api/account', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ firstName: myFirst.trim(), lastName: myLast.trim() }),
+    });
+    if (res.ok) { setMyNameSaved(true); setTimeout(() => setMyNameSaved(false), 2500); }
+  }
+
+  // Name of a colleague (owner/developer): edited inline
+  const [editNameId, setEditNameId] = useState<string | null>(null);
+  const [editFirst, setEditFirst] = useState('');
+  const [editLast, setEditLast] = useState('');
+  const [editNameError, setEditNameError] = useState('');
+  async function saveUserName(userId: string) {
+    if (!editFirst.trim() || !editLast.trim()) { setEditNameError(t('voorEnAchternaamNodig')); return; }
+    const res = await fetch(`/api/users/${userId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ firstName: editFirst.trim(), lastName: editLast.trim() }),
+    });
+    if (res.ok) {
+      setUsers((prev) => prev.map((u) => (u.id === userId
+        ? { ...u, firstName: editFirst.trim(), lastName: editLast.trim(), name: `${editFirst.trim()} ${editLast.trim()}` }
+        : u)));
+      setEditNameId(null);
+      setEditNameError('');
+    } else {
+      setEditNameError(t('opslaanMislukt'));
+    }
+  }
 
   // Personeelsgegevens
   const [users, setUsers] = useState(initialUsers);
   const [contractSavedId, setContractSavedId] = useState<string | null>(null);
-  const [newName, setNewName] = useState('');
+  const [newFirst, setNewFirst] = useState('');
+  const [newLast, setNewLast] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newRole, setNewRole] = useState<'employee' | 'technician' | 'owner'>('employee');
@@ -241,6 +281,7 @@ export function AccountForm({ users: initialUsers, siteId, currentUser, role, ma
           email: email || undefined,
           newPassword: password || undefined,
           birthday: birthday || undefined,
+          ...(myNameComplete ? { firstName: myFirst.trim(), lastName: myLast.trim() } : {}),
         }),
       });
     } finally {
@@ -312,7 +353,7 @@ export function AccountForm({ users: initialUsers, siteId, currentUser, role, ma
     e.preventDefault();
     setAddUserError('');
     setAddUserSuccess('');
-    if (!newName.trim() || !newEmail.trim() || !newPassword) {
+    if (!newFirst.trim() || !newLast.trim() || !newEmail.trim() || !newPassword) {
       setAddUserError(t('vulAlleVelden'));
       return;
     }
@@ -321,16 +362,18 @@ export function AccountForm({ users: initialUsers, siteId, currentUser, role, ma
       const res = await fetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ siteIds: sitesList.map((s) => s.id), name: newName.trim(), email: newEmail.trim(), password: newPassword, role: newRole }),
+        body: JSON.stringify({ siteIds: sitesList.map((s) => s.id), firstName: newFirst.trim(), lastName: newLast.trim(), email: newEmail.trim(), password: newPassword, role: newRole }),
       });
       const data = await res.json() as { id?: string; error?: string };
       if (res.ok && data.id) {
-        setUsers((prev) => [...prev, { id: data.id!, name: newName.trim(), email: newEmail.trim(), role: newRole, contractHours: null }]);
-        setNewName('');
+        const fullNewName = `${newFirst.trim()} ${newLast.trim()}`;
+        setUsers((prev) => [...prev, { id: data.id!, name: fullNewName, firstName: newFirst.trim(), lastName: newLast.trim(), email: newEmail.trim(), role: newRole, contractHours: null }]);
+        setNewFirst('');
+        setNewLast('');
         setNewEmail('');
         setNewPassword('');
         setNewRole('employee');
-        setAddUserSuccess(t('toegevoegd', { name: newName.trim() }));
+        setAddUserSuccess(t('toegevoegd', { name: fullNewName }));
         setTimeout(() => setAddUserSuccess(''), 4000);
       } else {
         setAddUserError(data.error ?? t('foutStatus', { status: res.status }));
@@ -445,14 +488,13 @@ export function AccountForm({ users: initialUsers, siteId, currentUser, role, ma
           <h2 className={styles.sectionLabel}>{t('accountgegevens')}</h2>
           <div className={styles.row}>
             <div className={styles.fieldGroup}>
-              <label className={styles.fieldLabel}>{tLogin('gebruikersnaam')}</label>
-              <input
-                className={styles.input}
-                type="text"
-                value={currentUser?.name ?? ''}
-                readOnly
-                disabled
-              />
+              <label className={styles.fieldLabel}>{t('voornaam')}</label>
+              <input className={styles.input} type="text" autoComplete="given-name" value={myFirst} onChange={(e) => setMyFirst(e.target.value)} onBlur={saveMyName} />
+            </div>
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>{t('achternaam')}{myNameSaved && ` · ${t('opgeslagen')}`}</label>
+              <input className={styles.input} type="text" autoComplete="family-name" value={myLast} onChange={(e) => setMyLast(e.target.value)} onBlur={saveMyName} />
+              {!myLast.trim() && <span className={styles.userEmail}>{t('vulAchternaamIn')}</span>}
             </div>
             <div className={styles.fieldGroup}>
               <label className={styles.fieldLabel}>{t('verjaardag')}</label>
@@ -491,6 +533,15 @@ export function AccountForm({ users: initialUsers, siteId, currentUser, role, ma
       <section className={styles.section}>
         <h2 className={styles.sectionLabel}>{t('accountgegevens')}</h2>
         <div className={styles.row}>
+          <div className={styles.fieldGroup}>
+            <label className={styles.fieldLabel}>{t('voornaam')}</label>
+            <input className={styles.input} type="text" autoComplete="given-name" value={myFirst} onChange={(e) => setMyFirst(e.target.value)} onBlur={saveMyName} />
+          </div>
+          <div className={styles.fieldGroup}>
+            <label className={styles.fieldLabel}>{t('achternaam')}{myNameSaved && ` · ${t('opgeslagen')}`}</label>
+            <input className={styles.input} type="text" autoComplete="family-name" value={myLast} onChange={(e) => setMyLast(e.target.value)} onBlur={saveMyName} />
+            {!myLast.trim() && <span className={styles.userEmail}>{t('vulAchternaamIn')}</span>}
+          </div>
           <div className={styles.fieldGroup}>
             <label className={styles.fieldLabel}>{tLogin('gebruikersnaam')}</label>
             <input
@@ -711,7 +762,33 @@ export function AccountForm({ users: initialUsers, siteId, currentUser, role, ma
             return (
               <div key={u.id} className={styles.userRow}>
                 <span className={styles.userNameGroup}>
-                  <span className={styles.userName}>{u.name}</span>
+                  {editNameId === u.id ? (
+                    <span className={styles.nameEdit}>
+                      <input className={styles.input} placeholder={t('voornaam')} value={editFirst} onChange={(e) => setEditFirst(e.target.value)} />
+                      <input className={styles.input} placeholder={t('achternaam')} value={editLast} onChange={(e) => setEditLast(e.target.value)} />
+                      <span className={styles.nameEditActions}>
+                        <button type="button" className={styles.revokeBtn} onClick={() => saveUserName(u.id)}>{t('opslaan')}</button>
+                        <button type="button" className={styles.revokeBtn} onClick={() => { setEditNameId(null); setEditNameError(''); }}>{tCommon('annuleren')}</button>
+                      </span>
+                      {editNameError && <span className={styles.addUserError}>{editNameError}</span>}
+                    </span>
+                  ) : (
+                    <>
+                      <span className={styles.userName}>
+                        {u.name}
+                        {(canChangeRole || u.id === currentUser?.id || role === 'developer') && u.id !== currentUser?.id && (
+                          <button
+                            type="button"
+                            className={styles.nameEditBtn}
+                            onClick={() => { setEditNameId(u.id); setEditFirst(u.firstName ?? ''); setEditLast(u.lastName ?? ''); setEditNameError(''); }}
+                            aria-label={t('naamWijzigen')}
+                            title={t('naamWijzigen')}
+                          >✎</button>
+                        )}
+                      </span>
+                      {!u.lastName && <span className={styles.nameMissing}>{t('achternaamOntbreekt')}</span>}
+                    </>
+                  )}
                   {u.email && <span className={styles.userEmail}>{u.email}</span>}
                 </span>
                 {canChangeRole ? (
@@ -810,9 +887,18 @@ export function AccountForm({ users: initialUsers, siteId, currentUser, role, ma
             <input
               className={styles.input}
               type="text"
-              placeholder="John Dhoe"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
+              placeholder={t('voornaam')}
+              autoComplete="off"
+              value={newFirst}
+              onChange={(e) => setNewFirst(e.target.value)}
+            />
+            <input
+              className={styles.input}
+              type="text"
+              placeholder={t('achternaam')}
+              autoComplete="off"
+              value={newLast}
+              onChange={(e) => setNewLast(e.target.value)}
             />
             <input
               className={styles.input}

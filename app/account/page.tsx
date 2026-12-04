@@ -1,3 +1,4 @@
+import { nameParts } from '@/lib/user-name';
 import type { Types } from 'mongoose';
 import { getTranslations } from 'next-intl/server';
 import { NavBar } from '@/components/layout/NavBar/NavBar';
@@ -65,6 +66,8 @@ export default async function AccountPage({
   const users = userDocs.map((u) => ({
     id: (u._id as Types.ObjectId).toString(),
     name: (u.name as string) ?? '',
+    firstName: nameParts(u as never).first,
+    lastName: nameParts(u as never).last,
     email: (u.email as string) ?? '',
     role: (u.role as string) ?? 'employee',
     contractHours: (u.contract_hours as number | null | undefined) ?? null,
@@ -74,6 +77,8 @@ export default async function AccountPage({
     ? {
         id: (currentUserDoc._id as Types.ObjectId).toString(),
         name: (currentUserDoc.name as string) ?? '',
+        firstName: nameParts(currentUserDoc as never).first,
+        lastName: nameParts(currentUserDoc as never).last,
         email: (currentUserDoc.email as string) ?? '',
         birthday: (currentUserDoc.birthday as string) ?? '',
       }

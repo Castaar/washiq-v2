@@ -52,7 +52,8 @@ export interface DayRecord {
 export interface EmployeeSummary {
   userId: string; // user id, or "js:<name>" for a jobstudent registered by name
   userName: string;
-  isJobstudent?: boolean;
+  isJobstudent?: boolean; // named person without account (jobstudent or external worker)
+  namedKind?: 'jobstudent' | 'extern';
   contractHours?: number | null; // monthly contract; overtime is measured over all sites
   overtime?: number;
   totalHours: number;
@@ -67,6 +68,7 @@ type LeanLog = { user_id: unknown; user_name?: string; person_type?: string; sit
 // them, so they're keyed by name — never mixed into that colleague's own hours.
 function personKey(l: LeanLog): string {
   if (l.person_type === 'jobstudent') return `js:${(l.user_name ?? '').trim().toLowerCase()}`;
+  if (l.person_type === 'extern_werknemer') return `ex:${(l.user_name ?? '').trim().toLowerCase()}`;
   return (l.user_id as { toString(): string }).toString();
 }
 
@@ -88,12 +90,12 @@ async function personLogsForSite(siteId: string, from: Date, to: Date): Promise<
     person_type: { $ne: 'technician_extern' },
   }).select('user_id user_name person_type').lean() as LeanLog[];
   if (siteLogs.length === 0) return { siteLogs, logsByPerson: new Map() };
-  const userIds = [...new Set(siteLogs.filter((l) => l.person_type !== 'jobstudent').map((l) => (l.user_id as { toString(): string }).toString()))];
+  const userIds = [...new Set(siteLogs.filter((l) => l.person_type !== 'jobstudent' && l.person_type !== 'extern_werknemer').map((l) => (l.user_id as { toString(): string }).toString()))];
   const allLogs = await AttendanceLog.find({
     timestamp: { $gte: from, $lt: to },
     $or: [
-      { user_id: { $in: userIds }, person_type: { $nin: ['technician_extern', 'jobstudent'] } },
-      { person_type: 'jobstudent' },
+      { user_id: { $in: userIds }, person_type: { $nin: ['technician_extern', 'jobstudent', 'extern_werknemer'] } },
+      { person_type: { $in: ['jobstudent', 'extern_werknemer'] } },
     ],
   }).select('user_id user_name person_type site_id timestamp type').lean() as LeanLog[];
   const keys = new Set(siteLogs.map(personKey));
@@ -181,7 +183,7 @@ export async function GET(req: NextRequest) {
     const totalHoursAllSites = Math.round(sessions.reduce((sum, x) => sum + x.hours, 0) * 100) / 100;
     const daysWorked = days.filter((d) => d.hours > 0).length;
 
-    result.push({ userId, userName: names.get(userId) ?? '', ...(userId.startsWith('js:') ? { isJobstudent: true } : {}), totalHours, totalHoursAllSites, daysWorked, days });
+    result.push({ userId, userName: names.get(userId) ?? '', ...(userId.startsWith('js:') ? { isJobstudent: true, namedKind: 'jobstudent' as const } : userId.startsWith('ex:') ? { isJobstudent: true, namedKind: 'extern' as const } : {}), totalHours, totalHoursAllSites, daysWorked, days });
   }
 
   const contracts = await User.find({ _id: { $in: result.filter((r) => !r.isJobstudent).map((r) => r.userId) }, contract_hours: { $gt: 0 } })

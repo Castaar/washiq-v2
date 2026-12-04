@@ -646,3 +646,34 @@
   user-select: none;
   input { accent-color: var(--color-accent-teal); cursor: pointer; }
 }
+
+// ── Name of a colleague: inline edit ─────────────────────────
+.nameEditBtn {
+  margin-left: var(--space-2);
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 0.8125rem;
+  padding: 0 2px;
+
+  &:hover { color: var(--color-text-primary); }
+}
+
+.nameMissing {
+  font-size: 0.6875rem;
+  color: var(--color-accent-amber);
+}
+
+.nameEdit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 200px;
+}
+
+.nameEditActions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}

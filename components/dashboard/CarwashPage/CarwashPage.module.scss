@@ -208,6 +208,7 @@
 // Full-bleed edge-to-edge on mobile/tablet (single-column feel);
 // contained within its own card on desktop's two-column layout.
 .heroImageWrap {
+  position: relative;
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
@@ -258,4 +259,18 @@
 .washesDayMeta {
   font-size: 0.75rem;
   color: var(--color-text-muted);
+}
+
+// Live water tank: floats over the illustration on desktop, below it on small screens
+.liveTankSlot {
+  padding: var(--space-3) var(--space-4) 0;
+  line-height: normal;
+
+  @include respond-to('desktop') {
+    position: absolute;
+    left: var(--space-4);
+    bottom: var(--space-4);
+    padding: 0;
+    max-width: calc(100% - 2 * var(--space-4));
+  }
 }

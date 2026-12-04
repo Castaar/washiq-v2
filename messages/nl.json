@@ -159,7 +159,15 @@
     "contractUitleg": "Contracturen per maand. Leeg laten als er geen contract is.",
     "contractUrenPerMaand": "Contracturen per maand voor {name}",
     "contractEenheid": "u/maand",
-    "elkeWeken": "{count, plural, one {Elke week} other {Elke # weken}}"
+    "elkeWeken": "{count, plural, one {Elke week} other {Elke # weken}}",
+    "voornaam": "Voornaam",
+    "achternaam": "Achternaam",
+    "naamWijzigen": "Naam wijzigen",
+    "achternaamOntbreekt": "Achternaam ontbreekt",
+    "vulAchternaamIn": "Vul je achternaam in",
+    "voorEnAchternaamNodig": "Vul voornaam en achternaam in",
+    "opslaan": "Opslaan",
+    "opslaanMislukt": "Opslaan mislukt"
   },
   "notificaties": {
     "ingeschakeld": "Meldingen zijn ingeschakeld.",
@@ -635,11 +643,12 @@
     "ikVertrek": "Ik vertrek",
     "aankomstGeregistreerd": "Aankomst geregistreerd",
     "vertrekGeregistreerd": "Vertrek geregistreerd",
-    "techniekerOfJobstudent": "Technieker of jobstudent",
-    "techniekerUitleg": "Komt er iemand zonder app-account langs (technieker van buitenaf, jobstudent,…)? Registreer hier wanneer die aankomt en vertrekt.",
+    "techniekerOfJobstudent": "Technieker, jobstudent of externe werknemer",
+    "techniekerUitleg": "Komt er iemand zonder app-account langs (technieker van buitenaf, jobstudent, externe werknemer zoals een interimkracht,…)? Registreer hier wanneer die aankomt en vertrekt.",
     "persoonType": {
       "technician_extern": "Technieker",
-      "jobstudent": "Jobstudent"
+      "jobstudent": "Jobstudent",
+      "extern_werknemer": "Externe werknemer"
     },
     "naamJobstudent": "Naam van de jobstudent",
     "naamTechnieker": "Naam van de technieker",
@@ -692,7 +701,10 @@
     "afdrukken": "Afdrukken",
     "afdrukkenTitel": "Open een afdrukbaar overzicht van de gepresteerde uren van alle carwashes",
     "vanContract": "van {contract} u",
-    "overurenKort": "+{uren} u over"
+    "overurenKort": "+{uren} u over",
+    "vulNaamExtern": "Vul de naam van de externe werknemer in",
+    "naamExtern": "Naam van de externe werknemer",
+    "externMetNaam": "Externe werknemer (naam invullen)"
   },
   "onderhoudPagina": {
     "titel": "Onderhoud — {site}",
@@ -1539,7 +1551,8 @@
     "handtekeningWerkgever": "Handtekening werkgever",
     "contract": "Contract",
     "overuren": "Overuren",
-    "overurenUitleg": "Overuren = gewerkte uren over alle carwashes min de contracturen van die maand."
+    "overurenUitleg": "Overuren = gewerkte uren over alle carwashes min de contracturen van die maand.",
+    "externWerknemer": "externe werknemer"
   },
   "contract": {
     "bereiktTitel": "Contracturen bereikt deze maand",
@@ -1694,5 +1707,16 @@
     "opdrachtAfgewerkt": "Opdracht afgewerkt",
     "externUitleg": "Een externe technieker heeft geen account in de app. Je ziet enkel de aankomst, het vertrek en de opmerking die bij het registreren werd ingevuld.",
     "aanwezigSinds": "Aanwezig sinds {tijd}"
+  },
+  "liveWater": {
+    "titel": "Water per wasbeurt vandaag",
+    "tankLabel": "Watertank: water per wasbeurt vandaag tegenover het gemiddelde",
+    "gemKort": "norm.",
+    "vandaagDetail": "{liters} L voor {wasbeurten} wasbeurten",
+    "nogGeenWasbeurten": "Nog geen wasbeurten vandaag",
+    "tovGemiddelde": "Normaal (30 d.) {gem} L · {verschil}",
+    "gemiddelde": "Normaal (30 d.) {gem} L",
+    "waterTot": "Water tot {uur}u",
+    "bijgewerkt": "bijgewerkt {tijd}"
   }
 }

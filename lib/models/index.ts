@@ -36,7 +36,9 @@ export const Site = models.Site || model<ISite>('Site', SiteSchema);
 
 // ─── User ─────────────────────────────────────────────────────
 export interface IUser extends Document {
-  name: string;
+  name: string; // full name, as shown (first + last)
+  first_name?: string;
+  last_name?: string;
   email: string;
   password_hash: string;
   role: 'developer' | 'owner' | 'employee' | 'technician';
@@ -53,6 +55,8 @@ export interface IUser extends Document {
 }
 const UserSchema = new Schema<IUser>({
   name: String,
+  first_name: { type: String, default: '' },
+  last_name: { type: String, default: '' },
   email: String,
   password_hash: String,
   role: { type: String, enum: ['developer', 'owner', 'employee', 'technician'], default: 'employee' },
@@ -597,7 +601,7 @@ export interface IAttendanceLog extends Document {
   user_name: string;
   // opening/sluiting = arrival/departure, pauze_start/pauze_einde = break
   type: 'opening' | 'sluiting' | 'pauze_start' | 'pauze_einde';
-  person_type: 'employee' | 'technician_extern' | 'jobstudent';
+  person_type: 'employee' | 'technician_extern' | 'jobstudent' | 'extern_werknemer';
   registered_by_name: string;
   timestamp: Date;
   note: string;
@@ -607,7 +611,7 @@ const AttendanceLogSchema = new Schema<IAttendanceLog>({
   user_id: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   user_name: String,
   type: { type: String, enum: ['opening', 'sluiting', 'pauze_start', 'pauze_einde'], required: true },
-  person_type: { type: String, enum: ['employee', 'technician_extern', 'jobstudent'], default: 'employee' },
+  person_type: { type: String, enum: ['employee', 'technician_extern', 'jobstudent', 'extern_werknemer'], default: 'employee' },
   registered_by_name: { type: String, default: '' },
   timestamp: { type: Date, default: Date.now },
   note: { type: String, default: '' },

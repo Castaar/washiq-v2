@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     siteId: string;
     type: AttendanceType;
     note?: string;
-    personType?: 'employee' | 'technician_extern' | 'jobstudent';
+    personType?: 'employee' | 'technician_extern' | 'jobstudent' | 'extern_werknemer';
     personName?: string;
     onBehalfOfUserId?: string;
     onBehalfOfUserName?: string;
@@ -70,7 +70,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'siteId and type required' }, { status: 400 });
   }
 
-  const isExtern = body.personType === 'technician_extern' || body.personType === 'jobstudent';
+  // Named people without an app account: external technician, jobstudent, external worker
+  const isNamed = body.personType === 'jobstudent' || body.personType === 'extern_werknemer';
+  const isExtern = body.personType === 'technician_extern' || isNamed;
   if (isExtern && !body.personName?.trim()) {
     return NextResponse.json({ error: 'personName required' }, { status: 400 });
   }
@@ -93,7 +95,7 @@ export async function POST(req: NextRequest) {
   // everyone else always logs at "now".
   // A named jobstudent can be filled in afterwards by the owner as well.
   const isOwnerRole = session.role === 'owner' || session.role === 'developer';
-  const canBackdate = isOnBehalf || (body.personType === 'jobstudent' && isOwnerRole);
+  const canBackdate = isOnBehalf || (isNamed && isOwnerRole);
   const timestamp = canBackdate && body.timestamp ? new Date(body.timestamp) : new Date();
 
   // A backdated departure that falls before that person's arrival the same day is
@@ -102,7 +104,7 @@ export async function POST(req: NextRequest) {
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' }).format(timestamp);
     const person = isOnBehalf
       ? { user_id: body.onBehalfOfUserId }
-      : { person_type: 'jobstudent', user_name: new RegExp(`^${body.personName!.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') };
+      : { person_type: body.personType, user_name: new RegExp(`^${body.personName!.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') };
     const arrival = await AttendanceLog.findOne({
       ...person,
       type: 'opening',

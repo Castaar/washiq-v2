@@ -40,7 +40,7 @@ export default async function AfdrukPage({
   const count = (n: number) => n.toLocaleString(dateLocale);
   const minutes = (n: number) => (n > 0 ? `${n} min` : '–');
   const day = (d: string) => new Intl.DateTimeFormat(dateLocale, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`));
-  const personName = (p: ReportPerson) => (p.isJobstudent ? `${p.name} (${t('jobstudent')})` : p.name);
+  const personName = (p: ReportPerson) => (p.isJobstudent ? `${p.name} (${p.namedKind === 'extern' ? t('externWerknemer') : t('jobstudent')})` : p.name);
 
   const hasContracts = report.people.some((p) => p.contractHours !== null);
   const totalOvertime = report.people.reduce((sum, p) => sum + (p.overtime ?? 0), 0);

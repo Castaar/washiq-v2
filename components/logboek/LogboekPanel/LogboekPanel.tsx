@@ -17,7 +17,7 @@ export interface LogEntry {
   userId: string;
   userName: string;
   type: AttendanceType;
-  personType: 'employee' | 'technician_extern' | 'jobstudent';
+  personType: 'employee' | 'technician_extern' | 'jobstudent' | 'extern_werknemer';
   registeredByName: string;
   timestamp: string;
   note: string;
@@ -37,6 +37,7 @@ interface EmployeeSummary {
   userId: string;
   userName: string;
   isJobstudent?: boolean;
+  namedKind?: 'jobstudent' | 'extern';
   contractHours?: number | null;
   overtime?: number;
   totalHours: number;
@@ -53,11 +54,14 @@ interface LogboekPanelProps {
   recentLogs: LogEntry[];
   employees?: EmployeeOption[];
   jobstudentNames?: string[];
+  externNames?: string[];
   contractAlerts?: ContractStatus[];
 }
 
 // On-behalf picker value for "a jobstudent, by name" (not a user account)
 const JOBSTUDENT = '__jobstudent__';
+// … and for an external worker (uitzendkracht, interim, …), also by name
+const EXTERN = '__extern__';
 
 function fmtTime(iso: string, dateLocale: string) {
   const d = new Date(iso);
@@ -91,7 +95,7 @@ function fmtDayNL(dateStr: string, dateLocale: string) {
   return d.toLocaleDateString(dateLocale, { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-export function LogboekPanel({ siteId, userRole, userName, currentUserId, recentLogs, employees = [], jobstudentNames = [], contractAlerts = [] }: LogboekPanelProps) {
+export function LogboekPanel({ siteId, userRole, userName, currentUserId, recentLogs, employees = [], jobstudentNames = [], externNames = [], contractAlerts = [] }: LogboekPanelProps) {
   const t = useTranslations('logboek');
   const locale = useLocale();
   const dateLocale = locale === 'fr' ? 'fr-BE' : 'nl-BE';
@@ -105,7 +109,7 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
 
   // Externe persoon (technieker of jobstudent) — door de werknemer/eigenaar
   // ter plaatse ingevuld, want die heeft zelf geen app-account.
-  const [techKind, setTechKind] = useState<'technician_extern' | 'jobstudent'>('technician_extern');
+  const [techKind, setTechKind] = useState<'technician_extern' | 'jobstudent' | 'extern_werknemer'>('technician_extern');
   const [techName, setTechName] = useState('');
   const [techNote, setTechNote] = useState('');
   const [techSaving, setTechSaving] = useState(false);
@@ -179,7 +183,7 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
   async function registerTechnician(type: AttendanceType) {
     setTechError('');
     if (!techName.trim()) {
-      setTechError(techKind === 'jobstudent' ? t('vulNaamJobstudent') : t('vulNaamTechnieker'));
+      setTechError(techKind === 'jobstudent' ? t('vulNaamJobstudent') : techKind === 'extern_werknemer' ? t('vulNaamExtern') : t('vulNaamTechnieker'));
       return;
     }
     if (isVaguePersonName(techName)) {
@@ -215,9 +219,9 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
       setOnBehalfError(t('kiesOokUur'));
       return;
     }
-    const isJob = onBehalfUserId === JOBSTUDENT;
+    const isJob = onBehalfUserId === JOBSTUDENT || onBehalfUserId === EXTERN;
     if (isJob && !onBehalfJobName.trim()) {
-      setOnBehalfError(t('vulNaamJobstudent'));
+      setOnBehalfError(onBehalfUserId === EXTERN ? t('vulNaamExtern') : t('vulNaamJobstudent'));
       return;
     }
     const emp = employees.find((e) => e.id === onBehalfUserId);
@@ -228,7 +232,7 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
       body: JSON.stringify({
         siteId, type,
         ...(isJob
-          ? { personType: 'jobstudent', personName: onBehalfJobName.trim() }
+          ? { personType: onBehalfUserId === EXTERN ? 'extern_werknemer' : 'jobstudent', personName: onBehalfJobName.trim() }
           : { onBehalfOfUserId: onBehalfUserId, onBehalfOfUserName: emp?.name ?? '' }),
         timestamp: onBehalfHour !== ''
           ? brusselsInstant(onBehalfDate || new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' }).format(new Date()), `${onBehalfHour}:${onBehalfMinute}:00`).toISOString()
@@ -309,7 +313,7 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
       const fmtDay = (d: string) => d.split('-').reverse().join('/');
       const rows: string[][] = [[t('csv.medewerker'), t('csv.datum'), t('csv.carwash'), t('csv.aankomst'), t('csv.vertrek'), t('csv.pauze'), t('csv.uren'), t('csv.contract'), t('csv.overuren')]];
       for (const p of report.people) {
-        const name = p.isJobstudent ? `${p.name} (${t('persoonType.jobstudent').toLowerCase()})` : p.name;
+        const name = p.isJobstudent ? `${p.name} (${t(p.namedKind === 'extern' ? 'persoonType.extern_werknemer' : 'persoonType.jobstudent').toLowerCase()})` : p.name;
         for (const s of p.sessions) {
           rows.push([
             name,
@@ -428,6 +432,13 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
           >
             {t('persoonType.jobstudent')}
           </button>
+          <button
+            type="button"
+            className={[styles.kindBtn, techKind === 'extern_werknemer' ? styles.kindBtnActive : ''].filter(Boolean).join(' ')}
+            onClick={() => setTechKind('extern_werknemer')}
+          >
+            {t('persoonType.extern_werknemer')}
+          </button>
         </div>
 
         <input
@@ -435,7 +446,7 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
           type="text"
           value={techName}
           onChange={(e) => setTechName(e.target.value)}
-          placeholder={techKind === 'jobstudent' ? t('naamJobstudent') : t('naamFirmaTechnieker')}
+          placeholder={techKind === 'jobstudent' ? t('naamJobstudent') : techKind === 'extern_werknemer' ? t('naamExtern') : t('naamFirmaTechnieker')}
           maxLength={80}
         />
         <input
@@ -488,23 +499,27 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
           >
             <option value="">{t('kiesMedewerker')}</option>
             <option value={JOBSTUDENT}>{t('jobstudentMetNaam')}</option>
+            <option value={EXTERN}>{t('externMetNaam')}</option>
             {employees.map((emp) => (
               <option key={emp.id} value={emp.id}>{emp.name}</option>
             ))}
           </select>
 
-          {onBehalfUserId === JOBSTUDENT && (
+          {(onBehalfUserId === JOBSTUDENT || onBehalfUserId === EXTERN) && (
             <>
               <input
                 className={styles.noteInput}
                 type="text"
-                list="jobstudent-names"
-                placeholder={t('naamJobstudent')}
+                list={onBehalfUserId === EXTERN ? 'extern-names' : 'jobstudent-names'}
+                placeholder={onBehalfUserId === EXTERN ? t('naamExtern') : t('naamJobstudent')}
                 value={onBehalfJobName}
                 onChange={(e) => setOnBehalfJobName(e.target.value)}
               />
               <datalist id="jobstudent-names">
                 {jobstudentNames.map((n) => <option key={n} value={n} />)}
+              </datalist>
+              <datalist id="extern-names">
+                {externNames.map((n) => <option key={n} value={n} />)}
               </datalist>
             </>
           )}
@@ -707,7 +722,7 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
                   {report.people.map((p) => (
                     <div key={p.key} className={styles.summaryRow}>
                       <div className={styles.summaryLine}>
-                        <span className={styles.colName}>{p.name}{p.isJobstudent && ` (${t('persoonType.jobstudent').toLowerCase()})`}</span>
+                        <span className={styles.colName}>{p.name}{p.isJobstudent && ` (${t(p.namedKind === 'extern' ? 'persoonType.extern_werknemer' : 'persoonType.jobstudent').toLowerCase()})`}</span>
                         <span className={styles.colDays}>{t('aantalDagen', { count: p.daysWorked })}</span>
                         <span className={styles.colHoursVal}>
                           {t('urenKort', { uren: fmtHours(p.totalHours) })}
@@ -810,7 +825,7 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
                 <div key={emp.userId} className={styles.summaryRow}>
                   {/* Employee summary line */}
                   <div className={styles.summaryLine}>
-                    <span className={styles.colName}>{emp.userName}{emp.isJobstudent && ` (${t('persoonType.jobstudent').toLowerCase()})`}</span>
+                    <span className={styles.colName}>{emp.userName}{emp.isJobstudent && ` (${t(emp.namedKind === 'extern' ? 'persoonType.extern_werknemer' : 'persoonType.jobstudent').toLowerCase()})`}</span>
                     <span className={styles.colDays}>{t('aantalDagen', { count: emp.daysWorked })}</span>
                     <span className={styles.colHoursVal}>
                       {t('urenKort', { uren: fmtHours(emp.totalHoursAllSites) })}
@@ -887,7 +902,7 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
                   </span>
                   <span className={styles.logName}>
                     {l.userName}
-                    {(l.personType === 'technician_extern' || l.personType === 'jobstudent') && (
+                    {(l.personType === 'technician_extern' || l.personType === 'jobstudent' || l.personType === 'extern_werknemer') && (
                       <span className={styles.technicianBadge}>{t(`persoonType.${l.personType}`)}</span>
                     )}
                     {l.registeredByName && (

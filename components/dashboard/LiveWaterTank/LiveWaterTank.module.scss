@@ -1,0 +1,146 @@
+@use '../../../styles/variables' as *;
+
+.card {
+  --water-a: #7d9dff;
+  --water-b: #3f5fd6;
+  --tone: var(--color-accent-blue);
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: rgba(20, 22, 27, 0.78);
+  border: 1px solid var(--color-accent-blue-border);
+  box-shadow: var(--glow-blue);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--color-text-primary);
+}
+
+.tone_warn {
+  --water-a: #f0c46a;
+  --water-b: #c4861f;
+  --tone: var(--color-accent-amber);
+  border-color: var(--color-accent-amber-border);
+  box-shadow: 0 0 24px rgba(224, 168, 58, 0.3);
+}
+
+.tone_alert {
+  --water-a: #f59a98;
+  --water-b: #cf4a48;
+  --tone: var(--color-accent-red);
+  border-color: var(--color-accent-red-border);
+  box-shadow: var(--glow-red);
+}
+
+.tank {
+  width: 84px;
+  height: 112px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.glass { fill: rgba(255, 255, 255, 0.04); }
+.outline { fill: none; stroke: rgba(243, 241, 236, 0.35); stroke-width: 2; }
+.pipe { fill: var(--color-border-strong); }
+.base { fill: var(--color-border-strong); }
+.tick { stroke: rgba(243, 241, 236, 0.3); stroke-width: 1.5; }
+
+.waterTop { stop-color: var(--water-a); }
+.waterBottom { stop-color: var(--water-b); }
+
+// The water body moves to its level; the waves drift sideways endlessly
+.water {
+  transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.waveBack {
+  opacity: 0.55;
+  animation: drift 7s linear infinite;
+}
+
+.waveFront {
+  opacity: 0.9;
+  animation: drift 4.5s linear infinite reverse;
+}
+
+@keyframes drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-60px); }
+}
+
+.bubble {
+  fill: rgba(255, 255, 255, 0.55);
+  animation: rise 4s ease-in infinite;
+}
+
+@keyframes rise {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 0.8; }
+  100% { transform: translateY(-90px); opacity: 0; }
+}
+
+.avgLine {
+  stroke: var(--color-text-primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  opacity: 0.8;
+}
+
+.avgText {
+  font-size: 8px;
+  fill: var(--color-text-secondary);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.value {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--tone);
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sub {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.compare {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.cmp_normal { color: var(--color-text-secondary); }
+.cmp_warn { color: var(--color-accent-amber); }
+.cmp_alert { color: var(--color-accent-red); }
+
+.meta {
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waveBack, .waveFront, .bubble { animation: none; }
+  .water { transition: none; }
+}

@@ -150,11 +150,12 @@
     "ikVertrek": "Je pars",
     "aankomstGeregistreerd": "Arrivée enregistrée",
     "vertrekGeregistreerd": "Départ enregistré",
-    "techniekerOfJobstudent": "Technicien ou étudiant jobiste",
-    "techniekerUitleg": "Quelqu’un sans compte dans l’app passe (technicien externe, étudiant jobiste,…) ? Enregistrez ici son arrivée et son départ.",
+    "techniekerOfJobstudent": "Technicien, étudiant jobiste ou travailleur externe",
+    "techniekerUitleg": "Quelqu’un sans compte dans l’app passe (technicien externe, étudiant jobiste, travailleur externe comme un intérimaire,…) ? Enregistrez ici son arrivée et son départ.",
     "persoonType": {
       "technician_extern": "Technicien",
-      "jobstudent": "Étudiant jobiste"
+      "jobstudent": "Étudiant jobiste",
+      "extern_werknemer": "Travailleur externe"
     },
     "naamJobstudent": "Nom de l’étudiant jobiste",
     "naamTechnieker": "Nom du technicien",
@@ -207,7 +208,10 @@
     "afdrukken": "Imprimer",
     "afdrukkenTitel": "Ouvrir un aperçu imprimable des heures prestées de tous les car-wash",
     "vanContract": "sur {contract} h",
-    "overurenKort": "+{uren} h sup."
+    "overurenKort": "+{uren} h sup.",
+    "vulNaamExtern": "Indiquez le nom du travailleur externe",
+    "naamExtern": "Nom du travailleur externe",
+    "externMetNaam": "Travailleur externe (indiquer le nom)"
   },
   "onderhoudPagina": {
     "titel": "Entretien — {site}",
@@ -530,7 +534,16 @@
     "contractUitleg": "Heures de contrat par mois. Laisser vide s’il n’y a pas de contrat.",
     "contractUrenPerMaand": "Heures de contrat par mois pour {name}",
     "contractEenheid": "h/mois",
-    "elkeWeken": "{count, plural, one {Chaque semaine} other {Toutes les # semaines}}"
+    "elkeWeken": "{count, plural, one {Chaque semaine} other {Toutes les # semaines}}",
+    "voornaam": "Prénom",
+    "achternaam": "Nom",
+    "naamWijzigen": "Modifier le nom",
+    "achternaamOntbreekt": "Nom de famille manquant",
+    "vulAchternaamIn": "Indiquez votre nom de famille",
+    "voorEnAchternaamNodig": "Indiquez le prénom et le nom",
+    "opslaan": "Enregistrer",
+    "opslaanMislukt": "Échec de l’enregistrement",
+    "opgeslagen": "Enregistré"
   },
   "washPrograms": {
     "confirmVerwijderen": "Supprimer le programme « {name} » ?",
@@ -1160,7 +1173,8 @@
     "handtekeningWerkgever": "Signature de l'employeur",
     "contract": "Contrat",
     "overuren": "Heures sup.",
-    "overurenUitleg": "Heures supplémentaires = heures prestées dans tous les car-wash moins les heures de contrat du mois."
+    "overurenUitleg": "Heures supplémentaires = heures prestées dans tous les car-wash moins les heures de contrat du mois.",
+    "externWerknemer": "travailleur externe"
   },
   "contract": {
     "bereiktTitel": "Heures de contrat atteintes ce mois-ci",
@@ -1321,5 +1335,16 @@
     "opdrachtAfgewerkt": "Tâche terminée",
     "externUitleg": "Un technicien externe n’a pas de compte dans l’app. Vous ne voyez que l’arrivée, le départ et la remarque saisie lors de l’enregistrement.",
     "aanwezigSinds": "Présent depuis {tijd}"
+  },
+  "liveWater": {
+    "titel": "Eau par lavage aujourd’hui",
+    "tankLabel": "Réservoir : eau par lavage aujourd’hui par rapport à la moyenne",
+    "gemKort": "norm.",
+    "vandaagDetail": "{liters} L pour {wasbeurten} lavages",
+    "nogGeenWasbeurten": "Pas encore de lavages aujourd’hui",
+    "tovGemiddelde": "Normal (30 j) {gem} L · {verschil}",
+    "gemiddelde": "Normal (30 j) {gem} L",
+    "waterTot": "Eau jusqu’à {uur}h",
+    "bijgewerkt": "mis à jour {tijd}"
   }
 }

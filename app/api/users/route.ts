@@ -1,3 +1,4 @@
+import { fullName } from '@/lib/user-name';
 import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
 import { User } from '@/lib/models';
@@ -18,11 +19,20 @@ export async function POST(req: NextRequest) {
   const body = await req.json() as {
     siteIds?: string[];
     name?: string;
+    firstName?: string;
+    lastName?: string;
     email?: string;
     password?: string;
     role?: 'developer' | 'owner' | 'employee' | 'technician';
   };
-  const { siteIds, name, email, password, role = 'employee' } = body;
+  const { siteIds, email, password, role = 'employee' } = body;
+  // First + last name (the app's forms); a single `name` is still accepted (developer tools)
+  const firstName = (body.firstName ?? '').trim();
+  const lastName = (body.lastName ?? '').trim();
+  const name = (firstName || lastName) ? fullName(firstName, lastName) : (body.name ?? '').trim();
+  if ((firstName || lastName) && (!firstName || !lastName)) {
+    return NextResponse.json({ error: 'Voornaam en achternaam zijn verplicht' }, { status: 400 });
+  }
 
   if (!name || !email || !password) {
     return NextResponse.json({ error: 'Naam, e-mail en wachtwoord zijn verplicht' }, { status: 400 });
@@ -45,7 +55,9 @@ export async function POST(req: NextRequest) {
   const password_hash = await bcrypt.hash(password, 12);
   const user = await User.create({
     site_ids: siteIds ?? [],
-    name: name.trim(),
+    name,
+    first_name: firstName || name,
+    last_name: lastName,
     email: email.trim().toLowerCase(),
     password_hash,
     role,

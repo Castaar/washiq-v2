@@ -18,7 +18,8 @@ export interface ReportSession {
 export interface ReportPerson {
   key: string;
   name: string;
-  isJobstudent: boolean;
+  isJobstudent: boolean; // named person without account (jobstudent or external worker)
+  namedKind?: 'jobstudent' | 'extern';
   contractHours: number | null; // monthly contract, null when none is set
   overtime: number | null;      // hours above the contract
   totalHours: number;
@@ -55,6 +56,7 @@ type LeanLog = { user_id: unknown; user_name?: string; person_type?: string; sit
 // them, so they're keyed by name — never mixed into that colleague's own hours.
 function personKey(l: LeanLog): string {
   if (l.person_type === 'jobstudent') return `js:${(l.user_name ?? '').trim().toLowerCase()}`;
+  if (l.person_type === 'extern_werknemer') return `ex:${(l.user_name ?? '').trim().toLowerCase()}`;
   return (l.user_id as { toString(): string }).toString();
 }
 
@@ -105,7 +107,8 @@ export async function buildMonthlyReport(siteIds: string[], year: number, month:
     people.push({
       key,
       name: names.get(key) ?? '',
-      isJobstudent: key.startsWith('js:'),
+      isJobstudent: key.startsWith('js:') || key.startsWith('ex:'),
+      namedKind: key.startsWith('js:') ? 'jobstudent' : key.startsWith('ex:') ? 'extern' : undefined,
       contractHours: null,
       overtime: null,
       totalHours: round2(sessions.reduce((sum, s) => sum + s.hours, 0)),

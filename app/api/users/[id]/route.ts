@@ -1,3 +1,4 @@
+import { fullName } from '@/lib/user-name';
 import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
 import { User } from '@/lib/models';
@@ -24,6 +25,8 @@ export async function PATCH(
     addSiteId?: string;
     removeSiteId?: string;
     name?: string;
+    firstName?: string;
+    lastName?: string;
     email?: string;
     newPassword?: string;
     whatsapp?: string;
@@ -60,6 +63,14 @@ export async function PATCH(
 
   if (body.role)       update.role  = body.role;
   if (body.name)       update.name  = body.name.trim();
+  if (body.firstName !== undefined || body.lastName !== undefined) {
+    const first = (body.firstName ?? '').trim();
+    const last = (body.lastName ?? '').trim();
+    if (!first || !last) return NextResponse.json({ error: 'Voornaam en achternaam zijn verplicht' }, { status: 400 });
+    update.first_name = first;
+    update.last_name = last;
+    update.name = fullName(first, last);
+  }
   if (body.email)      update.email = body.email.trim().toLowerCase();
   if (body.siteIds)    update.site_ids = body.siteIds.map((s) => new mongoose.Types.ObjectId(s));
   if (body.newPassword) update.password_hash = await bcrypt.hash(body.newPassword, 12);

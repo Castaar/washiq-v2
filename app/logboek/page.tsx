@@ -43,6 +43,9 @@ export default async function LogboekPage({
   const employees = employeeDocs.map((u) => ({ id: (u._id as Types.ObjectId).toString(), name: u.name as string }));
 
   // Names used before, so the owner picks the same spelling again
+  const externNames = isOwner
+    ? ((await AttendanceLog.distinct('user_name', { site_id: siteId, person_type: 'extern_werknemer' })) as string[]).sort()
+    : [];
   const jobstudentNames = isOwner
     ? ((await AttendanceLog.distinct('user_name', { site_id: siteId, person_type: 'jobstudent' })) as string[])
       .map((n) => n.trim()).filter(Boolean).sort((a, b) => a.localeCompare(b))
@@ -66,7 +69,7 @@ export default async function LogboekPage({
     userId: (l.user_id as Types.ObjectId).toString(),
     userName: (l.user_name as string) ?? '',
     type: l.type as AttendanceType,
-    personType: (l.person_type as 'employee' | 'technician_extern' | 'jobstudent') ?? 'employee',
+    personType: (l.person_type as 'employee' | 'technician_extern' | 'jobstudent' | 'extern_werknemer') ?? 'employee',
     registeredByName: (l.registered_by_name as string) ?? '',
     timestamp: (l.timestamp as Date).toISOString(),
     note: (l.note as string) ?? '',
@@ -86,6 +89,7 @@ export default async function LogboekPage({
             recentLogs={recentLogs}
             employees={employees}
             jobstudentNames={jobstudentNames}
+            externNames={externNames}
             contractAlerts={contractAlerts}
           />
         </div>

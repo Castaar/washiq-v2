@@ -29,6 +29,8 @@ import { ProgrammaCard } from '@/components/dashboard/ProgrammaCard/ProgrammaCar
 import type { ProgramOption } from '@/components/dashboard/ProgrammaCard/ProgrammaCard';
 import { OmzetCard, type OmzetRow } from '@/components/dashboard/OmzetCard/OmzetCard';
 import { WaterCard, type WaterCardProps } from '@/components/dashboard/WaterCard/WaterCard';
+import { LiveWaterTank } from '@/components/dashboard/LiveWaterTank/LiveWaterTank';
+import { liveUsage } from '@/lib/live-usage';
 import { hasWaterMeter, waterOverview, waterPerIngave } from '@/lib/water';
 import { previousTellerstand } from '@/lib/tellerstand';
 import { orderStatusOf, orderStepsOf } from '@/lib/order-status';
@@ -944,7 +946,7 @@ export async function CarwashPage({
         iconName: 'check',
         // Opens what this person did that day (jobstudents without account: their planning week)
         // (a jobstudent log carries the id of whoever registered it, so not for them)
-        href: isExtern || (l.user_id && (l.person_type as string) !== 'jobstudent')
+        href: isExtern || (l.user_id && !['jobstudent', 'extern_werknemer'].includes(l.person_type as string))
           ? `/dagoverzicht?site=${siteId}&date=${brusselsDay(ts)}&person=${encodeURIComponent(isExtern ? `x:${(l.user_name as string) ?? ''}` : String(l.user_id))}`
           : `/planning?site=${siteId}&week=${attendanceDate}`,
       },
@@ -1241,6 +1243,9 @@ export async function CarwashPage({
 
   const isOwner = userRole === 'owner' || userRole === 'developer';
 
+  // Live water per wasbeurt today (Shayp account API + MyCarwash), owners only
+  const liveWater = isOwner && siteId ? await liveUsage(siteId) : null;
+
   // Wasbeurten of the viewed day from MyCarwash (fetched every few hours, so today is
   // the count so far). Only programs linked to a Glosiv program count.
   const washesDay = await (async () => {
@@ -1352,6 +1357,11 @@ export async function CarwashPage({
                 sizes="(min-width: 1024px) 700px, 100vw"
                 className={styles.heroImage}
               />
+              {liveWater && siteId && (
+                <div className={styles.liveTankSlot}>
+                  <LiveWaterTank siteId={siteId} initial={liveWater} />
+                </div>
+              )}
             </div>
 
             {waterCard && <WaterCard {...waterCard} />}
