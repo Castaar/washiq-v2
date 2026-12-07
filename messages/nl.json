@@ -1722,7 +1722,8 @@
     "tovGemiddelde": "Normaal (30 d.) {gem} L · {verschil}",
     "gemiddelde": "Normaal (30 d.) {gem} L",
     "waterTot": "Water tot {uur}u",
-    "bijgewerkt": "bijgewerkt {tijd}"
+    "bijgewerkt": "bijgewerkt {tijd}",
+    "putwater": "Draait op putwater: enkel het stadswater wordt gemeten."
   },
   "planningOverzicht": {
     "titel": "Uren {periode}",

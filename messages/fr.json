@@ -1350,7 +1350,8 @@
     "tovGemiddelde": "Normal (30 j) {gem} L · {verschil}",
     "gemiddelde": "Normal (30 j) {gem} L",
     "waterTot": "Eau jusqu’à {uur}h",
-    "bijgewerkt": "mis à jour {tijd}"
+    "bijgewerkt": "mis à jour {tijd}",
+    "putwater": "Fonctionne à l’eau de puits : seule l’eau de ville est mesurée."
   },
   "planningOverzicht": {
     "titel": "Heures {periode}",

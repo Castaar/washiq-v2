@@ -9,6 +9,7 @@ export interface LiveUsage {
   litersPerWash: number | null; // today; null while there are no washes yet
   avgLitersPerWash: number | null; // typical day of the last 30 (median, so a leak day doesn't skew it)
   updatedAt: string | null; // latest fetch of either source (ISO)
+  wellWater: boolean; // a typical wash uses (almost) no city water: runs on well water
 }
 
 // Water per wasbeurt today, from the Shayp meter (account API, reported during the
@@ -49,8 +50,8 @@ export async function liveUsage(siteId: string): Promise<LiveUsage | null> {
   const mid = Math.floor(perDay.length / 2);
   const avgLitersPerWash = perDay.length === 0 ? null : Math.round(perDay.length % 2 ? perDay[mid] : (perDay[mid - 1] + perDay[mid]) / 2);
   // A typical wasbeurt uses (almost) no city water: the carwash runs on well water
-  // (Ninove) and the few liters on the meter say nothing about the washes
-  if (avgLitersPerWash !== null && avgLitersPerWash < 2) return null;
+  // (Ninove); the meter only shows the little city water that is used
+  const wellWater = avgLitersPerWash !== null && avgLitersPerWash < 2;
 
   const times = [w.fetched_at, m?.fetched_at].filter(Boolean).map((d) => new Date(d as Date).getTime());
   return {
@@ -59,6 +60,7 @@ export async function liveUsage(siteId: string): Promise<LiveUsage | null> {
     washes,
     litersPerWash: washes > 0 ? Math.round(waterLiters / washes) : null,
     avgLitersPerWash,
+    wellWater,
     updatedAt: times.length ? new Date(Math.max(...times)).toISOString() : null,
   };
 }

@@ -38,11 +38,12 @@ export function LiveWaterTank({ siteId, initial }: { siteId: string; initial: Li
   const per = data.litersPerWash;
   const avg = data.avgLitersPerWash;
   // Scale: the average sits at ~55% of the tank; a high day fills it up
-  const max = Math.max(avg ? avg / 0.55 : 0, per ? per * 1.1 : 0, 1);
+  // (on well water there is no normal to compare with: a fixed scale of 30 L)
+  const max = data.wellWater ? Math.max(30, per ? per * 1.1 : 0) : Math.max(avg ? avg / 0.55 : 0, per ? per * 1.1 : 0, 1);
   const level = per !== null ? Math.min(1, per / max) : 0;
   const avgLevel = avg ? Math.min(1, avg / max) : null;
   const ratio = per !== null && avg ? per / avg : null;
-  const tone = ratio === null ? 'normal' : ratio > 1.5 ? 'alert' : ratio > 1.2 ? 'warn' : 'normal';
+  const tone = ratio === null || data.wellWater ? 'normal' : ratio > 1.5 ? 'alert' : ratio > 1.2 ? 'warn' : 'normal';
   const diffPct = ratio !== null ? Math.round((ratio - 1) * 100) : null;
   const fmt = (n: number) => Math.round(n).toLocaleString(loc);
   const updated = data.updatedAt
@@ -103,7 +104,9 @@ export function LiveWaterTank({ siteId, initial }: { siteId: string; initial: Li
             ? t('vandaagDetail', { liters: fmt(data.waterLiters), wasbeurten: fmt(data.washes) })
             : t('nogGeenWasbeurten')}
         </span>
-        {avg !== null && (
+        {data.wellWater ? (
+          <span className={styles.compare}>{t('putwater')}</span>
+        ) : avg !== null && (
           <span className={[styles.compare, styles[`cmp_${tone}`]].join(' ')}>
             {diffPct !== null
               ? t('tovGemiddelde', { gem: fmt(avg), verschil: `${diffPct > 0 ? '+' : ''}${diffPct}%` })
