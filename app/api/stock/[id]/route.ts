@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
 import { ChemicalStock, StockAdjustment, StockDelivery, StockReading } from '@/lib/models';
 import { recomputeChemical } from '@/lib/stock-ledger';
+import { attachToOpenOrder } from '@/lib/supplier-orders';
 import { renameProductReferences } from '@/lib/renameProduct';
 import { getSession } from '@/lib/session';
 import mongoose from 'mongoose';
@@ -86,7 +87,7 @@ export async function PATCH(
   if (typeof body.delivery_quantity === 'number' && body.delivery_quantity > 0) {
     const session = await getSession();
 
-    await StockDelivery.create({
+    const delivery = await StockDelivery.create({
       site_id: stock.site_id,
       chemical_id: stock._id,
       quantity: body.delivery_quantity,
@@ -98,6 +99,8 @@ export async function PATCH(
 
     stock.current_stock = (stock.current_stock ?? 0) + body.delivery_quantity;
     stock.last_updated = new Date();
+    // On order with a supplier? Count it against that order's saldo
+    await attachToOpenOrder(String(stock.site_id), String(stock._id), body.delivery_quantity, session?.name ?? '', delivery._id);
   }
 
   // Allow updating metadata fields

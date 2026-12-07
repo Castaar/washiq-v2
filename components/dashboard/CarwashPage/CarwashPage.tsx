@@ -48,6 +48,8 @@ import { buildSessions } from '@/lib/attendance-hours';
 import styles from './CarwashPage.module.scss';
 import type { Types } from 'mongoose';
 import { currentTellerstand as liveCounter } from '@/lib/live-counter';
+import { SupplierOrder } from '@/lib/models';
+import { isSupplierOrderOpen, serializeSupplierOrder } from '@/lib/supplier-orders';
 
 // Monday (00:00 UTC) of the ISO week containing the given date
 function mondayOf(date: Date): Date {
@@ -137,6 +139,7 @@ export async function CarwashPage({
   const ti = await getTranslations('incidenten');
   const tCommon = await getTranslations('common');
   const tOrders = await getTranslations('orders');
+  const tSupplier = await getTranslations('leveranciersBestellingen');
   const dateLocale = locale === 'fr' ? 'fr-BE' : 'nl-BE';
 
   // ── Resolve site ─────────────────────────────────────────────
@@ -1221,6 +1224,25 @@ export async function CarwashPage({
     };
   });
 
+  // Orders with suppliers that still have something to come (saldo per product)
+  const openSupplierOrders = siteId
+    ? (await SupplierOrder.find({ site_id: siteId, closed_at: null }).sort({ ordered_at: -1 }).lean())
+        .map((d) => serializeSupplierOrder(d as never)).filter(isSupplierOrderOpen)
+    : [];
+  const supplierOrderItems: AlertItem[] = openSupplierOrders.map((o) => {
+    const num = (n: number) => n.toLocaleString(dateLocale, { maximumFractionDigits: 3 });
+    return {
+      id: `so-${o.id}`,
+      title: `${o.supplier || tSupplier('geenLeverancier')} — ${tSupplier(`status.${o.status}`)}`,
+      severity: 'low' as const,
+      iconName: 'shopping-cart',
+      date: new Date(o.orderedAt).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' }),
+      subtitle: o.lines.filter((l) => l.saldo > 0)
+        .map((l) => `${l.name}: ${tSupplier('nogTeLeveren', { aantal: `${num(l.saldo)}${l.unit ? ` ${l.unit}` : ''}` })}`).join(' · '),
+      href: `/leveringen?site=${siteId}`,
+    };
+  });
+
   const alertsPanelData: AlertsPanelData = {
     alerts: isTechnician
       ? [...consumptionAlertItems, ...alertItems, ...approachingItems, ...dagficheAlerts]
@@ -1233,7 +1255,7 @@ export async function CarwashPage({
     // Unresolved incidents (schade/EHBO/defect) stay visible for everyone
     // regardless of which day they were reported, until marked resolved.
     incident: incidentItems,
-    bestellingen: isTechnician ? [] : bestellingenItems,
+    bestellingen: isTechnician ? supplierOrderItems : [...supplierOrderItems, ...bestellingenItems],
   };
 
   // ── Voorraad ─────────────────────────────────────────────────

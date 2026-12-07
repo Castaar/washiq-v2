@@ -882,6 +882,67 @@ const OrderRequestSchema = new Schema<IOrderRequest>({
 OrderRequestSchema.index({ site_id: 1, is_handled: 1 });
 export const OrderRequest = models.OrderRequest || model<IOrderRequest>('OrderRequest', OrderRequestSchema);
 
+// ─── SupplierOrder ──────────────────────────────────────────────
+// An order the owner or a technician placed with a supplier for one carwash,
+// with quantities per line. Deliveries are logged per line (also partial ones),
+// so what is still on order (saldo) is visible. A line for a voorraad product
+// adds each delivery to the stock (StockDelivery). Closing an order drops the
+// remaining saldo (e.g. the supplier won't deliver it anymore).
+export interface ISupplierOrderDelivery {
+  _id: Types.ObjectId;
+  quantity: number;
+  at: Date;
+  by_name: string;
+  stock_delivery_id?: Types.ObjectId | null;
+}
+export interface ISupplierOrderLine {
+  _id: Types.ObjectId;
+  name: string;
+  chemical_id?: Types.ObjectId | null;
+  unit: string;
+  quantity: number;
+  deliveries: ISupplierOrderDelivery[];
+}
+export interface ISupplierOrder extends Document {
+  site_id: Types.ObjectId;
+  supplier: string;
+  reference: string;
+  note: string;
+  ordered_by?: Types.ObjectId;
+  ordered_by_name: string;
+  ordered_at: Date;
+  lines: ISupplierOrderLine[];
+  closed_at?: Date | null;
+  closed_by_name: string;
+}
+const SupplierOrderDeliverySchema = new Schema({
+  quantity: { type: Number, required: true },
+  at: { type: Date, default: Date.now },
+  by_name: { type: String, default: '' },
+  stock_delivery_id: { type: Schema.Types.ObjectId, ref: 'StockDelivery', default: null },
+});
+const SupplierOrderLineSchema = new Schema({
+  name: { type: String, required: true },
+  chemical_id: { type: Schema.Types.ObjectId, ref: 'ChemicalStock', default: null },
+  unit: { type: String, default: '' },
+  quantity: { type: Number, required: true },
+  deliveries: { type: [SupplierOrderDeliverySchema], default: [] },
+});
+const SupplierOrderSchema = new Schema<ISupplierOrder>({
+  site_id: { type: Schema.Types.ObjectId, ref: 'Site', required: true },
+  supplier: { type: String, default: '' },
+  reference: { type: String, default: '' },
+  note: { type: String, default: '' },
+  ordered_by: { type: Schema.Types.ObjectId, ref: 'User' },
+  ordered_by_name: { type: String, default: '' },
+  ordered_at: { type: Date, default: Date.now },
+  lines: { type: [SupplierOrderLineSchema], default: [] },
+  closed_at: { type: Date, default: null },
+  closed_by_name: { type: String, default: '' },
+});
+SupplierOrderSchema.index({ site_id: 1, ordered_at: -1 });
+export const SupplierOrder = models.SupplierOrder || model<ISupplierOrder>('SupplierOrder', SupplierOrderSchema);
+
 // ─── Brush ────────────────────────────────────────────────────
 // Per-brush textile wear tracking. A site defines its own flexible set of
 // brushes (count varies per wasstraat) grouped by category; each brush

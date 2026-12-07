@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
-import { ChemicalStock, StockDelivery } from '@/lib/models';
+import { ChemicalStock, StockDelivery, SupplierOrder } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import { canModify } from '@/lib/permissions';
 import { recomputeChemical } from '@/lib/stock-ledger';
@@ -21,6 +21,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const chemicalId = delivery.chemical_id?.toString() ?? null;
   const qty = (delivery.quantity as number) ?? 0;
   await delivery.deleteOne();
+  // Logged against a supplier order: that order's saldo goes back up
+  await SupplierOrder.updateMany(
+    { 'lines.deliveries.stock_delivery_id': delivery._id },
+    { $pull: { 'lines.$[].deliveries': { stock_delivery_id: delivery._id } } },
+  );
 
   if (chemicalId && qty > 0) {
     const stock = await ChemicalStock.findById(chemicalId);
@@ -76,6 +81,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const diff = newQty - ((delivery.quantity as number) ?? 0);
   delivery.quantity = newQty;
   await delivery.save();
+  await SupplierOrder.updateMany(
+    { 'lines.deliveries.stock_delivery_id': delivery._id },
+    { $set: { 'lines.$[].deliveries.$[d].quantity': newQty } },
+    { arrayFilters: [{ 'd.stock_delivery_id': delivery._id }] },
+  );
 
   const stock = await ChemicalStock.findById(delivery.chemical_id);
   if (stock) {

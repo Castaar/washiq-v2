@@ -3,6 +3,7 @@
 import { sameProductName } from '@/lib/product-name';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/ui/Toast/ToastProvider';
 import styles from './LeveringenPanel.module.scss';
 
@@ -29,6 +30,7 @@ export function LeveringenPanel({
   otherSites?: TransferSite[];
 }) {
   const { showToast } = useToast();
+  const router = useRouter();
   const t = useTranslations('leveringen');
   const [stocks, setStocks] = useState(initial);
   const [qtyDraft, setQtyDraft] = useState<Record<string, string>>({});
@@ -82,6 +84,8 @@ export function LeveringenPanel({
         setSaved(id);
         setTimeout(() => setSaved((v) => v === id ? null : v), 2000);
         showToast(t('leveringGeregistreerd'));
+        // A product on order: the order's saldo above follows
+        router.refresh();
       }
     } finally {
       setSaving(null);

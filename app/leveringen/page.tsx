@@ -8,7 +8,9 @@ import { dbConnect } from '@/lib/db/mongoose';
 import Link from 'next/link';
 import { HistoryDeleteButton } from '@/components/leveringen/HistoryDeleteButton/HistoryDeleteButton';
 import { canModify } from '@/lib/permissions';
-import { Site, ChemicalStock, User, StockDelivery, StockTransfer, StockAdjustment } from '@/lib/models';
+import { Site, ChemicalStock, User, StockDelivery, StockTransfer, StockAdjustment, SupplierOrder } from '@/lib/models';
+import { SupplierOrders } from '@/components/leveringen/SupplierOrders/SupplierOrders';
+import { serializeSupplierOrder } from '@/lib/supplier-orders';
 import { getSession } from '@/lib/session';
 import { filterSitesForUser, resolveActiveSite, redirectIfSetupNeeded, redirectWithSiteParam } from '@/lib/getUserSites';
 import styles from './page.module.scss';
@@ -105,16 +107,39 @@ export default async function LeveringenPage({
 
   const otherSites = allowedSites.filter((s) => s.id !== siteId).map((s) => ({ id: s.id, name: s.name }));
 
+  // Orders placed with suppliers for this carwash (what is still to come)
+  const [orderDocs, supplierNames] = siteId
+    ? await Promise.all([
+        SupplierOrder.find({ site_id: siteId }).sort({ ordered_at: -1 }).limit(60).lean(),
+        SupplierOrder.distinct('supplier'),
+      ])
+    : [[], []];
+  const supplierOrders = orderDocs.map((d) => serializeSupplierOrder(d as never));
+  const canOrder = ['owner', 'developer', 'technician'].includes(userRole);
+
   return (
     <div className={styles.root}>
       <NavBar sites={allowedSites} activeSiteId={siteId ?? ''} backHref="/" />
       <main className={styles.main}>
+        {siteId && (
+          <div className={styles.card}>
+            <SupplierOrders
+              key={`${siteId}-${supplierOrders.map((o) => `${o.id}:${o.status}:${o.lines.map((l) => l.delivered).join('/')}`).join(',')}`}
+              siteId={siteId}
+              initialOrders={supplierOrders}
+              products={stocks.map((s) => ({ id: s.id, name: s.name, unit: s.unit }))}
+              suppliers={(supplierNames as string[]).filter(Boolean).sort((a, b) => a.localeCompare(b))}
+              canOrder={canOrder}
+            />
+          </div>
+        )}
+
         <div className={styles.card}>
           <div className={styles.header}>
             <h1 className={styles.title}>{tr('titel', { site: siteName })}</h1>
             <p className={styles.subtitle}>{tr('subtitel')}</p>
           </div>
-          <LeveringenPanel key={siteId ?? ''} stocks={stocks} siteId={siteId ?? ''} otherSites={otherSites} />
+          <LeveringenPanel key={`${siteId ?? ''}-${stocks.map((s) => s.current_stock).join(',')}`} stocks={stocks} siteId={siteId ?? ''} otherSites={otherSites} />
         </div>
 
         <div className={styles.card}>
