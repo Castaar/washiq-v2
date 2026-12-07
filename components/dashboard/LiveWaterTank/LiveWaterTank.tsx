@@ -14,6 +14,8 @@ export function LiveWaterTank({ siteId, initial }: { siteId: string; initial: Li
   const t = useTranslations('liveWater');
   const loc = useLocale() === 'fr' ? 'fr-BE' : 'nl-BE';
   const [data, setData] = useState<LiveUsage>(initial);
+  // New figures from the server (other carwash or a refresh of the page)
+  useEffect(() => { setData(initial); }, [initial]);
 
   useEffect(() => {
     let stopped = false;

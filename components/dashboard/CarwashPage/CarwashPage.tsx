@@ -1385,7 +1385,7 @@ export async function CarwashPage({
               />
               {liveWater && siteId && (
                 <div className={styles.liveTankSlot}>
-                  <LiveWaterTank siteId={siteId} initial={liveWater} />
+                  <LiveWaterTank key={siteId} siteId={siteId} initial={liveWater} />
                 </div>
               )}
             </div>

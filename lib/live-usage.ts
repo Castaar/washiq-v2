@@ -43,20 +43,22 @@ export async function liveUsage(siteId: string): Promise<LiveUsage | null> {
   const last3 = past.days.slice(-3);
   if (waterLiters === 0 && last3.length === 3 && last3.every((d) => d.total === 0)) return null;
 
+  // Median of the daily liters per wasbeurt: one day with a leak would pull a plain
+  // average far up and make every normal day look low
+  const perDay = past.days.filter((d) => d.washes && d.washes > 0).map((d) => d.total / (d.washes as number)).sort((a, b) => a - b);
+  const mid = Math.floor(perDay.length / 2);
+  const avgLitersPerWash = perDay.length === 0 ? null : Math.round(perDay.length % 2 ? perDay[mid] : (perDay[mid - 1] + perDay[mid]) / 2);
+  // A typical wasbeurt uses (almost) no city water: the carwash runs on well water
+  // (Ninove) and the few liters on the meter say nothing about the washes
+  if (avgLitersPerWash !== null && avgLitersPerWash < 2) return null;
+
   const times = [w.fetched_at, m?.fetched_at].filter(Boolean).map((d) => new Date(d as Date).getTime());
   return {
     waterLiters,
     waterUntilHour: (w.water_hours_known as number) ?? null,
     washes,
     litersPerWash: washes > 0 ? Math.round(waterLiters / washes) : null,
-    avgLitersPerWash: (() => {
-      // Median of the daily liters per wasbeurt: one day with a leak would pull a plain
-      // average far up and make every normal day look low
-      const perDay = past.days.filter((d) => d.washes && d.washes > 0).map((d) => d.total / (d.washes as number)).sort((a, b) => a - b);
-      if (perDay.length === 0) return null;
-      const mid = Math.floor(perDay.length / 2);
-      return Math.round(perDay.length % 2 ? perDay[mid] : (perDay[mid - 1] + perDay[mid]) / 2);
-    })(),
+    avgLitersPerWash,
     updatedAt: times.length ? new Date(Math.max(...times)).toISOString() : null,
   };
 }
