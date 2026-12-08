@@ -55,22 +55,23 @@ const EMPLOYEE_LINKS: MeerLink[] = [
   { href: '/handleiding', labelKey: 'handleiding', icon: IconMessageSquare },
 ];
 
-// Store app: icon tile colours in the style of iOS Settings (white glyph on a colour)
-const TILE_COLORS: Record<string, string> = {
-  '/historiek': '#0a84ff',
-  '/opdrachten': '#ff9f0a',
-  '/planning': '#ff375f',
-  '/logboek': '#30d158',
-  '/dagfiches': '#64d2ff',
-  '/onderhouden': '#8e8e93',
-  '/leveringen': '#bf5af2',
-  '/orders': '#ac8e68',
-  '/diversen': '#5e5ce6',
-  '/vertalingen': '#32ade6',
-  '/instellingen': '#8e8e93',
-  '/account': '#0a84ff',
-  '/handleiding': '#30d158',
-  '/developer': '#ff453a',
+// Store app: icon tiles in the house colours (accent on its dim tint, like the dashboard cards)
+type Tone = 'blue' | 'purple' | 'teal' | 'amber' | 'red';
+const TILE_TONE: Record<string, Tone> = {
+  '/historiek': 'blue',
+  '/opdrachten': 'amber',
+  '/planning': 'purple',
+  '/logboek': 'teal',
+  '/dagfiches': 'blue',
+  '/onderhouden': 'amber',
+  '/leveringen': 'purple',
+  '/orders': 'teal',
+  '/diversen': 'blue',
+  '/vertalingen': 'purple',
+  '/instellingen': 'blue',
+  '/account': 'teal',
+  '/handleiding': 'amber',
+  '/developer': 'red',
 };
 
 function linksForRole(role: UserRole, siteType: 'wasstraat' | 'selfcarwash'): MeerLink[] {
@@ -119,7 +120,13 @@ export function MeerSheet({ role, siteType = 'wasstraat', open, onClose, native 
           {links.map((link) => (
             <li key={link.href}>
               <Link href={link.href} className={styles.row} onClick={onClose}>
-                <span className={styles.tile} style={{ background: TILE_COLORS[link.href] ?? '#8e8e93' }}>
+                <span
+                  className={styles.tile}
+                  style={{
+                    background: `var(--color-accent-${TILE_TONE[link.href] ?? 'blue'}-dim)`,
+                    color: `var(--color-accent-${TILE_TONE[link.href] ?? 'blue'})`,
+                  }}
+                >
                   <link.icon size={17} />
                 </span>
                 <span className={styles.rowLabel}>{t(link.labelKey)}</span>

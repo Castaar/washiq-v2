@@ -37,8 +37,8 @@
   padding: 2px 8px 2px 10px;
   // Pill so it reads as a button to tap, not as plain text
   border-radius: var(--radius-full);
-  background: rgba(10, 132, 255, 0.16);
-  border: 1px solid rgba(10, 132, 255, 0.35);
+  background: var(--color-accent-blue-dim);
+  border: 1px solid var(--color-accent-blue-border);
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--color-accent-blue);
@@ -47,7 +47,7 @@
 }
 
 .wrap:active .value {
-  background: rgba(10, 132, 255, 0.28);
+  background: var(--color-accent-blue-border);
   transform: scale(0.96);
 }
 
