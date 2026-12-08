@@ -17,7 +17,9 @@ export async function proxy(req: NextRequest) {
     pathname === '/sw.js' ||
     pathname === '/manifest.webmanifest' ||
     pathname === '/apple-touch-icon.png' ||
-    pathname.match(/\.(png|jpg|jpeg|svg|ico|webp|woff2?)$/)
+    pathname.match(/\.(png|jpg|jpeg|svg|ico|webp|woff2?)$/) ||
+    // store app: forget this device's push token right after logging out (no session left)
+    (pathname === '/api/push/native' && req.method === 'DELETE')
   ) {
     return NextResponse.next();
   }

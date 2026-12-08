@@ -8,6 +8,7 @@ import {
   IconHome, IconFileText, IconWarning, IconMoreHorizontal, IconCheck, IconCart,
 } from '@/components/ui/icons';
 import { MeerSheet } from './MeerSheet';
+import { NativeTabIcon, type NativeTabIconName } from './NativeTabIcons';
 import styles from './BottomNav.module.scss';
 
 export type UserRole = 'developer' | 'owner' | 'employee' | 'technician';
@@ -15,6 +16,8 @@ export type UserRole = 'developer' | 'owner' | 'employee' | 'technician';
 interface BottomNavProps {
   role: UserRole;
   siteType?: 'wasstraat' | 'selfcarwash';
+  /** Store app: iOS-style tab bar (translucent, SF Symbols-like outline/filled icons) */
+  native?: boolean;
 }
 
 function isActive(pathname: string, href: string) {
@@ -22,27 +25,31 @@ function isActive(pathname: string, href: string) {
   return pathname.startsWith(href);
 }
 
-export function BottomNav({ role, siteType = 'wasstraat' }: BottomNavProps) {
+export function BottomNav({ role, siteType = 'wasstraat', native = false }: BottomNavProps) {
   const pathname = usePathname();
   const t = useTranslations('nav');
   const [meerOpen, setMeerOpen] = useState(false);
+  const navClass = [styles.nav, native ? styles.native : ''].filter(Boolean).join(' ');
+  // Web: the regular stroke icon; store app: iOS-style outline, filled when active
+  const icon = (Web: typeof IconHome, nativeName: NativeTabIconName, active: boolean) =>
+    native ? <NativeTabIcon name={nativeName} active={active} /> : <Web size={22} />;
 
   if (role === 'technician') {
     const tabs = [
-      { href: '/technieker', label: t('werklijst'), icon: IconHome },
-      { href: '/logboek', label: t('logboek'), icon: IconCheck },
-      { href: '/leveringen', label: t('leveringen'), icon: IconCart },
-      { href: '/account', label: t('account'), icon: IconFileText },
+      { href: '/technieker', label: t('werklijst'), icon: IconHome, nativeIcon: 'list' as const },
+      { href: '/logboek', label: t('logboek'), icon: IconCheck, nativeIcon: 'clock' as const },
+      { href: '/leveringen', label: t('leveringen'), icon: IconCart, nativeIcon: 'box' as const },
+      { href: '/account', label: t('account'), icon: IconFileText, nativeIcon: 'person' as const },
     ];
     return (
-      <nav className={styles.nav} aria-label={t('hoofdnavigatie')}>
+      <nav className={navClass} aria-label={t('hoofdnavigatie')}>
         {tabs.map((tab) => (
           <Link
             key={tab.href}
             href={tab.href}
             className={[styles.tab, isActive(pathname, tab.href) ? styles.active : ''].filter(Boolean).join(' ')}
           >
-            <tab.icon size={22} />
+            {icon(tab.icon, tab.nativeIcon, isActive(pathname, tab.href))}
             <span className={styles.tabLabel}>{tab.label}</span>
           </Link>
         ))}
@@ -58,23 +65,23 @@ export function BottomNav({ role, siteType = 'wasstraat' }: BottomNavProps) {
 
   return (
     <>
-      <nav className={styles.nav} aria-label={t('hoofdnavigatie')}>
+      <nav className={navClass} aria-label={t('hoofdnavigatie')}>
         <Link href="/" className={[styles.tab, isActive(pathname, '/') ? styles.active : ''].filter(Boolean).join(' ')}>
-          <IconHome size={22} />
+          {icon(IconHome, 'home', isActive(pathname, '/'))}
           <span className={styles.tabLabel}>{t('dashboard')}</span>
         </Link>
         <Link
           href={ingaveHref}
           className={[styles.tab, isActive(pathname, ingaveHref) ? styles.active : ''].filter(Boolean).join(' ')}
         >
-          <IconFileText size={22} />
+          {icon(IconFileText, 'doc', isActive(pathname, ingaveHref))}
           <span className={styles.tabLabel}>{t(ingaveLabelKey)}</span>
         </Link>
         <Link
           href="/incidenten"
           className={[styles.tab, isActive(pathname, '/incidenten') ? styles.active : ''].filter(Boolean).join(' ')}
         >
-          <IconWarning size={22} />
+          {icon(IconWarning, 'warning', isActive(pathname, '/incidenten'))}
           <span className={styles.tabLabel}>{t('melden')}</span>
         </Link>
         <button
@@ -83,11 +90,11 @@ export function BottomNav({ role, siteType = 'wasstraat' }: BottomNavProps) {
           onClick={() => setMeerOpen(true)}
           aria-haspopup="dialog"
         >
-          <IconMoreHorizontal size={22} />
+          {icon(IconMoreHorizontal, 'more', meerOpen)}
           <span className={styles.tabLabel}>{t('meer')}</span>
         </button>
       </nav>
-      <MeerSheet role={role} siteType={siteType} open={meerOpen} onClose={() => setMeerOpen(false)} />
+      <MeerSheet role={role} siteType={siteType} open={meerOpen} onClose={() => setMeerOpen(false)} native={native} />
     </>
   );
 }

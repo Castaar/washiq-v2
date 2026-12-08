@@ -40,17 +40,24 @@
 .backBtn {
   @include flex-center;
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-text-secondary);
+  // Visible as a button: filled circle with a hairline, clear chevron
+  background: var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
   text-decoration: none;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--transition-fast), transform var(--transition-fast);
 
   &:hover {
-    background: var(--color-bg-tertiary);
-    color: var(--color-text-primary);
+    background: var(--color-border);
+  }
+
+  &:active {
+    transform: scale(0.92);
+    background: var(--color-border);
   }
 }
 

@@ -10,6 +10,7 @@ import type { MonthlyReport } from '@/lib/attendance-report';
 import { IconDownload, IconPrinter } from '@/components/ui/icons';
 import { ContractAlert } from '@/components/contract/ContractAlert/ContractAlert';
 import type { ContractStatus } from '@/lib/contract-hours';
+import { isNativeApp } from '@/lib/native';
 import styles from './LogboekPanel.module.scss';
 
 export interface LogEntry {
@@ -339,10 +340,19 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
       rows.push([t('csv.totaalIedereen'), '', '', '', '', '', num(report.totalHours), '', totalOvertime > 0 ? num(totalOvertime) : '']);
       const csv = rows.map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(';')).join('\n');
       const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+      const fileName = `${t('csv.bestandsnaam', { month: monthName(selMonth).toLowerCase(), year: selYear })}.csv`;
+      // In the store app a download link does nothing: hand the file to the share sheet
+      if (isNativeApp()) {
+        const file = new File([blob], fileName, { type: 'text/csv' });
+        if (navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ files: [file] }).catch(() => {});
+          return;
+        }
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${t('csv.bestandsnaam', { month: monthName(selMonth).toLowerCase(), year: selYear })}.csv`;
+      a.download = fileName;
       a.click();
       URL.revokeObjectURL(url);
     } finally {

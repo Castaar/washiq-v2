@@ -56,3 +56,60 @@
     color: var(--color-text-primary);
   }
 }
+
+// ─── Store app: grouped list like iOS Settings ──────────────────
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #2c2c2e;
+
+  li + li .row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 58px;
+    right: 0;
+    border-top: 0.5px solid rgba(255, 255, 255, 0.12);
+  }
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 16px;
+  text-decoration: none;
+  color: var(--color-text-primary);
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+.tile {
+  width: 29px;
+  height: 29px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+}
+
+.rowLabel {
+  flex: 1;
+  font-size: 1.0625rem;
+  font-weight: 400;
+}
+
+.chevron {
+  color: rgba(235, 235, 245, 0.3);
+  flex-shrink: 0;
+}

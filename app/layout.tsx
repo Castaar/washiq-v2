@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
 import { DemoBar } from '@/components/layout/DemoBar/DemoBar';
 import { PullToRefresh } from '@/components/layout/PullToRefresh/PullToRefresh';
 import { PwaRegister } from '@/components/layout/PwaRegister';
 import PushSetup from '@/components/layout/PushSetup/PushSetup';
+import { NativeBridge } from '@/components/layout/NativeBridge';
 import { ToastProvider } from '@/components/ui/Toast/ToastProvider';
 import { BottomNav } from '@/components/layout/BottomNav/BottomNav';
 import { DesktopNav } from '@/components/layout/DesktopNav/DesktopNav';
@@ -64,18 +65,23 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     }
   }
 
+  // The store app (glosiv-app) adds "GlosivApp/" to its user agent: decided on the
+  // server so the iOS-style navigation is there from the first paint
+  const nativeApp = /GlosivApp\//.test((await headers()).get('user-agent') ?? '');
+
   return (
-    <html lang={locale} className={inter.variable}>
+    <html lang={locale} className={[inter.variable, nativeApp ? 'native-app' : ''].filter(Boolean).join(' ')}>
       <body className={session ? 'has-bottom-nav' : ''}>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ToastProvider>
             <PwaRegister />
+            <NativeBridge loggedIn={!!session} pushEnabled={!!session && !session.demo} />
             {session && <PullToRefresh />}
             {session?.demo && <DemoBar role={session.role} />}
             {!session?.demo && <PushSetup />}
             {children}
             {session && <SyncActiveSiteCookie />}
-            {session && <BottomNav role={session.role} siteType={siteType} />}
+            {session && <BottomNav role={session.role} siteType={siteType} native={nativeApp} />}
             {session && <DesktopNav role={session.role} siteType={siteType} />}
           </ToastProvider>
         </NextIntlClientProvider>

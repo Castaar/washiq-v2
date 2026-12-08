@@ -2,6 +2,7 @@ import { after } from 'next/server';
 import webpush from 'web-push';
 import { dbConnect } from './db/mongoose';
 import { PushSubscription, User } from './models';
+import { sendNative } from './native-push';
 
 webpush.setVapidDetails(
   process.env.VAPID_SUBJECT!,
@@ -36,6 +37,13 @@ async function sendToSubscriptions(
 ) {
   await Promise.allSettled(
     subscriptions.map(async (sub) => {
+      // Store app (iOS / Android): APNs or FCM instead of web push
+      if (sub.endpoint.startsWith('native:')) {
+        const p = JSON.parse(data) as { title: string; body: string; url?: string };
+        const result = await sendNative(sub.endpoint, { title: p.title, body: p.body, url: p.url ?? '/' });
+        if (result === 'gone') await PushSubscription.deleteOne({ _id: sub._id });
+        return;
+      }
       try {
         await webpush.sendNotification(
           { endpoint: sub.endpoint, keys: sub.keys as { p256dh: string; auth: string } },

@@ -30,7 +30,7 @@ export async function NavBar({ centerTitle, sites, activeSiteId, addHref, addLab
       <div className={styles.left}>
         {backHref ? (
           <Link href={backHref} className={styles.backBtn} aria-label={t('terug')}>
-            <IconChevronLeft size={18} />
+            <IconChevronLeft size={20} />
           </Link>
         ) : (
           <Link href="/" className={styles.brand}>

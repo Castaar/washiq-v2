@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { registerPushSubscription, requestAndRegisterPush } from '@/lib/pushClient';
+import { isNativeApp } from '@/lib/native';
 import styles from './PushSetup.module.scss';
 
 const DISMISSED_KEY = 'glosiv_push_dismissed';
@@ -20,6 +21,8 @@ export default function PushSetup() {
   useEffect(() => {
     // Skip on login page — user isn't authenticated yet, subscribe API will reject
     if (pathname === '/login') return;
+    // The store app asks for push natively (components/layout/NativeBridge)
+    if (isNativeApp()) return;
 
     if (!('serviceWorker' in navigator)) return;
     if (!('Notification' in window)) return;

@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect } from 'react';
+import { isNativeApp } from '@/lib/native';
 
 export function PwaRegister() {
   useEffect(() => {
-    if (!('serviceWorker' in navigator)) return;
+    // The store app loads the live site directly and uses native push: no service worker
+    if (isNativeApp() || !('serviceWorker' in navigator)) return;
 
     navigator.serviceWorker
       .register('/sw.js', { scope: '/' })

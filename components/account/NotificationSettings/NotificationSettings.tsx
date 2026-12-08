@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { registerPushSubscription, requestAndRegisterPush } from '@/lib/pushClient';
+import { isNativeApp, nativePushPermission } from '@/lib/native';
 import styles from './NotificationSettings.module.scss';
 
 type Status = 'checking' | 'unsupported' | 'default' | 'granted' | 'denied';
@@ -15,6 +16,10 @@ export function NotificationSettings() {
   const [message, setMessage] = useState('');
 
   useEffect(() => {
+    if (isNativeApp()) {
+      nativePushPermission().then((p) => setStatus(p as Status)).catch(() => setStatus('unsupported'));
+      return;
+    }
     if (!('Notification' in window) || !('serviceWorker' in navigator)) {
       setStatus('unsupported');
       return;

@@ -32,18 +32,31 @@
 .value {
   display: inline-flex;
   align-items: center;
-  font-size: 0.6875rem;
+  gap: 4px;
+  margin-top: 2px;
+  padding: 2px 8px 2px 10px;
+  // Pill so it reads as a button to tap, not as plain text
+  border-radius: var(--radius-full);
+  background: rgba(10, 132, 255, 0.16);
+  border: 1px solid rgba(10, 132, 255, 0.35);
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--color-accent-blue);
   pointer-events: none;
+  transition: background var(--transition-fast), transform var(--transition-fast);
+}
+
+.wrap:active .value {
+  background: rgba(10, 132, 255, 0.28);
+  transform: scale(0.96);
 }
 
 .chevron {
   display: inline-block;
-  width: 0;
-  height: 0;
-  border-left: 3.5px solid transparent;
-  border-right: 3.5px solid transparent;
-  border-top: 4px solid var(--color-accent-blue);
-  margin-left: var(--space-1);
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  margin-left: 2px;
 }

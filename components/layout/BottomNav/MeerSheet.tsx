@@ -55,11 +55,29 @@ const EMPLOYEE_LINKS: MeerLink[] = [
   { href: '/handleiding', labelKey: 'handleiding', icon: IconMessageSquare },
 ];
 
+// Store app: icon tile colours in the style of iOS Settings (white glyph on a colour)
+const TILE_COLORS: Record<string, string> = {
+  '/historiek': '#0a84ff',
+  '/opdrachten': '#ff9f0a',
+  '/planning': '#ff375f',
+  '/logboek': '#30d158',
+  '/dagfiches': '#64d2ff',
+  '/onderhouden': '#8e8e93',
+  '/leveringen': '#bf5af2',
+  '/orders': '#ac8e68',
+  '/diversen': '#5e5ce6',
+  '/vertalingen': '#32ade6',
+  '/instellingen': '#8e8e93',
+  '/account': '#0a84ff',
+  '/handleiding': '#30d158',
+  '/developer': '#ff453a',
+};
+
 function linksForRole(role: UserRole, siteType: 'wasstraat' | 'selfcarwash'): MeerLink[] {
   return role === 'developer' ? DEVELOPER_LINKS : role === 'owner' ? OWNER_LINKS : EMPLOYEE_LINKS;
 }
 
-export function MeerSheet({ role, siteType = 'wasstraat', open, onClose }: { role: UserRole; siteType?: 'wasstraat' | 'selfcarwash'; open: boolean; onClose: () => void }) {
+export function MeerSheet({ role, siteType = 'wasstraat', open, onClose, native = false }: { role: UserRole; siteType?: 'wasstraat' | 'selfcarwash'; open: boolean; onClose: () => void; native?: boolean }) {
   const t = useTranslations('nav');
   const links = linksForRole(role, siteType);
 
@@ -95,6 +113,24 @@ export function MeerSheet({ role, siteType = 'wasstraat', open, onClose }: { rol
 
   return (
     <BottomSheet open={open} onClose={onClose} title={t('meer')}>
+      {native ? (
+        // Store app: grouped list like iOS Settings
+        <ul className={styles.list}>
+          {links.map((link) => (
+            <li key={link.href}>
+              <Link href={link.href} className={styles.row} onClick={onClose}>
+                <span className={styles.tile} style={{ background: TILE_COLORS[link.href] ?? '#8e8e93' }}>
+                  <link.icon size={17} />
+                </span>
+                <span className={styles.rowLabel}>{t(link.labelKey)}</span>
+                <svg className={styles.chevron} width="8" height="13" viewBox="0 0 8 13" aria-hidden="true">
+                  <path d="M1.5 1.5 6.5 6.5l-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
       <div className={styles.grid}>
         {links.map((link) => (
           <Link key={link.href} href={link.href} className={styles.item} onClick={onClose}>
@@ -109,6 +145,7 @@ export function MeerSheet({ role, siteType = 'wasstraat', open, onClose }: { rol
           </button>
         )}
       </div>
+      )}
       {showSafariTip && (
         <p className={styles.safariTip}>
           {tLogin.rich('safariTip', { b: (chunks) => <strong>{chunks}</strong> })}
