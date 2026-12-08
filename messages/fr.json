@@ -732,7 +732,8 @@
       "chemie": "Chimie",
       "doekjes": "Lingettes",
       "euroPerWasbeurt": "€/lavage",
-      "literPerWasbeurt": "L/lavage"
+      "literPerWasbeurt": "L/lavage",
+      "totaal": "Total"
     },
     "fallback": {
       "schade": "Dommage",
@@ -841,6 +842,8 @@
       "standTeller": "Compteur",
       "wagensAantal": "{count} voitures"
     },
+    "totaalPerWasbeurtTitle": "Coût total par lavage — {site}",
+    "totaalPerWasbeurtSub": "Eau, énergie, chimie et chiffons ensemble, en euros par lavage pour chaque saisie mensuelle. Sans facture d’énergie pour ce mois, le total est plus bas.",
     "kostPerWasbeurtTitle": "Coût par lavage — {site}",
     "kostPerWasbeurtSub": "En euros par lavage, par saisie mensuelle : eau, énergie (facture), chimie et lingettes (d’après les comptages de stock, avec les prix des Paramètres).",
     "literPerWasbeurtTitle": "Consommation par lavage — {site}",

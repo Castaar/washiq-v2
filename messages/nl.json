@@ -1153,7 +1153,8 @@
       "chemie": "Chemie",
       "doekjes": "Doekjes",
       "euroPerWasbeurt": "€/wasbeurt",
-      "literPerWasbeurt": "L/wasbeurt"
+      "literPerWasbeurt": "L/wasbeurt",
+      "totaal": "Totaal"
     },
     "fallback": {
       "schade": "Schade",
@@ -1262,6 +1263,8 @@
       "standTeller": "Stand teller",
       "wagensAantal": "{count} wagens"
     },
+    "totaalPerWasbeurtTitle": "Totale kostprijs per wasbeurt — {site}",
+    "totaalPerWasbeurtSub": "Water, energie, chemie en doekjes samen, in euro per wasbeurt per maandelijkse ingave. Zonder energiefactuur voor die maand ligt het totaal lager.",
     "kostPerWasbeurtTitle": "Kostprijs per wasbeurt — {site}",
     "kostPerWasbeurtSub": "In euro per wasbeurt, per maandelijkse ingave: water, energie (factuur), chemie en doekjes (uit de voorraadtellingen, met de prijzen uit Instellingen).",
     "literPerWasbeurtTitle": "Verbruik per wasbeurt — {site}",

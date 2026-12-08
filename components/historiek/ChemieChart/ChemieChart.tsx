@@ -48,7 +48,7 @@ export function ChemieChart({ data, products, rightAxis = [] }: ChemieChartProps
 
   return (
     <div className={styles.wrapper}>
-      <div className={styles.filters}>
+      {products.length > 1 && <div className={styles.filters}>
         <button
           className={[styles.filterBtn, activeProduct === null ? styles.active : ''].join(' ')}
           onClick={() => setActiveProduct(null)}
@@ -64,7 +64,7 @@ export function ChemieChart({ data, products, rightAxis = [] }: ChemieChartProps
             {p.name}
           </button>
         ))}
-      </div>
+      </div>}
 
       <ResponsiveContainer width="100%" height={280}>
         <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>

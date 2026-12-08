@@ -282,6 +282,16 @@ export default async function HistoriekPage({
     if (Object.keys(liters).length > 1) literRows.push(liters);
   });
   const costProducts = [serie.water, serie.energie, serie.chemie, serie.doekjes].map((name) => ({ name, unit: th('chart.euroPerWasbeurt') }));
+  // Total cost per wasbeurt over time: the sum of the parts above. Only periods with a
+  // chemistry figure (it needs a previous stock count), else the total looks too low.
+  const totalSerie = th('chart.totaal');
+  const totalRows: ChemieDataPoint[] = costRows
+    .filter((row) => typeof row[serie.chemie] === 'number')
+    .map((row) => ({
+      week: row.week,
+      [totalSerie]: r2([serie.water, serie.energie, serie.chemie, serie.doekjes].reduce((sum, k) => sum + (typeof row[k] === 'number' ? (row[k] as number) : 0), 0)),
+    }));
+  const totalProducts = [{ name: totalSerie, unit: th('chart.euroPerWasbeurt') }];
   const literProducts = [serie.water, serie.chemie].map((name) => ({ name, unit: th('chart.literPerWasbeurt') }));
 
   // ── Verbruik in liters per periode tussen twee tellingen ──────
@@ -528,6 +538,15 @@ export default async function HistoriekPage({
       <main className={styles.main}>
 
         {/* ── Kost en verbruik per wasbeurt ───────────────────── */}
+        {!isSelfcarwash && (
+          <div className={styles.card}>
+            <div className={styles.header}>
+              <h2 className={styles.title}>{th('totaalPerWasbeurtTitle', { site: siteName })}</h2>
+              <p className={styles.subtitle}>{th('totaalPerWasbeurtSub')}</p>
+            </div>
+            <ChemieChart data={totalRows} products={totalProducts} />
+          </div>
+        )}
         {!isSelfcarwash && (
           <div className={styles.card}>
             <div className={styles.header}>
