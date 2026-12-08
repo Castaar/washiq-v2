@@ -27,23 +27,14 @@ export async function liveUsage(siteId: string): Promise<LiveUsage | null> {
     IntegrationDay.findOne({ site_id: siteId, provider: 'shayp', date: today }).select('water_liters water_hours_known fetched_at').lean(),
     IntegrationDay.findOne({ site_id: siteId, provider: 'mycarwash', date: today }).select('counters fetched_at').lean(),
   ]);
-  // Only today's figures from the account API carry the reported hours; none reported
-  // yet (or no city water at all, e.g. running on well water) → nothing to show
-  if (!w || !w.water_hours_known) return null;
-
   const linked = new Set(((wash.program_map as { number: number; program_id?: unknown }[] | undefined) ?? [])
     .filter((p) => p.program_id).map((p) => p.number));
   const washes = ((m?.counters as { number: number; controller?: number; pos?: number }[] | undefined) ?? [])
     .filter((c) => linked.has(c.number))
     .reduce((s, c) => s + (c.controller || c.pos || 0), 0);
-  const waterLiters = (w.water_liters as number) ?? 0;
 
   const yesterday = addDays(today, -1);
   const past = await waterOverview(siteId, addDays(today, -30), yesterday);
-  // No city water today and the last 3 days either: the carwash runs on other water
-  const last3 = past.days.slice(-3);
-  if (waterLiters === 0 && last3.length === 3 && last3.every((d) => d.total === 0)) return null;
-
   // Median of the daily liters per wasbeurt: one day with a leak would pull a plain
   // average far up and make every normal day look low
   const perDay = past.days.filter((d) => d.washes && d.washes > 0).map((d) => d.total / (d.washes as number)).sort((a, b) => a - b);
@@ -53,10 +44,21 @@ export async function liveUsage(siteId: string): Promise<LiveUsage | null> {
   // (Ninove); the meter only shows the little city water that is used
   const wellWater = avgLitersPerWash !== null && avgLitersPerWash < 2;
 
-  const times = [w.fetched_at, m?.fetched_at].filter(Boolean).map((d) => new Date(d as Date).getTime());
+  // Only today's figures from the account API carry the reported hours. None reported
+  // yet: nothing to show, except on well water, where a day without city water is
+  // normal (the tank stays with 0 L and the well-water note)
+  const hoursKnown = !!w && !!w.water_hours_known;
+  if (!hoursKnown && !wellWater) return null;
+  const waterLiters = hoursKnown ? ((w!.water_liters as number) ?? 0) : 0;
+
+  // No city water today and the last 3 days either: the carwash runs on other water
+  const last3 = past.days.slice(-3);
+  if (!wellWater && waterLiters === 0 && last3.length === 3 && last3.every((d) => d.total === 0)) return null;
+
+  const times = [hoursKnown ? w!.fetched_at : null, m?.fetched_at].filter(Boolean).map((d) => new Date(d as Date).getTime());
   return {
     waterLiters,
-    waterUntilHour: (w.water_hours_known as number) ?? null,
+    waterUntilHour: hoursKnown ? ((w!.water_hours_known as number) ?? null) : null,
     washes,
     litersPerWash: washes > 0 ? Math.round(waterLiters / washes) : null,
     avgLitersPerWash,

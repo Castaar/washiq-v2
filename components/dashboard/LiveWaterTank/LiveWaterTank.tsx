@@ -115,7 +115,7 @@ export function LiveWaterTank({ siteId, initial }: { siteId: string; initial: Li
         )}
         <span className={styles.meta}>
           {data.waterUntilHour !== null && t('waterTot', { uur: data.waterUntilHour })}
-          {updated && ` · ${t('bijgewerkt', { tijd: updated })}`}
+          {updated && `${data.waterUntilHour !== null ? ' · ' : ''}${t('bijgewerkt', { tijd: updated })}`}
         </span>
       </div>
     </div>
