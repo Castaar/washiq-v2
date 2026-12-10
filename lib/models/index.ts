@@ -683,8 +683,9 @@ export const Planning = models.Planning || model<IPlanning>('Planning', Planning
 // looking at planning for that day.
 //
 // kind 'interieur' is an interior cleaning appointment: the customer and car fields are
-// filled in and `text` is a one-line summary of them (see lib/agenda.ts).
-export type AgendaKind = 'algemeen' | 'interieur';
+// filled in and `text` is a one-line summary of them (see lib/agenda.ts). 'firma' is a visit
+// by an external company: customer_name holds the company, treatment what they come to do.
+export type AgendaKind = 'algemeen' | 'interieur' | 'firma';
 export interface IAgendaEvent extends Document {
   site_id: Types.ObjectId;
   date: Date;
@@ -705,7 +706,7 @@ const AgendaEventSchema = new Schema<IAgendaEvent>({
   date: { type: Date, required: true },
   time: { type: String, default: '' },
   text: { type: String, required: true },
-  kind: { type: String, enum: ['algemeen', 'interieur'], default: 'algemeen' },
+  kind: { type: String, enum: ['algemeen', 'interieur', 'firma'], default: 'algemeen' },
   customer_name: { type: String, default: '' },
   customer_phone: { type: String, default: '' },
   car_type: { type: String, default: '' },

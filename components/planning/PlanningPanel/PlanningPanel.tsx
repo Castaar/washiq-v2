@@ -7,8 +7,10 @@ import { ContractAlert } from '@/components/contract/ContractAlert/ContractAlert
 import { PlanningOverview } from '@/components/planning/PlanningOverview/PlanningOverview';
 import { AgendaSheet } from '@/components/planning/AgendaSheet/AgendaSheet';
 import { VerlofAanvraag } from '@/components/planning/VerlofAanvraag/VerlofAanvraag';
+import { VerlofOverzicht } from '@/components/planning/VerlofOverzicht/VerlofOverzicht';
 import { VerlofBeslissen } from '@/components/planning/VerlofBeslissen/VerlofBeslissen';
 import type { AgendaEventItem } from '@/lib/agenda';
+import type { AgendaKind } from '@/lib/models';
 import type { VerlofItem } from '@/lib/verlof';
 import type { ContractStatus } from '@/lib/contract-hours';
 import styles from './PlanningPanel.module.scss';
@@ -72,7 +74,11 @@ function getMondayOf(dateStr: string): string {
 
 function fmtDayLabel(dateStr: string, locale: string): string {
   const d = new Date(`${dateStr}T00:00:00Z`);
-  return d.toLocaleDateString(locale === 'fr' ? 'fr-BE' : 'nl-BE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return d.toLocaleDateString(locale === 'fr' ? 'fr-BE' : 'nl-BE', {
+    day: 'numeric', month: 'short', timeZone: 'UTC',
+    // Leave can be planned far ahead: name the year when it isn't this one
+    ...(d.getUTCFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
+  });
 }
 
 
@@ -102,7 +108,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
   const [savingVerlof, setSavingVerlof] = useState(false);
 
   // Agenda item being added (item null) or changed
-  const [agendaSheet, setAgendaSheet] = useState<{ item: AgendaEventItem | null; date: string } | null>(null);
+  const [agendaSheet, setAgendaSheet] = useState<{ item: AgendaEventItem | null; date: string; kind?: AgendaKind } | null>(null);
 
   // New shift form
   const [newSiteId, setNewSiteId] = useState(siteId);
@@ -146,6 +152,8 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
   const upcomingAgenda = agendaEvents
     .filter((a) => a.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+
+  const upcomingFirms = upcomingAgenda.filter((a) => a.kind === 'firma');
 
   // Only approved leave counts in the calendar; open requests wait for a decision
   const approvedLeave = verlofItems.filter((v) => v.status === 'goedgekeurd');
@@ -201,45 +209,37 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
     setSaving(false);
   }
 
-  async function handleAddVerlof() {
-    if (!verlofUserId || !verlofStart || !verlofEnd) return;
-    const emp = leavePeople.find((em) => em.id === verlofUserId);
-    setSavingVerlof(true);
-    try {
-      const res = await fetch('/api/verlof', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: verlofUserId,
-          userName: emp?.name ?? '',
-          startDate: verlofStart,
-          endDate: verlofEnd,
-        }),
-      });
-      if (res.ok) {
-        const item = (await res.json()) as VerlofItem;
-        setVerlofItems((prev) => [...prev, item]);
-        // Any shifts already scheduled for this employee within the new
-        // leave range no longer make sense — remove them for real, not just
-        // from the local view, so they don't reappear on reload.
-        const conflicting = shifts.filter((s) => s.userId === verlofUserId && s.date >= verlofStart && s.date <= verlofEnd);
-        if (conflicting.length > 0) {
-          await Promise.allSettled(conflicting.map((s) => fetch(`/api/planning/${s.id}`, { method: 'DELETE' })));
-          setShifts((prev) => prev.filter((s) => !conflicting.some((c) => c.id === s.id)));
-        }
-        setVerlofFormDate(null);
-        setVerlofUserId('');
-        setVerlofStart('');
-        setVerlofEnd('');
-      }
-    } finally {
-      setSavingVerlof(false);
-    }
+  // The server also removes the shifts planned in that period, at every carwash
+  async function addVerlof(userId: string, startDate: string, endDate: string): Promise<boolean> {
+    const res = await fetch('/api/verlof', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, startDate, endDate }),
+    }).catch(() => null);
+    if (!res?.ok) return false;
+    const item = (await res.json()) as VerlofItem;
+    setVerlofItems((prev) => [...prev, item]);
+    removeShiftsDuring(item);
+    return true;
   }
 
-  async function handleDeleteVerlof(id: string) {
-    const res = await fetch(`/api/verlof/${id}`, { method: 'DELETE' });
-    if (res.ok) setVerlofItems((prev) => prev.filter((v) => v.id !== id));
+  async function handleAddVerlof() {
+    if (!verlofUserId || !verlofStart || !verlofEnd) return;
+    setSavingVerlof(true);
+    if (await addVerlof(verlofUserId, verlofStart, verlofEnd)) {
+      setVerlofFormDate(null);
+      setVerlofUserId('');
+      setVerlofStart('');
+      setVerlofEnd('');
+    }
+    setSavingVerlof(false);
+  }
+
+  async function handleDeleteVerlof(id: string): Promise<boolean> {
+    const res = await fetch(`/api/verlof/${id}`, { method: 'DELETE' }).catch(() => null);
+    if (!res?.ok) return false;
+    setVerlofItems((prev) => prev.filter((v) => v.id !== id));
+    return true;
   }
 
   async function handleDelete(id: string) {
@@ -247,12 +247,14 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
     if (res.ok) setShifts((prev) => prev.filter((s) => s.id !== id));
   }
 
+  function removeShiftsDuring(v: VerlofItem) {
+    setShifts((prev) => prev.filter((s) => !(s.userId === v.userId && s.date >= v.startDate && s.date <= v.endDate)));
+  }
+
   function handleLeaveDecided(item: VerlofItem) {
     setVerlofItems((prev) => prev.map((v) => (v.id === item.id ? item : v)));
     // Approving also removes the shifts planned in that period (server side)
-    if (item.status === 'goedgekeurd') {
-      setShifts((prev) => prev.filter((s) => !(s.userId === item.userId && s.date >= item.startDate && s.date <= item.endDate)));
-    }
+    if (item.status === 'goedgekeurd') removeShiftsDuring(item);
   }
 
   const sheet = agendaSheet && (
@@ -260,6 +262,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
       siteId={siteId}
       item={agendaSheet.item}
       date={agendaSheet.date}
+      kind={agendaSheet.kind}
       onClose={() => setAgendaSheet(null)}
       onSaved={(saved) => {
         setAgendaEvents((prev) => [...prev.filter((a) => a.id !== saved.id), saved]
@@ -278,7 +281,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
     <div key={a.id} className={styles.agendaChip}>
       <div className={styles.agendaHead}>
         <span className={styles.agendaTime}>
-          {[showDate ? fmtDay(a.date) : '', a.time, a.kind === 'interieur' ? t('soort.interieur') : ''].filter(Boolean).join(' · ')}
+          {[showDate ? fmtDay(a.date) : '', a.time, a.kind === 'algemeen' ? '' : t(`soort.${a.kind}`)].filter(Boolean).join(' · ')}
         </span>
         {(isOwner || a.createdBy === currentUserId) && (
           <button type="button" className={styles.agendaEdit} onClick={() => setAgendaSheet({ item: a, date: a.date })}>
@@ -286,13 +289,13 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
           </button>
         )}
       </div>
-      {a.kind === 'interieur' ? (
+      {a.kind !== 'algemeen' ? (
         <>
           <span className={styles.agendaText}>
             <strong>{a.customerName}</strong>
             {a.customerPhone && <> · <a href={`tel:${a.customerPhone.replace(/[^\d+]/g, '')}`}>{a.customerPhone}</a></>}
           </span>
-          <span className={styles.agendaText}>{[a.carType, a.treatment].filter(Boolean).join(' · ')}</span>
+          {(a.carType || a.treatment) && <span className={styles.agendaText}>{[a.carType, a.treatment].filter(Boolean).join(' · ')}</span>}
         </>
       ) : (
         <span className={styles.agendaText}>{a.text}</span>
@@ -360,6 +363,17 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
     <div className={styles.wrapper}>
       {isOwner && <ContractAlert items={contractStatus} />}
       <VerlofBeslissen requests={leaveRequests} approved={approvedLeave} shiftCounts={leaveShiftCounts} fmtDay={fmtDay} onDecided={handleLeaveDecided} />
+
+      {/* ── Externe firma's: wie komt wanneer ── */}
+      <div className={styles.myShiftsCard}>
+        <h2 className={styles.cardTitle}>{t('externeFirmas')}</h2>
+        {upcomingFirms.length > 0
+          ? <div className={styles.agendaList}>{upcomingFirms.map((a) => agendaCard(a, true))}</div>
+          : <p className={styles.empty}>{t('geenFirmas')}</p>}
+        <button type="button" className={styles.navBtn} onClick={() => setAgendaSheet({ item: null, date: today, kind: 'firma' })}>
+          {t('firmaInplannen')}
+        </button>
+      </div>
 
       {/* Week navigation */}
       <div className={styles.weekNav}>
@@ -478,6 +492,8 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
           );
         })}
       </div>
+
+      <VerlofOverzicht approved={approvedLeave} people={leavePeople} today={today} fmtDay={fmtDay} onAdd={addVerlof} onDelete={handleDeleteVerlof} />
 
       {/* ── Uren per medewerker: gepland vs gewerkt, alle carwashes ── */}
       {employees.length > 0 && <PlanningOverview weekStart={weekStart} />}

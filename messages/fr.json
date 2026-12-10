@@ -212,7 +212,10 @@
     "overurenKort": "+{uren} h sup.",
     "vulNaamExtern": "Indiquez le nom du travailleur externe",
     "naamExtern": "Nom du travailleur externe",
-    "externMetNaam": "Travailleur externe (indiquer le nom)"
+    "externMetNaam": "Travailleur externe (indiquer le nom)",
+    "uurAanpassen": "Modifier l’heure",
+    "uurToekomst": "Cette heure est dans le futur.",
+    "uurVolgorde": "Cette heure entre en conflit avec un autre enregistrement de cette personne. Le départ doit suivre l’arrivée."
   },
   "onderhoudPagina": {
     "titel": "Entretien — {site}",
@@ -361,7 +364,8 @@
     "agendaVerwijderVraag": "Supprimer cet élément d’agenda ?",
     "soort": {
       "interieur": "Intérieur",
-      "algemeen": "Général"
+      "algemeen": "Général",
+      "firma": "Entreprise externe"
     },
     "uur": "Heure",
     "klantNaam": "Nom du client",
@@ -389,7 +393,17 @@
     "verlofAanvragenOpen": "Demandes de congé ({count})",
     "verlofGoedkeuren": "Approuver",
     "verlofWeigeren": "Refuser",
-    "verlofShiften": "{count, plural, one {# shift prévu sera supprimé} other {# shifts prévus seront supprimés}} en cas d’approbation."
+    "verlofShiften": "{count, plural, one {# shift prévu sera supprimé} other {# shifts prévus seront supprimés}} en cas d’approbation.",
+    "vakantieplanning": "Planning des congés",
+    "verlofIngeven": "Encoder un congé pour quelqu’un",
+    "verlofIngevenUitleg": "Approuvé immédiatement. Les shifts déjà prévus pendant cette période sont supprimés.",
+    "verlofVerwijderVraag": "Supprimer le congé de {name} ?",
+    "externeFirmas": "Entreprises externes",
+    "geenFirmas": "Aucune visite prévue.",
+    "firmaInplannen": "+ Planifier une entreprise",
+    "firmaNaam": "Nom de l’entreprise",
+    "firmaWerk": "Ce qu’ils viennent faire",
+    "firmaWerkVb": "p. ex. entretien de l’adoucisseur"
   },
   "technieker": {
     "taakToevoegen": "+ Ajouter une tâche",

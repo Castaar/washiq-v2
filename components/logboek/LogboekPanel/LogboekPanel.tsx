@@ -8,6 +8,7 @@ import { isVaguePersonName } from '@/lib/person-name';
 import { formatHours, type AttendanceType } from '@/lib/attendance-hours';
 import type { MonthlyReport } from '@/lib/attendance-report';
 import { IconDownload, IconPrinter } from '@/components/ui/icons';
+import { UurAanpassen } from '@/components/logboek/UurAanpassen/UurAanpassen';
 import { ContractAlert } from '@/components/contract/ContractAlert/ContractAlert';
 import type { ContractStatus } from '@/lib/contract-hours';
 import { isNativeApp } from '@/lib/native';
@@ -107,6 +108,7 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
   const [saving, setSaving] = useState(false);
   const [lastAction, setLastAction] = useState<AttendanceType | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   // Externe persoon (technieker of jobstudent) — door de werknemer/eigenaar
   // ter plaatse ingevuld, want die heeft zelf geen app-account.
@@ -919,7 +921,13 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
                       <span className={styles.onBehalfBadge}>{t('door', { name: l.registeredByName })}</span>
                     )}
                   </span>
-                  <span className={styles.logTime}>{fmtTime(l.timestamp, dateLocale)}</span>
+                  {isOwner && l.personType !== 'employee' ? (
+                    <button type="button" className={styles.logTimeBtn} onClick={() => setEditingId(editingId === l.id ? null : l.id)} aria-label={t('uurAanpassen')} title={t('uurAanpassen')}>
+                      {fmtTime(l.timestamp, dateLocale)} ✎
+                    </button>
+                  ) : (
+                    <span className={styles.logTime}>{fmtTime(l.timestamp, dateLocale)}</span>
+                  )}
                   {l.note && <span className={styles.logNote}>{l.note}</span>}
                   {(isOwner || l.userId === currentUserId) && (
                     <button
@@ -932,6 +940,17 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
                     >
                       ✕
                     </button>
+                  )}
+                  {editingId === l.id && (
+                    <UurAanpassen
+                      id={l.id}
+                      time={new Date(l.timestamp).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' })}
+                      onClose={() => setEditingId(null)}
+                      onSaved={(timestamp) => {
+                        setLogs((prev) => prev.map((x) => (x.id === l.id ? { ...x, timestamp } : x)).sort((a, b) => b.timestamp.localeCompare(a.timestamp)));
+                        setEditingId(null);
+                      }}
+                    />
                   )}
                 </div>
               ))}

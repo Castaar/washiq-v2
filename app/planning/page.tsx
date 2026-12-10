@@ -64,13 +64,13 @@ export default async function PlanningPage({
       : Promise.resolve([]),
     // Day-notes (VIP-behandeling, groepsboeking, ...) — visible to everyone,
     // not tied to a specific employee's shift.
-    AgendaEvent.find({ site_id: siteId, date: { $gte: from, $lte: to } })
+    AgendaEvent.find({ site_id: siteId, date: { $gte: from } })
       .sort({ date: 1, time: 1 }).lean(),
     // Verlof isn't site-scoped — an employee off work is off work everywhere. Managers get
-    // every open request too, however far ahead; others see their own requests and which
+    // all leave however far ahead (vakantieplanning), open requests included; others see their own requests and which
     // colleagues have approved leave.
     isOwner
-      ? Verlof.find({ $or: [{ start_date: { $lte: to }, end_date: { $gte: from } }, { status: 'aangevraagd' }] }).sort({ start_date: 1 }).lean()
+      ? Verlof.find({ $or: [{ end_date: { $gte: from } }, { status: 'aangevraagd' }] }).sort({ start_date: 1 }).lean()
       : Verlof.find({
           end_date: { $gte: from },
           $or: [{ ...APPROVED, user_id: { $in: await colleagueIds(userSiteIds) } }, { user_id: session?.userId }],

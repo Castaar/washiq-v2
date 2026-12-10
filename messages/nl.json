@@ -707,7 +707,10 @@
     "overurenKort": "+{uren} u over",
     "vulNaamExtern": "Vul de naam van de externe werknemer in",
     "naamExtern": "Naam van de externe werknemer",
-    "externMetNaam": "Externe werknemer (naam invullen)"
+    "externMetNaam": "Externe werknemer (naam invullen)",
+    "uurAanpassen": "Uur aanpassen",
+    "uurToekomst": "Dit uur ligt in de toekomst.",
+    "uurVolgorde": "Dit uur botst met een andere registratie van deze persoon. Vertrek moet na aankomst liggen."
   },
   "onderhoudPagina": {
     "titel": "Onderhoud — {site}",
@@ -856,7 +859,8 @@
     "agendaVerwijderVraag": "Dit agenda-item verwijderen?",
     "soort": {
       "interieur": "Interieur",
-      "algemeen": "Algemeen"
+      "algemeen": "Algemeen",
+      "firma": "Externe firma"
     },
     "uur": "Uur",
     "klantNaam": "Naam klant",
@@ -884,7 +888,17 @@
     "verlofAanvragenOpen": "Verlofaanvragen ({count})",
     "verlofGoedkeuren": "Goedkeuren",
     "verlofWeigeren": "Weigeren",
-    "verlofShiften": "{count, plural, one {# geplande shift wordt verwijderd} other {# geplande shiften worden verwijderd}} bij goedkeuren."
+    "verlofShiften": "{count, plural, one {# geplande shift wordt verwijderd} other {# geplande shiften worden verwijderd}} bij goedkeuren.",
+    "vakantieplanning": "Vakantieplanning",
+    "verlofIngeven": "Verlof ingeven voor iemand",
+    "verlofIngevenUitleg": "Meteen goedgekeurd. Shiften die in die periode al gepland zijn, worden verwijderd.",
+    "verlofVerwijderVraag": "Verlof van {name} verwijderen?",
+    "externeFirmas": "Externe firma’s",
+    "geenFirmas": "Geen bezoeken gepland.",
+    "firmaInplannen": "+ Firma inplannen",
+    "firmaNaam": "Naam firma",
+    "firmaWerk": "Wat komen ze doen",
+    "firmaWerkVb": "bv. onderhoud ontharder"
   },
   "technieker": {
     "taakToevoegen": "+ Taak toevoegen",

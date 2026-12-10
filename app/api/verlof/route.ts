@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { Types } from 'mongoose';
 import { dbConnect } from '@/lib/db/mongoose';
-import { User, Verlof } from '@/lib/models';
+import { Planning, User, Verlof } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import { isManager } from '@/lib/permissions';
 import { afterResponse, sendPushToUser } from '@/lib/push';
@@ -93,6 +93,9 @@ export async function POST(req: NextRequest) {
     created_by: session.userId,
     created_by_name: session.name,
   });
+
+  // Approved right away: shifts already planned in that period no longer apply
+  if (manager) await Planning.deleteMany({ user_id: userId, date: { $gte: start, $lte: end } });
 
   if (!manager) {
     const period = startDate === endDate ? fmt(startDate) : `${fmt(startDate)} tot ${fmt(endDate)}`;
