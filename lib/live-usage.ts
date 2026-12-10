@@ -1,6 +1,6 @@
 import { IntegrationDay, SiteIntegration } from '@/lib/models';
 import { addDays, brusselsDay } from '@/lib/integrations';
-import { linkedPrograms, washesOf, waterOverview } from '@/lib/water';
+import { linkedPrograms, MIN_WASHES_PER_DAY, washesOf, waterOverview } from '@/lib/water';
 
 export interface LiveUsage {
   day: string; // YYYY-MM-DD
@@ -9,10 +9,18 @@ export interface LiveUsage {
   waterLiters: number; // that day (today: so far)
   waterUntilHour: number | null; // today: Shayp reports per finished hour
   washes: number; // that day (MyCarwash, linked programs)
-  litersPerWash: number | null; // null while there are no washes or no measurement
+  litersPerWash: number | null; // null without a measurement or with too few washes to divide by
   avgLitersPerWash: number | null; // typical day of the 30 before (median, so a leak day doesn't skew it)
+  avgLitersPerDay: number | null; // water on a typical day of the 30 before (median)
   updatedAt: string | null; // today: latest fetch of either source (ISO)
   wellWater: boolean; // a typical wash uses (almost) no city water: runs on well water
+}
+
+function median(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return Math.round(s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2);
 }
 
 // Glosiv Water Control: water per wasbeurt on one day (default today), from the Shayp
@@ -41,9 +49,9 @@ export async function liveUsage(siteId: string, viewedDay?: string): Promise<Liv
 
   // Median of the daily liters per wasbeurt: one day with a leak would pull a plain
   // average far up and make every normal day look low
-  const perDay = past.days.filter((d) => d.washes && d.washes > 0).map((d) => d.total / (d.washes as number)).sort((a, b) => a - b);
-  const mid = Math.floor(perDay.length / 2);
-  const avgLitersPerWash = perDay.length === 0 ? null : Math.round(perDay.length % 2 ? perDay[mid] : (perDay[mid - 1] + perDay[mid]) / 2);
+  const busyDays = past.days.filter((d) => (d.washes ?? 0) >= MIN_WASHES_PER_DAY);
+  const avgLitersPerWash = median(busyDays.map((d) => d.total / (d.washes as number)));
+  const avgLitersPerDay = median(busyDays.map((d) => d.total));
   // A typical wasbeurt uses (almost) no city water: the carwash runs on well water
   // (Ninove); the meter only shows the little city water that is used
   const wellWater = avgLitersPerWash !== null && avgLitersPerWash < 2;
@@ -68,8 +76,9 @@ export async function liveUsage(siteId: string, viewedDay?: string): Promise<Liv
     waterLiters,
     waterUntilHour: isToday && measured ? ((w!.water_hours_known as number) ?? null) : null,
     washes,
-    litersPerWash: known && washes > 0 ? Math.round(waterLiters / washes) : null,
+    litersPerWash: known && washes >= MIN_WASHES_PER_DAY ? Math.round(waterLiters / washes) : null,
     avgLitersPerWash,
+    avgLitersPerDay,
     wellWater,
     updatedAt: times.length ? new Date(Math.max(...times)).toISOString() : null,
   };

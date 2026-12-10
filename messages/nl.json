@@ -911,8 +911,8 @@
     "saldoJaarZonderTotaal": "Vakantiedagen {year}",
     "aantalVerlofdagen": "Aantal verlofdagen",
     "verlofdagen": "verlofdagen",
-    "dagenUitleg": "Weekends en feestdagen tellen niet mee als verlofdag. Klopt het aantal niet, pas het dan aan; halve dagen kunnen ook.",
-    "aanvraagDagen": "Deze aanvraag telt voor {days} verlofdagen (weekends en feestdagen niet meegeteld).",
+    "dagenUitleg": "Zaterdag en zondag tellen mee als verlofdag, feestdagen niet. Klopt het aantal niet, pas het dan aan; halve dagen kunnen ook.",
+    "aanvraagDagen": "Deze aanvraag telt voor {days} verlofdagen (feestdagen niet meegeteld).",
     "aanvraagTeVeel": "Je hebt er maar {days} over."
   },
   "technieker": {
@@ -1793,6 +1793,11 @@
     "aanwezigSinds": "Aanwezig sinds {tijd}"
   },
   "liveWater": {
+    "titelTotaal": "Water vandaag tot nu",
+    "titelTotaalDag": "Water op {dag}",
+    "teWeinigWasbeurten": "{count, plural, one {# wasbeurt} other {# wasbeurten}}: te weinig om per wasbeurt te rekenen",
+    "dagNormaal": "Normale dag {gem} L",
+    "dagVeelMeer": "Veel meer dan een normale dag ({gem} L). Kijk na of er ergens water blijft lopen.",
     "titel": "Water per wasbeurt vandaag",
     "tankLabel": "Watertank: water per wasbeurt tegenover het gemiddelde",
     "gemKort": "norm.",

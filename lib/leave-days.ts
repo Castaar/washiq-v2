@@ -46,19 +46,19 @@ export function belgianHolidays(year: number): Set<string> {
   ]);
 }
 
-// Monday to Friday, public holidays not counted, both days inclusive
+// The carwashes are open 7 days a week, so Saturday and Sunday count as leave days.
+// Public holidays don't. Both days inclusive.
 export function defaultLeaveDays(startDate: string, endDate: string): number {
   let count = 0;
   let holidays = new Set<string>();
   let holidayYear = 0;
   for (let ms = Date.parse(`${startDate}T00:00:00Z`); ms <= Date.parse(`${endDate}T00:00:00Z`); ms += DAY_MS) {
-    const d = new Date(ms);
-    if (d.getUTCFullYear() !== holidayYear) {
-      holidayYear = d.getUTCFullYear();
+    const year = new Date(ms).getUTCFullYear();
+    if (year !== holidayYear) {
+      holidayYear = year;
       holidays = belgianHolidays(holidayYear);
     }
-    const weekday = d.getUTCDay();
-    if (weekday !== 0 && weekday !== 6 && !holidays.has(iso(ms))) count++;
+    if (!holidays.has(iso(ms))) count++;
   }
   return count;
 }

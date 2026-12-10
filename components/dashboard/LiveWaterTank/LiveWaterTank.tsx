@@ -9,7 +9,8 @@ import styles from './LiveWaterTank.module.scss';
 const REFRESH_MS = 15 * 60 * 1000;
 
 // Glosiv Water Control (GWC), a drawn water tank: the water level shows the liters per
-// wasbeurt of the viewed day against the 30-day average (dashed line). Today's tank
+// wasbeurt of the viewed day against the 30-day average (dashed line). With too few
+// wasbeurten to divide by, it shows the water of the whole day instead. Today's tank
 // refreshes every 15 minutes, and when the page comes back into view.
 export function LiveWaterTank({ siteId, initial }: { siteId: string; initial: LiveUsage }) {
   const t = useTranslations('liveWater');
@@ -37,15 +38,20 @@ export function LiveWaterTank({ siteId, initial }: { siteId: string; initial: Li
     return () => { stopped = true; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [siteId, initial.isToday]);
 
-  const per = data.litersPerWash;
-  const avg = data.avgLitersPerWash;
+  // Too few wasbeurten: the day's total against the total of a normal day
+  const dayTotal = data.litersPerWash === null && data.measured;
+  const per = dayTotal ? data.waterLiters : data.litersPerWash;
+  const avg = dayTotal ? data.avgLitersPerDay : data.avgLitersPerWash;
   // Scale: the average sits at ~55% of the tank; a high day fills it up
   // (on well water there is no normal to compare with: a fixed scale of 30 L)
   const max = data.wellWater ? Math.max(30, per ? per * 1.1 : 0) : Math.max(avg ? avg / 0.55 : 0, per ? per * 1.1 : 0, 1);
   const level = per !== null ? Math.min(1, per / max) : 0;
   const avgLevel = avg ? Math.min(1, avg / max) : null;
   const ratio = per !== null && avg ? per / avg : null;
-  const tone = ratio === null || data.wellWater ? 'normal' : ratio > 1.5 ? 'alert' : ratio > 1.2 ? 'warn' : 'normal';
+  const tone = ratio === null || data.wellWater ? 'normal'
+    // Day totals differ more than liters per wasbeurt: only react when clearly above
+    : dayTotal ? (ratio > 2 ? 'alert' : 'normal')
+    : ratio > 1.5 ? 'alert' : ratio > 1.2 ? 'warn' : 'normal';
   const diffPct = ratio !== null ? Math.round((ratio - 1) * 100) : null;
   const fmt = (n: number) => Math.round(n).toLocaleString(loc);
   const dayLabel = new Date(`${data.day}T12:00:00Z`).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -99,20 +105,28 @@ export function LiveWaterTank({ siteId, initial }: { siteId: string; initial: Li
 
       <div className={styles.text}>
         <span className={styles.brand}>{t('naam')}</span>
-        <span className={styles.label}>{data.isToday ? t('titel') : t('titelDag', { dag: dayLabel })}</span>
+        <span className={styles.label}>{dayTotal
+          ? (data.isToday ? t('titelTotaal') : t('titelTotaalDag', { dag: dayLabel }))
+          : data.isToday ? t('titel') : t('titelDag', { dag: dayLabel })}</span>
         <span className={styles.value}>
           {per !== null ? <>{fmt(per)}<span className={styles.unit}> L</span></> : '—'}
         </span>
         <span className={styles.sub}>
-          {per !== null
+          {!data.measured
+            ? t('geenMeting')
+            : !dayTotal
             ? t('vandaagDetail', { liters: fmt(data.waterLiters), wasbeurten: fmt(data.washes) })
-            : !data.measured ? t('geenMeting') : data.isToday ? t('nogGeenWasbeurten') : t('geenWasbeurten')}
+            : data.washes > 0
+            ? t('teWeinigWasbeurten', { count: data.washes })
+            : data.isToday ? t('nogGeenWasbeurten') : t('geenWasbeurten')}
         </span>
         {data.wellWater ? (
           <span className={styles.compare}>{t('putwater')}</span>
         ) : avg !== null && (
           <span className={[styles.compare, styles[`cmp_${tone}`]].join(' ')}>
-            {diffPct !== null
+            {dayTotal
+              ? t(tone === 'alert' ? 'dagVeelMeer' : 'dagNormaal', { gem: fmt(avg) })
+              : diffPct !== null
               ? t('tovGemiddelde', { gem: fmt(avg), verschil: `${diffPct > 0 ? '+' : ''}${diffPct}%` })
               : t('gemiddelde', { gem: fmt(avg) })}
           </span>

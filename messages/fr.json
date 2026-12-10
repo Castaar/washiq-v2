@@ -416,8 +416,8 @@
     "saldoJaarZonderTotaal": "Jours de congé {year}",
     "aantalVerlofdagen": "Nombre de jours de congé",
     "verlofdagen": "jours de congé",
-    "dagenUitleg": "Les week-ends et jours fériés ne comptent pas comme jours de congé. Si le nombre est incorrect, modifiez-le ; les demi-jours sont possibles.",
-    "aanvraagDagen": "Cette demande compte pour {days} jours de congé (week-ends et jours fériés non compris).",
+    "dagenUitleg": "Le samedi et le dimanche comptent comme jours de congé, pas les jours fériés. Si le nombre est incorrect, modifiez-le ; les demi-jours sont possibles.",
+    "aanvraagDagen": "Cette demande compte pour {days} jours de congé (jours fériés non compris).",
     "aanvraagTeVeel": "Il ne vous en reste que {days}."
   },
   "technieker": {
@@ -1421,6 +1421,11 @@
     "aanwezigSinds": "Présent depuis {tijd}"
   },
   "liveWater": {
+    "titelTotaal": "Eau aujourd’hui jusqu’à présent",
+    "titelTotaalDag": "Eau le {dag}",
+    "teWeinigWasbeurten": "{count, plural, one {# lavage} other {# lavages}} : trop peu pour calculer par lavage",
+    "dagNormaal": "Jour normal {gem} L",
+    "dagVeelMeer": "Beaucoup plus qu’un jour normal ({gem} L). Vérifiez si de l’eau continue de couler quelque part.",
     "titel": "Eau par lavage aujourd’hui",
     "tankLabel": "Réservoir : eau par lavage par rapport à la moyenne",
     "gemKort": "norm.",

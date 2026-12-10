@@ -18,6 +18,10 @@ import { addDays, brusselsDay } from '@/lib/integrations';
 export const DEFAULT_OPEN_HOUR = 8;
 export const DEFAULT_CLOSE_HOUR = 19;
 
+// Below this many wasbeurten a day, liters per wasbeurt says nothing: filling a tank or
+// cleaning is then divided over one or two cars (13.760 L "per wasbeurt")
+export const MIN_WASHES_PER_DAY = 10;
+
 export interface WaterDay {
   date: string;
   total: number; // L
@@ -189,10 +193,10 @@ export interface WashWaterPoint {
   average: number; // L per wasbeurt over that day and the 6 days before
 }
 
-// Liters per wasbeurt over time, on the days with both water and washes
+// Liters per wasbeurt over time, on the days with water and enough washes to divide by
 export function waterPerWashSeries(days: WaterDay[]): WashWaterPoint[] {
   const known = days.filter((d) => (d.washes ?? 0) > 0);
-  return known.map((d) => {
+  return known.filter((d) => (d.washes as number) >= MIN_WASHES_PER_DAY).map((d) => {
     const from = addDays(d.date, -6);
     const week = known.filter((x) => x.date >= from && x.date <= d.date);
     const washes = week.reduce((s, x) => s + (x.washes ?? 0), 0);
