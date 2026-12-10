@@ -13,10 +13,10 @@
     "@vercel/blob": "^2.9.0",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.2",
-    "mongoose": "^9.4.1",
-    "next": "^16.2.4",
+    "mongoose": "^9.13.4",
+    "next": "^16.5.1",
     "next-intl": "^4.14.1",
-    "nodemailer": "^8.0.7",
+    "nodemailer": "^10.6.6",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "react-is": "^19.2.5",
@@ -31,5 +31,10 @@
     "@types/web-push": "^3.6.4",
     "sass": "^1.86.0",
     "typescript": "^5"
+  },
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "^4.6.7"
+    }
   }
 }
