@@ -481,3 +481,24 @@
   padding: var(--space-4) 0;
   margin: 0;
 }
+
+// ─── Bestellingen: everything readable without opening an item ─
+.itemTitleFull {
+  white-space: normal;
+  overflow: visible;
+  max-width: none !important;
+}
+
+.itemLine {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.groupTitle {
+  margin: var(--space-2) 0 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}

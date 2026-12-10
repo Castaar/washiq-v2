@@ -581,7 +581,8 @@ export interface IEnergyBill extends Document {
   site_id: Types.ObjectId;
   year: number;
   month: number; // 1–12
-  amount_euro: number;
+  amount_euro?: number; // electricity
+  gas_euro?: number; // natural gas (selfcarwashes heat their water with it)
   created_at: Date;
 }
 const EnergyBillSchema = new Schema<IEnergyBill>({
@@ -589,6 +590,7 @@ const EnergyBillSchema = new Schema<IEnergyBill>({
   year: Number,
   month: Number,
   amount_euro: Number,
+  gas_euro: Number,
   created_at: { type: Date, default: Date.now },
 });
 EnergyBillSchema.index({ site_id: 1, year: -1, month: -1 });
@@ -679,11 +681,21 @@ export const Planning = models.Planning || model<IPlanning>('Planning', Planning
 // General day-notes on the Planning page — not tied to a specific employee's
 // shift, e.g. "VIP-behandeling 14u" or "groepsboeking" — visible to everyone
 // looking at planning for that day.
+//
+// kind 'interieur' is an interior cleaning appointment: the customer and car fields are
+// filled in and `text` is a one-line summary of them (see lib/agenda.ts).
+export type AgendaKind = 'algemeen' | 'interieur';
 export interface IAgendaEvent extends Document {
   site_id: Types.ObjectId;
   date: Date;
   time: string;
   text: string;
+  kind: AgendaKind;
+  customer_name: string;
+  customer_phone: string;
+  car_type: string;
+  treatment: string;
+  note: string;
   created_by: Types.ObjectId;
   created_by_name: string;
   created_at: Date;
@@ -693,6 +705,12 @@ const AgendaEventSchema = new Schema<IAgendaEvent>({
   date: { type: Date, required: true },
   time: { type: String, default: '' },
   text: { type: String, required: true },
+  kind: { type: String, enum: ['algemeen', 'interieur'], default: 'algemeen' },
+  customer_name: { type: String, default: '' },
+  customer_phone: { type: String, default: '' },
+  car_type: { type: String, default: '' },
+  treatment: { type: String, default: '' },
+  note: { type: String, default: '' },
   created_by: { type: Schema.Types.ObjectId, ref: 'User' },
   created_by_name: { type: String, default: '' },
   created_at: { type: Date, default: Date.now },
@@ -704,12 +722,18 @@ export const AgendaEvent = models.AgendaEvent || model<IAgendaEvent>('AgendaEven
 // Not site-scoped — an employee's leave applies wherever they'd otherwise
 // be scheduled, across every carwash. Stored as a date range so multi-day
 // leave is a single row; a single day off is just start === end.
+// Employees and technicians request their own leave (aangevraagd); it only counts in the
+// planning once a manager approved it. Leave entered by a manager is approved right away.
+export type VerlofStatus = 'aangevraagd' | 'goedgekeurd' | 'geweigerd';
 export interface IVerlof extends Document {
   user_id: Types.ObjectId;
   user_name: string;
   start_date: Date;
   end_date: Date;
   note: string;
+  status: VerlofStatus;
+  decided_by_name: string;
+  decided_at: Date | null;
   created_by: Types.ObjectId;
   created_by_name: string;
   created_at: Date;
@@ -720,6 +744,9 @@ const VerlofSchema = new Schema<IVerlof>({
   start_date: { type: Date, required: true },
   end_date: { type: Date, required: true },
   note: { type: String, default: '' },
+  status: { type: String, enum: ['aangevraagd', 'goedgekeurd', 'geweigerd'], default: 'goedgekeurd' },
+  decided_by_name: { type: String, default: '' },
+  decided_at: { type: Date, default: null },
   created_by: { type: Schema.Types.ObjectId, ref: 'User' },
   created_by_name: { type: String, default: '' },
   created_at: { type: Date, default: Date.now },
@@ -942,6 +969,41 @@ const SupplierOrderSchema = new Schema<ISupplierOrder>({
 });
 SupplierOrderSchema.index({ site_id: 1, ordered_at: -1 });
 export const SupplierOrder = models.SupplierOrder || model<ISupplierOrder>('SupplierOrder', SupplierOrderSchema);
+
+// ─── Supplier (leveranciers) ────────────────────────────────────
+// Address book of the owner's suppliers, shared over all of that owner's carwashes.
+export interface ISupplier extends Document {
+  site_ids: Types.ObjectId[];
+  name: string;
+  products: string; // what they deliver
+  contact_name: string;
+  phone: string;
+  email: string;
+  website: string;
+  address: string;
+  customer_number: string;
+  vat_number: string;
+  note: string;
+  created_by_name: string;
+  created_at: Date;
+}
+const SupplierSchema = new Schema<ISupplier>({
+  site_ids: [{ type: Schema.Types.ObjectId, ref: 'Site' }],
+  name: { type: String, required: true },
+  products: { type: String, default: '' },
+  contact_name: { type: String, default: '' },
+  phone: { type: String, default: '' },
+  email: { type: String, default: '' },
+  website: { type: String, default: '' },
+  address: { type: String, default: '' },
+  customer_number: { type: String, default: '' },
+  vat_number: { type: String, default: '' },
+  note: { type: String, default: '' },
+  created_by_name: { type: String, default: '' },
+  created_at: { type: Date, default: Date.now },
+});
+SupplierSchema.index({ site_ids: 1, name: 1 });
+export const Supplier = models.Supplier || model<ISupplier>('Supplier', SupplierSchema);
 
 // ─── Brush ────────────────────────────────────────────────────
 // Per-brush textile wear tracking. A site defines its own flexible set of

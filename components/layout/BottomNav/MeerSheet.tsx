@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { BottomSheet } from '@/components/ui/BottomSheet/BottomSheet';
 import {
   IconBarChart, IconClipboard, IconCalendar, IconGrid, IconUser,
-  IconSettings, IconMessageSquare, IconCheck, IconWrench, IconCart, IconBox, IconDownload, IconGlobe, IconFileText, IconPackage,
+  IconSettings, IconMessageSquare, IconCheck, IconWrench, IconCart, IconBox, IconDownload, IconGlobe, IconFileText, IconPackage, IconTruck,
 } from '@/components/ui/icons';
 import type { UserRole } from './BottomNav';
 import styles from './MeerSheet.module.scss';
@@ -31,6 +31,7 @@ const OWNER_LINKS: MeerLink[] = [
   { href: '/onderhouden', labelKey: 'onderhoud', icon: IconWrench },
   { href: '/leveringen', labelKey: 'leveringen', icon: IconCart },
   { href: '/orders', labelKey: 'orders', icon: IconPackage },
+  { href: '/leveranciers', labelKey: 'leveranciers', icon: IconTruck },
   { href: '/diversen', labelKey: 'diversen', icon: IconGrid },
   { href: '/vertalingen', labelKey: 'vertalingen', icon: IconGlobe },
   { href: '/instellingen', labelKey: 'instellingen', icon: IconSettings },
@@ -66,6 +67,7 @@ const TILE_TONE: Record<string, Tone> = {
   '/onderhouden': 'amber',
   '/leveringen': 'purple',
   '/orders': 'teal',
+  '/leveranciers': 'amber',
   '/diversen': 'blue',
   '/vertalingen': 'purple',
   '/instellingen': 'blue',

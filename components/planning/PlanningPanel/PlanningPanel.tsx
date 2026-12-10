@@ -5,6 +5,11 @@ import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { ContractAlert } from '@/components/contract/ContractAlert/ContractAlert';
 import { PlanningOverview } from '@/components/planning/PlanningOverview/PlanningOverview';
+import { AgendaSheet } from '@/components/planning/AgendaSheet/AgendaSheet';
+import { VerlofAanvraag } from '@/components/planning/VerlofAanvraag/VerlofAanvraag';
+import { VerlofBeslissen } from '@/components/planning/VerlofBeslissen/VerlofBeslissen';
+import type { AgendaEventItem } from '@/lib/agenda';
+import type { VerlofItem } from '@/lib/verlof';
 import type { ContractStatus } from '@/lib/contract-hours';
 import styles from './PlanningPanel.module.scss';
 
@@ -29,35 +34,19 @@ export interface AllowedSite {
   name: string;
 }
 
-export interface AgendaEventItem {
-  id: string;
-  date: string;
-  time: string;
-  text: string;
-  createdByName: string;
-  createdBy: string;
-}
-
-export interface VerlofItem {
-  id: string;
-  userId: string;
-  userName: string;
-  startDate: string;
-  endDate: string;
-  note: string;
-}
-
 interface PlanningPanelProps {
   siteId: string;
   userRole: string;
   currentUserId: string;
   shifts: Shift[];
   employees: PlanningEmployee[];
+  leavePeople: PlanningEmployee[]; // employees and technicians, for entering leave
   agendaEvents: AgendaEventItem[];
   verlofItems: VerlofItem[];
   weekStart: string;
   allowedSites?: AllowedSite[];
   contractStatus?: ContractStatus[];
+  leaveShiftCounts?: Record<string, number>;
 }
 
 // Message-key suffixes for planning.dagKort.* / planning.dagLang.* (Mon..Sun)
@@ -93,7 +82,7 @@ function fmtDayLabel(dateStr: string, locale: string): string {
 
 
 
-export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initialShifts, employees, agendaEvents: initialAgendaEvents, verlofItems: initialVerlofItems, weekStart: initialWeekStart, allowedSites = [], contractStatus = [] }: PlanningPanelProps) {
+export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initialShifts, employees, leavePeople, agendaEvents: initialAgendaEvents, verlofItems: initialVerlofItems, weekStart: initialWeekStart, allowedSites = [], contractStatus = [], leaveShiftCounts = {} }: PlanningPanelProps) {
   const t = useTranslations('planning');
   const tCommon = useTranslations('common');
   const tContract = useTranslations('contract');
@@ -112,15 +101,8 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
   const [verlofEnd, setVerlofEnd] = useState('');
   const [savingVerlof, setSavingVerlof] = useState(false);
 
-  // New agenda-note form (per day, opened inline)
-  const [agendaFormDate, setAgendaFormDate] = useState<string | null>(null);
-  const [agendaTime, setAgendaTime] = useState('');
-  const [agendaText, setAgendaText] = useState('');
-  const [savingAgenda, setSavingAgenda] = useState(false);
-  // Employee view's own standalone add-form (not tied to a day-cell like the owner's)
-  const [empAgendaOpen, setEmpAgendaOpen] = useState(false);
-  const [empAgendaDate, setEmpAgendaDate] = useState('');
-  const [agendaError, setAgendaError] = useState('');
+  // Agenda item being added (item null) or changed
+  const [agendaSheet, setAgendaSheet] = useState<{ item: AgendaEventItem | null; date: string } | null>(null);
 
   // New shift form
   const [newSiteId, setNewSiteId] = useState(siteId);
@@ -165,11 +147,14 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
     .filter((a) => a.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
 
+  // Only approved leave counts in the calendar; open requests wait for a decision
+  const approvedLeave = verlofItems.filter((v) => v.status === 'goedgekeurd');
+  const leaveRequests = verlofItems.filter((v) => v.status === 'aangevraagd');
   function verlofOn(date: string): VerlofItem[] {
-    return verlofItems.filter((v) => v.startDate <= date && v.endDate >= date);
+    return approvedLeave.filter((v) => v.startDate <= date && v.endDate >= date);
   }
   function isOnVerlof(userId: string, date: string): boolean {
-    return verlofItems.some((v) => v.userId === userId && v.startDate <= date && v.endDate >= date);
+    return approvedLeave.some((v) => v.userId === userId && v.startDate <= date && v.endDate >= date);
   }
 
   // My shifts (for employee view)
@@ -218,7 +203,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
 
   async function handleAddVerlof() {
     if (!verlofUserId || !verlofStart || !verlofEnd) return;
-    const emp = employees.find((em) => em.id === verlofUserId);
+    const emp = leavePeople.find((em) => em.id === verlofUserId);
     setSavingVerlof(true);
     try {
       const res = await fetch('/api/verlof', {
@@ -262,38 +247,59 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
     if (res.ok) setShifts((prev) => prev.filter((s) => s.id !== id));
   }
 
-  async function handleAddAgenda(date: string): Promise<boolean> {
-    if (!agendaText.trim()) return false;
-    setSavingAgenda(true);
-    setAgendaError('');
-    try {
-      const res = await fetch('/api/agenda', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ siteId, date, time: agendaTime, text: agendaText }),
-      });
-      if (!res.ok) {
-        setAgendaError(t('opslaanMisluktOpnieuw'));
-        return false;
-      }
-      const event = (await res.json()) as AgendaEventItem;
-      setAgendaEvents((prev) => [...prev, event]);
-      setAgendaText('');
-      setAgendaTime('');
-      setAgendaFormDate(null);
-      return true;
-    } catch {
-      setAgendaError(t('geenVerbinding'));
-      return false;
-    } finally {
-      setSavingAgenda(false);
+  function handleLeaveDecided(item: VerlofItem) {
+    setVerlofItems((prev) => prev.map((v) => (v.id === item.id ? item : v)));
+    // Approving also removes the shifts planned in that period (server side)
+    if (item.status === 'goedgekeurd') {
+      setShifts((prev) => prev.filter((s) => !(s.userId === item.userId && s.date >= item.startDate && s.date <= item.endDate)));
     }
   }
 
-  async function handleDeleteAgenda(id: string) {
-    const res = await fetch(`/api/agenda/${id}`, { method: 'DELETE' });
-    if (res.ok) setAgendaEvents((prev) => prev.filter((a) => a.id !== id));
-  }
+  const sheet = agendaSheet && (
+    <AgendaSheet
+      siteId={siteId}
+      item={agendaSheet.item}
+      date={agendaSheet.date}
+      onClose={() => setAgendaSheet(null)}
+      onSaved={(saved) => {
+        setAgendaEvents((prev) => [...prev.filter((a) => a.id !== saved.id), saved]
+          .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)));
+        setAgendaSheet(null);
+      }}
+      onDeleted={(id) => {
+        setAgendaEvents((prev) => prev.filter((a) => a.id !== id));
+        setAgendaSheet(null);
+      }}
+    />
+  );
+
+  // One agenda item with everything on it; whoever may change it gets an edit button
+  const agendaCard = (a: AgendaEventItem, showDate: boolean) => (
+    <div key={a.id} className={styles.agendaChip}>
+      <div className={styles.agendaHead}>
+        <span className={styles.agendaTime}>
+          {[showDate ? fmtDay(a.date) : '', a.time, a.kind === 'interieur' ? t('soort.interieur') : ''].filter(Boolean).join(' · ')}
+        </span>
+        {(isOwner || a.createdBy === currentUserId) && (
+          <button type="button" className={styles.agendaEdit} onClick={() => setAgendaSheet({ item: a, date: a.date })}>
+            {tCommon('bewerken')}
+          </button>
+        )}
+      </div>
+      {a.kind === 'interieur' ? (
+        <>
+          <span className={styles.agendaText}>
+            <strong>{a.customerName}</strong>
+            {a.customerPhone && <> · <a href={`tel:${a.customerPhone.replace(/[^\d+]/g, '')}`}>{a.customerPhone}</a></>}
+          </span>
+          <span className={styles.agendaText}>{[a.carType, a.treatment].filter(Boolean).join(' · ')}</span>
+        </>
+      ) : (
+        <span className={styles.agendaText}>{a.text}</span>
+      )}
+      {a.note && <span className={styles.chipNote}>{a.note}</span>}
+    </div>
+  );
 
   function prevWeek() { setWeekStart((w) => addDays(w, -7)); }
   function nextWeek() { setWeekStart((w) => addDays(w, 7)); }
@@ -305,71 +311,11 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
         <div className={styles.myShiftsCard}>
           <h2 className={styles.cardTitle}>{t('agenda')}</h2>
           {upcomingAgenda.length > 0 && (
-            <div className={styles.myList}>
-              {upcomingAgenda.map((a) => (
-                <div key={a.id} className={styles.myAgendaRow}>
-                  <span>{fmtDay(a.date)}{a.time ? ` · ${a.time}` : ''}</span>
-                  <span>{a.text}</span>
-                  {a.createdBy === currentUserId && (
-                    <button
-                      type="button"
-                      className={styles.chipDelete}
-                      onClick={() => handleDeleteAgenda(a.id)}
-                      aria-label={tCommon('verwijderen')}
-                    >✕</button>
-                  )}
-                </div>
-              ))}
-            </div>
+            <div className={styles.agendaList}>{upcomingAgenda.map((a) => agendaCard(a, true))}</div>
           )}
-
-          {empAgendaOpen ? (
-            <div className={styles.agendaAddRow}>
-              <input
-                type="date"
-                className={styles.agendaTimeInput}
-                style={{ width: 140 }}
-                value={empAgendaDate}
-                onChange={(e) => setEmpAgendaDate(e.target.value)}
-                min={today}
-              />
-              <input
-                type="time"
-                className={styles.agendaTimeInput}
-                value={agendaTime}
-                onChange={(e) => setAgendaTime(e.target.value)}
-              />
-              <input
-                type="text"
-                className={styles.agendaTextInput}
-                placeholder={t('agendaPlaceholderMedewerker')}
-                value={agendaText}
-                onChange={(e) => setAgendaText(e.target.value)}
-                autoFocus
-              />
-              <button
-                type="button"
-                className={styles.agendaAddBtn}
-                onClick={async () => {
-                  if (!empAgendaDate) return;
-                  const ok = await handleAddAgenda(empAgendaDate);
-                  if (ok) {
-                    setEmpAgendaOpen(false);
-                    setEmpAgendaDate('');
-                  }
-                }}
-                disabled={savingAgenda || !agendaText.trim() || !empAgendaDate}
-              >
-                {savingAgenda ? '...' : 'OK'}
-              </button>
-              <button type="button" className={styles.chipDelete} onClick={() => { setEmpAgendaOpen(false); setAgendaError(''); }} aria-label={tCommon('annuleren')}>✕</button>
-              {agendaError && <p className={styles.agendaError}>{agendaError}</p>}
-            </div>
-          ) : (
-            <button type="button" className={styles.navBtn} onClick={() => { setEmpAgendaOpen(true); setEmpAgendaDate(today); }}>
-              {t('agendaItemToevoegen')}
-            </button>
-          )}
+          <button type="button" className={styles.navBtn} onClick={() => setAgendaSheet({ item: null, date: today })}>
+            {t('agendaItemToevoegen')}
+          </button>
         </div>
         <div className={styles.myShiftsCard}>
           <h2 className={styles.cardTitle}>{t('mijnWerkschema')}</h2>
@@ -401,6 +347,8 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
             </div>
           )}
         </div>
+        <VerlofAanvraag userId={currentUserId} today={today} items={verlofItems} fmtDay={fmtDay} />
+        {sheet}
       </div>
     );
   }
@@ -411,6 +359,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
   return (
     <div className={styles.wrapper}>
       {isOwner && <ContractAlert items={contractStatus} />}
+      <VerlofBeslissen requests={leaveRequests} approved={approvedLeave} shiftCounts={leaveShiftCounts} fmtDay={fmtDay} onDecided={handleLeaveDecided} />
 
       {/* Week navigation */}
       <div className={styles.weekNav}>
@@ -460,7 +409,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
                     onChange={(e) => setVerlofUserId(e.target.value)}
                   >
                     <option value="">{t('medewerkerKiezen')}</option>
-                    {employees.map((em) => (
+                    {leavePeople.map((em) => (
                       <option key={em.id} value={em.id}>{em.name}</option>
                     ))}
                   </select>
@@ -502,62 +451,11 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
               )}
 
               {dayAgenda.length > 0 && (
-                <div className={styles.agendaList}>
-                  {dayAgenda.map((a) => (
-                    <div key={a.id} className={styles.agendaChip}>
-                      {a.time && <span className={styles.agendaTime}>{a.time}</span>}
-                      <span className={styles.agendaText}>{a.text}</span>
-                      <button
-                        className={styles.chipDelete}
-                        onClick={() => handleDeleteAgenda(a.id)}
-                        aria-label={t('agendaItemVerwijderen')}
-                      >✕</button>
-                    </div>
-                  ))}
-                </div>
+                <div className={styles.agendaList}>{dayAgenda.map((a) => agendaCard(a, false))}</div>
               )}
-
-              {agendaFormDate === date ? (
-                <div className={styles.agendaAddRow}>
-                  <input
-                    type="time"
-                    className={styles.agendaTimeInput}
-                    value={agendaTime}
-                    onChange={(e) => setAgendaTime(e.target.value)}
-                  />
-                  <input
-                    type="text"
-                    className={styles.agendaTextInput}
-                    placeholder={t('agendaPlaceholder')}
-                    value={agendaText}
-                    onChange={(e) => setAgendaText(e.target.value)}
-                    autoFocus
-                  />
-                  <button
-                    type="button"
-                    className={styles.agendaAddBtn}
-                    onClick={() => handleAddAgenda(date)}
-                    disabled={savingAgenda || !agendaText.trim()}
-                  >
-                    {savingAgenda ? '...' : 'OK'}
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.chipDelete}
-                    onClick={() => { setAgendaFormDate(null); setAgendaText(''); setAgendaTime(''); setAgendaError(''); }}
-                    aria-label={tCommon('annuleren')}
-                  >✕</button>
-                  {agendaError && <p className={styles.agendaError}>{agendaError}</p>}
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.navBtn}
-                  onClick={() => setAgendaFormDate(date)}
-                >
-                  {t('plusAgendaItem')}
-                </button>
-              )}
+              <button type="button" className={styles.navBtn} onClick={() => setAgendaSheet({ item: null, date })}>
+                {t('plusAgendaItem')}
+              </button>
 
               <div className={styles.dayShifts}>
                 {dayShifts.length === 0 && (
@@ -664,6 +562,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
           {saving ? t('opslaanBezig') : t('shiftToevoegen')}
         </button>
       </form>
+      {sheet}
     </div>
   );
 }

@@ -24,7 +24,7 @@ export function filterSitesForUser(
   userRole: string,
 ): SiteOption[] {
   const allowed =
-    userRole === 'developer' || userRole === 'technician'
+    userRole === 'developer'
       ? siteDocs
       : siteDocs.filter((s) => userSiteIds.includes(s._id.toString()));
 

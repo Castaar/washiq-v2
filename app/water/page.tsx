@@ -4,13 +4,14 @@ import { redirect } from 'next/navigation';
 import type { Types } from 'mongoose';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { NavBar } from '@/components/layout/NavBar/NavBar';
+import { WashWaterChart } from '@/components/water/WashWaterChart/WashWaterChart';
 import { WaterCharts } from '@/components/water/WaterCharts/WaterCharts';
 import { dbConnect } from '@/lib/db/mongoose';
 import { IntegrationDay, Site, User } from '@/lib/models';
 import { getSession } from '@/lib/session';
 import { filterSitesForUser, resolveActiveSite, redirectIfSetupNeeded, redirectWithSiteParam } from '@/lib/getUserSites';
 import { addDays, brusselsDay } from '@/lib/integrations';
-import { hasWaterMeter, waterOverview, waterPerIngave } from '@/lib/water';
+import { hasWaterMeter, waterOverview, waterPerIngave, waterPerWashSeries } from '@/lib/water';
 import styles from './page.module.scss';
 
 const MONTH = /^\d{4}-\d{2}$/;
@@ -54,6 +55,8 @@ export default async function WaterPage({ searchParams }: { searchParams: Promis
     : null;
   const todaySoFar = todayDoc && todayDoc.water_hours_known ? { liters: (todayDoc.water_liters as number) ?? 0, untilHour: todayDoc.water_hours_known as number } : null;
   const ov = siteId && meter && to >= monthStart ? await waterOverview(siteId, monthStart, to) : null;
+  // Glosiv Water Control: liters per wasbeurt over the 90 days up to the chosen month's end
+  const perWash = ov ? waterPerWashSeries((await waterOverview(siteId!, addDays(to, -89), to)).days) : [];
   const periods = siteId && meter ? await waterPerIngave(siteId) : [];
   const latestPeriod = periods.find((p) => p.litersPerWash !== null) ?? null;
   const hasDailyWashes = !!ov && ov.days.some((d) => d.washes !== null);
@@ -131,6 +134,14 @@ export default async function WaterPage({ searchParams }: { searchParams: Promis
                   {ov.leak > 0 && ` ${t('verdictLek', { liters: L(ov.leak) })}`}
                 </p>
               </div>
+
+              {perWash.length > 1 && (
+                <div id="gwc" className={styles.explain}>
+                  <h2 className={styles.subtitle}>{t('gwcTitel')}</h2>
+                  <p className={styles.muted}>{t('gwcUitleg')}</p>
+                  <WashWaterChart points={perWash} />
+                </div>
+              )}
 
               <WaterCharts
                 days={ov.days.map((d) => ({ label: fmtDay(d.date), open: d.open, closed: d.closed }))}

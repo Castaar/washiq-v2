@@ -101,6 +101,8 @@ export interface AlertItem {
   iconName: string;
   date?: string;
   subtitle?: string;
+  lines?: string[];     // shown in full, one per line (bestellingen)
+  group?: string;       // heading above the first item of each group
   payload?: DagfichePayload | IncidentPayload | MaintenanceTaskPayload;
   refType?: ActivityRefType;
   siteId?: string;

@@ -154,6 +154,7 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
   );
   const [newTellerstand, setNewTellerstand] = useState('');
   const [electricityAmount, setElectricityAmount] = useState('');
+  const [gasAmount, setGasAmount] = useState(''); // selfcarwash: natural gas for the warm water
   const [revenue, setRevenue] = useState('');
   const [newWaterTellerstand, setNewWaterTellerstand] = useState('');
   // Per product: the new physical stock count (not a usage amount) — posted
@@ -371,7 +372,8 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
         );
       if (readings.length > 0) await Promise.allSettled(readings);
 
-      if (electricityAmount.trim() !== '') {
+      const withGas = isSelfcarwash && gasAmount.trim() !== '';
+      if (electricityAmount.trim() !== '' || withGas) {
         await fetch('/api/energy-bills', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -379,7 +381,8 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
             siteId,
             year: monday.getUTCFullYear(),
             month: monday.getUTCMonth() + 1,
-            amount_euro: parseFloat(electricityAmount) || 0,
+            ...(electricityAmount.trim() !== '' ? { amount_euro: parseFloat(electricityAmount) || 0 } : {}),
+            ...(withGas ? { gas_euro: parseFloat(gasAmount) || 0 } : {}),
           }),
         });
       }
@@ -501,6 +504,16 @@ export function WeeklyEntryForm({ siteId, programs, products, lastEntry, washesT
           />
         </div>
       </section>
+
+      {/* ── Section 1c: Aardgas (selfcarwash: warm water) ───── */}
+      {isSelfcarwash && (
+        <section className={styles.section}>
+          <SectionTitle>{t('gasfactuur')}</SectionTitle>
+          <div className={styles.fieldsRow}>
+            <EntryField label={t('bedrag')} value={gasAmount} onChange={setGasAmount} delta={null} />
+          </div>
+        </section>
+      )}
 
       {/* ── Section 1d: Omzet ──────────────────────────────── */}
       <section className={styles.section}>

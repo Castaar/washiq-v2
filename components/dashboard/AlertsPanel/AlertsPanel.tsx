@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { Fragment, useState, useRef, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -184,7 +184,7 @@ function AlertRow({
       </span>
       <div className={styles.itemBody}>
         <div className={styles.itemTop}>
-          <span className={styles.itemTitle}>{alert.title}</span>
+          <span className={[styles.itemTitle, alert.lines ? styles.itemTitleFull : ''].join(' ')}>{alert.title}</span>
           <div className={styles.itemTopRight}>
             {alert.date && <span className={styles.itemDate}>{alert.date}</span>}
             {alert.refType && !isDismissed && (
@@ -203,10 +203,13 @@ function AlertRow({
           </div>
         </div>
         {alert.subtitle && <span className={styles.itemSubtitle}>{alert.subtitle}</span>}
-        <span className={[styles.severity, styles[`sev-${alert.severity}`]].join(' ')}>
-          <span className={styles.sevDot} aria-hidden="true" />
-          {t(severityLabelKeys[alert.severity])}
-        </span>
+        {alert.lines?.map((line, i) => <span key={i} className={styles.itemLine}>{line}</span>)}
+        {!alert.lines && (
+          <span className={[styles.severity, styles[`sev-${alert.severity}`]].join(' ')}>
+            <span className={styles.sevDot} aria-hidden="true" />
+            {t(severityLabelKeys[alert.severity])}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -299,9 +302,11 @@ interface AlertsPanelProps {
   dayLog?: DayLog;
   // Restrict which tabs are shown (e.g. employees: only onderhoud + incidenten)
   visibleTabs?: AlertTab[];
+  // Page with the complete list of orders, linked under the bestellingen tab
+  ordersHref?: string;
 }
 
-export function AlertsPanel({ data, dayLog, visibleTabs = tabs }: AlertsPanelProps) {
+export function AlertsPanel({ data, dayLog, visibleTabs = tabs, ordersHref }: AlertsPanelProps) {
   const t = useTranslations('alerts');
   const tCommon = useTranslations('common');
   const router = useRouter();
@@ -438,7 +443,7 @@ export function AlertsPanel({ data, dayLog, visibleTabs = tabs }: AlertsPanelPro
             geen swipe-to-dismiss daar (enkel Meldingen, puur informatief). */}
         <div className={styles.list} role="tabpanel">
           {activeItems.length > 0
-            ? activeItems.map(alert => (
+            ? activeItems.map((alert, i) => (
                 dismissable ? (
                   <SwipeRow key={alert.id} id={alert.id} onDismiss={dismiss}>
                     <AlertRow
@@ -447,16 +452,26 @@ export function AlertsPanel({ data, dayLog, visibleTabs = tabs }: AlertsPanelPro
                     />
                   </SwipeRow>
                 ) : (
-                  <AlertRow
-                    key={alert.id}
-                    alert={alert}
-                    onClick={(alert.payload || alert.href) ? () => handleAlertClick(alert) : undefined}
-                  />
+                  <Fragment key={alert.id}>
+                    {alert.group && alert.group !== activeItems[i - 1]?.group && (
+                      <h3 className={styles.groupTitle}>
+                        {alert.group} ({activeItems.filter((a) => a.group === alert.group).length})
+                      </h3>
+                    )}
+                    <AlertRow
+                      alert={alert}
+                      onClick={(alert.payload || alert.href) ? () => handleAlertClick(alert) : undefined}
+                    />
+                  </Fragment>
                 )
               ))
             : <p className={styles.empty}>{t('geenItems')}</p>
           }
         </div>
+
+        {active === 'bestellingen' && ordersHref && (
+          <Link className={styles.archiveLink} href={ordersHref}>{t('alleBestellingen')} →</Link>
+        )}
 
         {/* ── Archive link ─────────────────────────────────── */}
         {dismissable && allItems.length > 0 && (

@@ -20,6 +20,7 @@ import {
   StockDelivery,
   StockReading,
   EnergyBill,
+  Verlof,
   AttendanceLog,
   OrderRequest,
   IntegrationDay,
@@ -624,17 +625,18 @@ export async function CarwashPage({
     .filter((e) => (e.revenue ?? 0) > 0);
   const latestRevEntry = revenueEntries[revenueEntries.length - 1] ?? null;
   const prevRevEntry = revenueEntries[revenueEntries.length - 2] ?? null;
-  async function revenueBill(entry: typeof latestRevEntry): Promise<number> {
-    if (!entry || !siteId) return 0;
+  type Bill = { electricity: number; gas: number };
+  async function revenueBill(entry: typeof latestRevEntry): Promise<Bill> {
+    if (!entry || !siteId) return { electricity: 0, gas: 0 };
     const d = new Date(entry.week_start as Date);
     const y = d.getUTCFullYear();
     const mo = d.getUTCMonth() + 1;
-    if (billBeforeStatsFrom(y, mo, statsFrom)) return 0;
-    const bill = await EnergyBill.findOne({ site_id: siteId, year: y, month: mo }).select('amount_euro').lean();
-    return (bill as { amount_euro?: number } | null)?.amount_euro ?? 0;
+    if (billBeforeStatsFrom(y, mo, statsFrom)) return { electricity: 0, gas: 0 };
+    const bill = await EnergyBill.findOne({ site_id: siteId, year: y, month: mo }).select('amount_euro gas_euro').lean();
+    return { electricity: (bill?.amount_euro as number | undefined) ?? 0, gas: (bill?.gas_euro as number | undefined) ?? 0 };
   }
   const { cur: curRevChem, prev: prevRevChem } = latestRevEntry ? chemPeriods(revenueBetween) : { cur: [], prev: [] };
-  function revenueShareRows(entry: typeof latestRevEntry, bill: number, chem: ChemPeriod[]): OmzetRow[] {
+  function revenueShareRows(entry: typeof latestRevEntry, bill: Bill, chem: ChemPeriod[]): OmzetRow[] {
     if (!entry) return [];
     const revenue = entry.revenue ?? 0;
     const p = priceAt(priceConfigs, new Date(entry.week_start as Date));
@@ -642,7 +644,8 @@ export async function CarwashPage({
     const r2 = (v: number) => Math.round(v * 100) / 100;
     return [
       { label: tp('kostWater'), euro: r2(water), pct: r2(water / revenue * 100) },
-      { label: tp('kostEnergie'), euro: r2(bill), pct: r2(bill / revenue * 100) },
+      { label: tp('kostEnergie'), euro: r2(bill.electricity), pct: r2(bill.electricity / revenue * 100) },
+      { label: tp('kostGas'), euro: r2(bill.gas), pct: r2(bill.gas / revenue * 100) },
       ...chem.map((c) => {
         const cost = chemPeriodCost(c);
         return { label: translateContent(contentTranslations, 'product', c.name), euro: r2(cost), pct: r2(cost / c.base * 100) };
@@ -1204,22 +1207,24 @@ export async function CarwashPage({
 
   // Bestellingen: open orders stay visible until marked handled, so the
   // owner doesn't have to go into Orders to see what's pending.
-  const bestellingenItems: AlertItem[] = openOrderRequests.map((r) => {
+  const bestellingenItems: (AlertItem & { open: boolean })[] = openOrderRequests.map((r) => {
     const status = orderStatusOf(r);
     const steps = orderStepsOf(r);
     const last = steps[steps.length - 1];
     const fmt = (iso: string) => new Date(iso).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' });
     return {
       id: r._id.toString(),
-      title: `${translateContent(contentTranslations, 'order', r.item_name as string)} — ${tOrders(`status.${status}`)}`,
+      open: status === 'aangevraagd',
+      group: tOrders(status === 'aangevraagd' ? 'groepNogTeBestellen' : 'groepAlBesteld'),
+      title: translateContent(contentTranslations, 'order', r.item_name as string),
       severity: status === 'aangevraagd' ? 'medium' as const : 'low' as const,
       iconName: 'shopping-cart',
       date: fmt(last?.at ?? new Date(r.requested_at as Date).toISOString()),
-      subtitle: [
+      lines: [
         r.details as string,
-        tOrders('stap.aangevraagd', { name: (r.requested_by_name as string) || '—' }),
+        `${tOrders('stap.aangevraagd', { name: (r.requested_by_name as string) || '—' })} · ${fmt(new Date(r.requested_at as Date).toISOString())}`,
         status !== 'aangevraagd' && last ? `${tOrders(`stap.${last.status}`, { name: last.byName || '—' })} · ${fmt(last.at)}` : '',
-      ].filter(Boolean).join(' · '),
+      ].filter(Boolean),
       href: `/orders?site=${siteId}&request=${r._id.toString()}`,
     };
   });
@@ -1233,20 +1238,41 @@ export async function CarwashPage({
     const num = (n: number) => n.toLocaleString(dateLocale, { maximumFractionDigits: 3 });
     return {
       id: `so-${o.id}`,
+      group: tOrders('groepAlBesteld'),
       title: `${o.supplier || tSupplier('geenLeverancier')} — ${tSupplier(`status.${o.status}`)}`,
       severity: 'low' as const,
       iconName: 'shopping-cart',
       date: new Date(o.orderedAt).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' }),
-      subtitle: o.lines.filter((l) => l.saldo > 0)
-        .map((l) => `${l.name}: ${tSupplier('nogTeLeveren', { aantal: `${num(l.saldo)}${l.unit ? ` ${l.unit}` : ''}` })}`).join(' · '),
+      lines: o.lines.map((l) => {
+        const unit = l.unit ? ` ${l.unit}` : '';
+        const saldo = l.saldo > 0 ? tSupplier('nogTeLeveren', { aantal: `${num(l.saldo)}${unit}` }) : tOrders('status.geleverd');
+        return `${num(l.quantity)}${unit} ${l.name} · ${saldo}`;
+      }),
       href: `/leveringen?site=${siteId}`,
+    };
+  });
+
+  // Leave requests waiting for a decision (also sent as a notification)
+  const leaveRequests = userRole === 'owner' || userRole === 'developer'
+    ? await Verlof.find({ status: 'aangevraagd' }).sort({ start_date: 1 }).lean()
+    : [];
+  const leaveItems: AlertItem[] = leaveRequests.map((v) => {
+    const fmt = (d: Date) => d.toLocaleDateString(dateLocale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const [start, end] = [v.start_date as Date, v.end_date as Date];
+    return {
+      id: `verlof-${v._id}`,
+      title: tp('verlofAanvraag', { name: (v.user_name as string) || '—' }),
+      severity: 'medium' as const,
+      iconName: 'bell',
+      subtitle: start.getTime() === end.getTime() ? fmt(start) : `${fmt(start)} – ${fmt(end)}`,
+      href: `/planning?site=${siteId}`,
     };
   });
 
   const alertsPanelData: AlertsPanelData = {
     alerts: isTechnician
       ? [...consumptionAlertItems, ...alertItems, ...approachingItems, ...dagficheAlerts]
-      : dayLogItems,
+      : [...leaveItems, ...dayLogItems],
     // Owner/developer also need to see overdue/due-soon maintenance on the
     // dashboard (not just the technician's Meldingen tab) — combined with
     // today's completed-log entries so both "still to do" and "done today"
@@ -1255,7 +1281,12 @@ export async function CarwashPage({
     // Unresolved incidents (schade/EHBO/defect) stay visible for everyone
     // regardless of which day they were reported, until marked resolved.
     incident: incidentItems,
-    bestellingen: isTechnician ? supplierOrderItems : [...supplierOrderItems, ...bestellingenItems],
+    // first what still has to be ordered, then everything that is on order
+    bestellingen: isTechnician ? supplierOrderItems : [
+      ...bestellingenItems.filter((b) => b.open),
+      ...supplierOrderItems,
+      ...bestellingenItems.filter((b) => !b.open),
+    ],
   };
 
   // ── Voorraad ─────────────────────────────────────────────────
@@ -1269,8 +1300,9 @@ export async function CarwashPage({
 
   const isOwner = userRole === 'owner' || userRole === 'developer';
 
-  // Live water per wasbeurt today (Shayp account API + MyCarwash), owners only
-  const liveWater = isOwner && siteId ? await liveUsage(siteId) : null;
+  // Glosiv Water Control: water per wasbeurt on the viewed day (Shayp account API +
+  // MyCarwash), owners only
+  const liveWater = isOwner && siteId ? await liveUsage(siteId, refDate ? logDateStr : undefined) : null;
 
   // Wasbeurten of the viewed day from MyCarwash (fetched every few hours, so today is
   // the count so far). Only programs linked to a Glosiv program count.
@@ -1385,7 +1417,7 @@ export async function CarwashPage({
               />
               {liveWater && siteId && (
                 <div className={styles.liveTankSlot}>
-                  <LiveWaterTank key={siteId} siteId={siteId} initial={liveWater} />
+                  <LiveWaterTank key={`${siteId}-${liveWater.day}`} siteId={siteId} initial={liveWater} />
                 </div>
               )}
             </div>
@@ -1426,6 +1458,7 @@ export async function CarwashPage({
           <div className={styles.gridRight}>
             <AlertsPanel
               data={alertsPanelData}
+              ordersHref={isTechnician ? `/leveringen?site=${siteId}` : `/orders?site=${siteId}`}
               dayLog={!isTechnician ? {
                 label: dayLogLabel,
                 isToday: dayLogIsToday,

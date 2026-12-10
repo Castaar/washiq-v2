@@ -73,7 +73,7 @@ export default async function HistoriekPage({
     WashProgram.find(filter).select('_id name tier chemicals').sort({ tier: 1 }).lean(),
     WeeklyEntry.find({ ...filter, ...entryDateFilter(statsFrom) }).sort({ week_start: 1 }).lean(),
     ChemicalStock.find(filter).select('name unit').sort({ name: 1 }).lean(),
-    EnergyBill.find(filter).select('year month amount_euro').lean(),
+    EnergyBill.find(filter).select('year month amount_euro gas_euro').lean(),
     StockReading.find(filter).select('name unit quantity consumption recorded_at recorded_by chemical_id is_invalid').sort({ recorded_at: 1 }).lean(),
     Defect.find(filter).sort({ created_at: -1 }).limit(200).lean(),
     IncidentSchade.find(filter).sort({ created_at: -1 }).limit(200).lean(),
@@ -86,9 +86,11 @@ export default async function HistoriekPage({
   ]);
 
   const energyBillsByMonth: Record<string, number> = {};
+  const gasBillsByMonth: Record<string, number> = {};
   for (const b of energyBillDocs) {
     if (billBeforeStatsFrom(b.year as number, b.month as number, statsFrom)) continue;
-    energyBillsByMonth[`${b.year}-${b.month}`] = (b.amount_euro as number) ?? 0;
+    if (b.amount_euro != null) energyBillsByMonth[`${b.year}-${b.month}`] = b.amount_euro as number;
+    if (b.gas_euro != null) gasBillsByMonth[`${b.year}-${b.month}`] = b.gas_euro as number;
   }
 
   const programs: HistoryProgram[] = programDocs.map((p) => ({
@@ -615,7 +617,7 @@ export default async function HistoriekPage({
           <div className={styles.header}>
             <h1 className={styles.title}>{th('ingavesTitle', { site: siteName })}</h1>
           </div>
-          <HistoryList entries={entries} programs={programs} startCarCount={startCarCount} startWaterCount={startWaterCount} siteId={siteId ?? ''} energyBillsByMonth={energyBillsByMonth} isSelfcarwash={isSelfcarwash} counterResets={counterResets} startDay={statsFrom ?? undefined} />
+          <HistoryList entries={entries} programs={programs} startCarCount={startCarCount} startWaterCount={startWaterCount} siteId={siteId ?? ''} energyBillsByMonth={energyBillsByMonth} gasBillsByMonth={gasBillsByMonth} isSelfcarwash={isSelfcarwash} counterResets={counterResets} startDay={statsFrom ?? undefined} />
         </div>
       </main>
     </div>

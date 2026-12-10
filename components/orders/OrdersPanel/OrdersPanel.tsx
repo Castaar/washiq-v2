@@ -221,6 +221,85 @@ export function OrdersPanel({
 
   return (
     <div className={styles.wrap}>
+      {/* What is already asked for and ordered comes first, so nobody orders it twice */}
+      {(canManage || requests.length > 0) && (
+        <section className={styles.section}>
+          <div className={styles.listHeader}>
+            <h2 className={styles.sectionTitle}>
+              {t('bestellingen')} {openCount > 0 && <span className={styles.openBadge}>{openCount}</span>}
+            </h2>
+            <div className={styles.filterTabs}>
+              {(['open', 'alles'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className={[styles.filterTab, requestFilter === f ? styles.filterTabActive : ''].filter(Boolean).join(' ')}
+                  onClick={() => setRequestFilter(f)}
+                >
+                  {t(`filter.${f}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+          {filteredRequests.length === 0 ? (
+            <p className={styles.empty}>{t('geenBestellingen')}</p>
+          ) : (
+            <div className={styles.list}>
+              {filteredRequests.map((req) => (
+                <div
+                  key={req.id}
+                  ref={(el) => { rowRefs.current[req.id] = el; }}
+                  className={[
+                    styles.requestCard,
+                    !isOrderOpen(req.status) ? styles.requestCardDone : '',
+                    highlightId === req.id ? styles.requestCardHighlight : '',
+                  ].filter(Boolean).join(' ')}
+                >
+                  <div className={styles.itemBody}>
+                    <span className={styles.itemName}>{req.item_name}</span>
+                    {req.details && <span className={styles.itemDesc}>{req.details}</span>}
+                    <ul className={styles.steps}>
+                      {req.steps.map((st, i) => (
+                        <li key={i} className={styles.step}>
+                          {t(`stap.${st.status}`, { name: st.byName || '—' })} · {fmtDateTime(st.at, locale)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className={styles.requestActions}>
+                    <span className={[styles.statusBadge, styles[`status_${req.status}`]].filter(Boolean).join(' ')}>
+                      {t(`status.${req.status}`)}
+                    </span>
+                    {canManage ? (
+                      <select
+                        className={styles.statusSelect}
+                        value={req.status}
+                        disabled={handlingId === req.id}
+                        onChange={(e) => handleSetStatus(req, e.target.value as OrderStatus)}
+                        aria-label={t('statusWijzigen')}
+                      >
+                        {(['aangevraagd', 'besteld', 'geleverd', 'geannuleerd'] as const).map((st) => (
+                          <option key={st} value={st}>{t(`status.${st}`)}</option>
+                        ))}
+                      </select>
+                    ) : isOrderOpen(req.status) && (
+                      <button
+                        type="button"
+                        className={styles.resolveBtn}
+                        onClick={() => handleSetStatus(req, 'geleverd')}
+                        disabled={handlingId === req.id}
+                      >
+                        {t('markeerGeleverd')}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       {canManage && otherSites.length > 0 && (
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>{t('kopieerTitel')}</h2>
@@ -346,84 +425,6 @@ export function OrdersPanel({
           </section>
         );
       })}
-
-      {(canManage || requests.length > 0) && (
-        <section className={styles.section}>
-          <div className={styles.listHeader}>
-            <h2 className={styles.sectionTitle}>
-              {t('bestellingen')} {openCount > 0 && <span className={styles.openBadge}>{openCount}</span>}
-            </h2>
-            <div className={styles.filterTabs}>
-              {(['open', 'alles'] as const).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  className={[styles.filterTab, requestFilter === f ? styles.filterTabActive : ''].filter(Boolean).join(' ')}
-                  onClick={() => setRequestFilter(f)}
-                >
-                  {t(`filter.${f}`)}
-                </button>
-              ))}
-            </div>
-          </div>
-          {filteredRequests.length === 0 ? (
-            <p className={styles.empty}>{t('geenBestellingen')}</p>
-          ) : (
-            <div className={styles.list}>
-              {filteredRequests.map((req) => (
-                <div
-                  key={req.id}
-                  ref={(el) => { rowRefs.current[req.id] = el; }}
-                  className={[
-                    styles.requestCard,
-                    !isOrderOpen(req.status) ? styles.requestCardDone : '',
-                    highlightId === req.id ? styles.requestCardHighlight : '',
-                  ].filter(Boolean).join(' ')}
-                >
-                  <div className={styles.itemBody}>
-                    <span className={styles.itemName}>{req.item_name}</span>
-                    {req.details && <span className={styles.itemDesc}>{req.details}</span>}
-                    <ul className={styles.steps}>
-                      {req.steps.map((st, i) => (
-                        <li key={i} className={styles.step}>
-                          {t(`stap.${st.status}`, { name: st.byName || '—' })} · {fmtDateTime(st.at, locale)}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className={styles.requestActions}>
-                    <span className={[styles.statusBadge, styles[`status_${req.status}`]].filter(Boolean).join(' ')}>
-                      {t(`status.${req.status}`)}
-                    </span>
-                    {canManage ? (
-                      <select
-                        className={styles.statusSelect}
-                        value={req.status}
-                        disabled={handlingId === req.id}
-                        onChange={(e) => handleSetStatus(req, e.target.value as OrderStatus)}
-                        aria-label={t('statusWijzigen')}
-                      >
-                        {(['aangevraagd', 'besteld', 'geleverd', 'geannuleerd'] as const).map((st) => (
-                          <option key={st} value={st}>{t(`status.${st}`)}</option>
-                        ))}
-                      </select>
-                    ) : isOrderOpen(req.status) && (
-                      <button
-                        type="button"
-                        className={styles.resolveBtn}
-                        onClick={() => handleSetStatus(req, 'geleverd')}
-                        disabled={handlingId === req.id}
-                      >
-                        {t('markeerGeleverd')}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
     </div>
   );
 }

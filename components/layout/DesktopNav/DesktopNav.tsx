@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
-  IconHome, IconFileText, IconWarning, IconMoreHorizontal, IconCheck, IconCart,
+  IconHome, IconFileText, IconWarning, IconMoreHorizontal, IconCheck, IconCart, IconCalendar,
 } from '@/components/ui/icons';
 import { MeerSheet } from '@/components/layout/BottomNav/MeerSheet';
 import type { UserRole } from '@/components/layout/BottomNav/BottomNav';
@@ -26,6 +26,7 @@ export function DesktopNav({ role, siteType = 'wasstraat' }: { role: UserRole; s
       { href: '/technieker', label: t('werklijst'), icon: IconHome },
       { href: '/logboek', label: t('logboek'), icon: IconCheck },
       { href: '/leveringen', label: t('leveringen'), icon: IconCart },
+      { href: '/planning', label: t('planning'), icon: IconCalendar },
       { href: '/account', label: t('account'), icon: IconFileText },
     ];
     return (

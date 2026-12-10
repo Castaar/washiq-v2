@@ -16,6 +16,7 @@ interface UserItem {
   lastName?: string;
   email: string;
   role: string;
+  siteIds: string[];
   contractHours: number | null;
 }
 
@@ -206,6 +207,10 @@ export function AccountForm({ users: initialUsers, siteId, currentUser, role, ma
   const [newEmail, setNewEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newRole, setNewRole] = useState<'employee' | 'technician' | 'owner'>('employee');
+  // Carwashes the new user gets access to; null = not touched yet, so all of them
+  const [newSiteIds, setNewSiteIds] = useState<string[] | null>(null);
+  const chosenSiteIds = newSiteIds ?? sitesList.map((s) => s.id);
+  const [siteSaveError, setSiteSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [addingUser, setAddingUser] = useState(false);
   const [addUserError, setAddUserError] = useState('');
@@ -320,6 +325,22 @@ export function AccountForm({ users: initialUsers, siteId, currentUser, role, ma
     }
   }
 
+  // Which carwashes an employee or technician can see; at least one stays on
+  async function handleToggleSite(u: UserItem, toggledId: string) {
+    const visible = sitesList.map((s) => s.id);
+    const current = u.siteIds.filter((id) => visible.includes(id));
+    const next = current.includes(toggledId) ? current.filter((id) => id !== toggledId) : [...current, toggledId];
+    if (next.length === 0) return;
+    setSiteSaveError(null);
+    const res = await fetch(`/api/users/${u.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(next.length > current.length ? { addSiteId: toggledId } : { removeSiteId: toggledId }),
+    }).catch(() => null);
+    if (res?.ok) setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, siteIds: next } : x)));
+    else setSiteSaveError(u.id);
+  }
+
   // Monthly contract hours — saved when the field loses focus; empty clears it
   async function handleSaveContract(userId: string, value: string) {
     const hours = value.trim() === '' ? null : Number(value.replace(',', '.'));
@@ -357,17 +378,25 @@ export function AccountForm({ users: initialUsers, siteId, currentUser, role, ma
       setAddUserError(t('vulAlleVelden'));
       return;
     }
+    if (chosenSiteIds.length === 0) {
+      setAddUserError(t('kiesCarwash'));
+      return;
+    }
     setAddingUser(true);
     try {
       const res = await fetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ siteIds: sitesList.map((s) => s.id), firstName: newFirst.trim(), lastName: newLast.trim(), email: newEmail.trim(), password: newPassword, role: newRole }),
+        body: JSON.stringify({ siteIds: chosenSiteIds, firstName: newFirst.trim(), lastName: newLast.trim(), email: newEmail.trim(), password: newPassword, role: newRole }),
       });
       const data = await res.json() as { id?: string; error?: string };
       if (res.ok && data.id) {
         const fullNewName = `${newFirst.trim()} ${newLast.trim()}`;
-        setUsers((prev) => [...prev, { id: data.id!, name: fullNewName, firstName: newFirst.trim(), lastName: newLast.trim(), email: newEmail.trim(), role: newRole, contractHours: null }]);
+        // The list shows who works on the active carwash
+        if (chosenSiteIds.includes(siteId)) {
+          setUsers((prev) => [...prev, { id: data.id!, name: fullNewName, firstName: newFirst.trim(), lastName: newLast.trim(), email: newEmail.trim(), role: newRole, siteIds: chosenSiteIds, contractHours: null }]);
+        }
+        setNewSiteIds(null);
         setNewFirst('');
         setNewLast('');
         setNewEmail('');
@@ -877,6 +906,22 @@ export function AccountForm({ users: initialUsers, siteId, currentUser, role, ma
                     {t('toegangOpzeggen')}
                   </button>
                 )}
+                {canChangeRole && sitesList.length > 1 && (u.role === 'employee' || u.role === 'technician') && (
+                  <div className={styles.siteAccess}>
+                    <span className={styles.siteAccessLabel}>{t('toegangTot')}</span>
+                    {sitesList.map((s) => {
+                      const on = u.siteIds.includes(s.id);
+                      const last = on && sitesList.filter((x) => u.siteIds.includes(x.id)).length === 1;
+                      return (
+                        <label key={s.id} className={styles.siteCheck}>
+                          <input type="checkbox" checked={on} disabled={last} onChange={() => handleToggleSite(u, s.id)} />
+                          {s.name}
+                        </label>
+                      );
+                    })}
+                    {siteSaveError === u.id && <span className={styles.addUserError}>{t('opslaanMislukt')}</span>}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -937,9 +982,19 @@ export function AccountForm({ users: initialUsers, siteId, currentUser, role, ma
               {(role === 'owner' || role === 'developer') && <option value="owner">{t('roleFullOptions')}</option>}
             </select>
           </div>
-          <p className={styles.addUserLabel} style={{ fontWeight: 400, marginTop: 4 }}>
-            {t('krijgtToegangTot', { sites: sitesList.map((s) => s.name).join(', ') || '—' })}
-          </p>
+          <div className={styles.siteAccess}>
+            <span className={styles.siteAccessLabel}>{t('toegangTot')}</span>
+            {sitesList.map((s) => (
+              <label key={s.id} className={styles.siteCheck}>
+                <input
+                  type="checkbox"
+                  checked={chosenSiteIds.includes(s.id)}
+                  onChange={() => setNewSiteIds(chosenSiteIds.includes(s.id) ? chosenSiteIds.filter((id) => id !== s.id) : [...chosenSiteIds, s.id])}
+                />
+                {s.name}
+              </label>
+            ))}
+          </div>
           <button
             type="button"
             className={styles.addUserBtn}

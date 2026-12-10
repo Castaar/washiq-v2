@@ -14,6 +14,16 @@ export function canModify(session: SessionLike | null | undefined, ownerId: unkn
   return Boolean(ownerId && session.userId && String(ownerId) === String(session.userId));
 }
 
+// Who works on a site at all: developers everywhere, everyone else (owners, technicians,
+// employees) only on the carwashes linked to their account.
+export function canAccessSite(
+  session: (SessionLike & { siteIds?: string[] }) | null | undefined,
+  siteId: string,
+): boolean {
+  if (!session) return false;
+  return session.role === 'developer' || (session.siteIds ?? []).includes(siteId);
+}
+
 // Site-scoped manager access: developers everywhere, owners only on their own sites.
 export function canManageSite(
   session: (SessionLike & { siteIds?: string[] }) | null | undefined,

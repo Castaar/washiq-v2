@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
 
   const siteId = req.nextUrl.searchParams.get('siteId');
   if (!siteId) return NextResponse.json({ error: 'siteId required' }, { status: 400 });
-  if (session.role !== 'developer' && session.role !== 'technician' && !session.siteIds.includes(siteId)) {
+  if (session.role !== 'developer' && !session.siteIds.includes(siteId)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 

@@ -32,7 +32,7 @@ export default async function TechniekerPage() {
 
   const userRole = (userDoc?.role as string) ?? session?.role ?? 'employee';
   const userSiteIds = ((userDoc?.site_ids as Types.ObjectId[]) ?? []).map((id) => id.toString());
-  const allowedSites = (userRole === 'developer' || userRole === 'technician')
+  const allowedSites = userRole === 'developer'
     ? siteDocs
     : siteDocs.filter((s) => userSiteIds.includes((s._id as Types.ObjectId).toString()));
 

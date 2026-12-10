@@ -88,7 +88,7 @@ export default async function InstellingenPage({
     id: (b._id as Types.ObjectId).toString(),
     year: b.year as number,
     month: b.month as number,
-    amount_euro: b.amount_euro as number,
+    amount_euro: (b.amount_euro as number | undefined) ?? 0,
   }));
 
   const maintenanceTasks = taskDocs.map((t) => ({

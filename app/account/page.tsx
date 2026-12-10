@@ -47,7 +47,7 @@ export default async function AccountPage({
     : '/wekelijkse-ingave';
 
   const [userDocs, currentUserDoc, taskDocs, weeklyEntries, energyBillDocs] = await Promise.all([
-    User.find({ site_ids: siteId, is_demo: { $ne: true } }).select('_id name email role contract_hours').lean(),
+    User.find({ site_ids: siteId, is_demo: { $ne: true } }).select('_id name email role contract_hours site_ids').lean(),
     session ? User.findById(session.userId).select('_id name email birthday').lean() : Promise.resolve(null),
     MaintenanceTask.find({ site_id: siteId }).sort({ description: 1 }).lean(),
     WeeklyEntry.find({ site_id: siteId }).select('program_counts').lean(),
@@ -70,6 +70,7 @@ export default async function AccountPage({
     lastName: nameParts(u as never).last,
     email: (u.email as string) ?? '',
     role: (u.role as string) ?? 'employee',
+    siteIds: ((u.site_ids as Types.ObjectId[]) ?? []).map(String),
     contractHours: (u.contract_hours as number | null | undefined) ?? null,
   }));
 
@@ -100,7 +101,7 @@ export default async function AccountPage({
     id: (b._id as Types.ObjectId).toString(),
     year: b.year as number,
     month: b.month as number,
-    amount_euro: b.amount_euro as number,
+    amount_euro: (b.amount_euro as number | undefined) ?? 0,
   }));
 
   return (

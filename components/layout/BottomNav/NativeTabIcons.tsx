@@ -1,7 +1,7 @@
 // Tab bar icons in the style of iOS (SF Symbols look): a thin outline when the tab is
 // idle, a filled shape when it is active. Only used in the store app (BottomNav native).
 
-type IconName = 'home' | 'doc' | 'warning' | 'more' | 'list' | 'clock' | 'box' | 'person';
+type IconName = 'home' | 'doc' | 'warning' | 'more' | 'list' | 'clock' | 'box' | 'person' | 'calendar';
 
 const SIZE = 26;
 
@@ -116,6 +116,16 @@ export function NativeTabIcon({ name, active }: { name: IconName; active: boolea
       ) : (
         <Svg>
           <path {...line} d="M12 3 20.5 7.3v9.4L12 21l-8.5-4.3V7.3zM3.5 7.3 12 11.6l8.5-4.3M12 11.6V21" />
+        </Svg>
+      );
+    case 'calendar':
+      return active ? (
+        <Svg>
+          <path fill="currentColor" d="M8 2.2c.5 0 .9.4.9.9v1h6.2v-1a.9.9 0 1 1 1.8 0v1h.6A2.5 2.5 0 0 1 20 6.6v1.6H4V6.600A2.5 2.5 0 0 1 6.500 4.100h.6v-1c0-.5.4-.9.9-.9M4 9.800h16v9.200a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 19z" />
+        </Svg>
+      ) : (
+        <Svg>
+          <path {...line} d="M6.500 5h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M4.500 9.500h15M8 3v3.500M16 3v3.500" />
         </Svg>
       );
     case 'person':

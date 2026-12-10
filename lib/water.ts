@@ -100,14 +100,15 @@ export async function hasWaterMeter(siteId: string): Promise<boolean> {
 // Days from..to inclusive (YYYY-MM-DD)
 export async function waterOverview(siteId: string | Types.ObjectId, from: string, to: string): Promise<WaterOverview> {
   const sid = String(siteId);
-  const [rows, first, windows, prices, washRows] = await Promise.all([
+  const [rows, first, windows, prices, washRows, linked] = await Promise.all([
     IntegrationDay.find({ site_id: sid, provider: 'shayp', date: { $gte: from, $lte: to } }).sort({ date: 1 }).lean(),
     firstMeasuredDay(sid),
     openingWindows(sid, from, to),
     PriceConfig.find({ site_id: sid }).select('valid_from water_per_liter').lean(),
     IntegrationDay.find({ site_id: sid, provider: 'mycarwash', date: { $gte: from, $lte: to } }).select('date counters').lean(),
+    linkedPrograms(sid),
   ]);
-  const washesByDay = new Map(washRows.map((w) => [w.date as string, washesOf(w.counters as Counter[])]));
+  const washesByDay = new Map(washRows.map((w) => [w.date as string, washesOf(w.counters as Counter[], linked)]));
   const firstMeasured = first;
 
   const days: WaterDay[] = [];
@@ -166,10 +167,41 @@ export async function waterOverview(siteId: string | Types.ObjectId, from: strin
   };
 }
 
-type Counter = { controller?: number; pos?: number };
-// All washes that day: the wash controller's count, or the till's when the controller reports 0
-export function washesOf(counters: Counter[] | undefined): number {
-  return (counters ?? []).reduce((s, c) => s + ((c.controller || c.pos) ?? 0), 0);
+type Counter = { number: number; controller?: number; pos?: number };
+
+// MyCarwash program numbers linked to a Glosiv program. Options such as DIPROF are not
+// washes and stay unlinked (same rule as the live counter).
+export async function linkedPrograms(siteId: string): Promise<Set<number>> {
+  const link = await SiteIntegration.findOne({ site_id: siteId, provider: 'mycarwash' }).select('program_map').lean();
+  return new Set(((link?.program_map as { number: number; program_id?: unknown }[] | undefined) ?? [])
+    .filter((p) => p.program_id).map((p) => p.number));
+}
+
+// Washes that day (linked programs): the wash controller's count, or the till's when the
+// controller reports 0
+export function washesOf(counters: Counter[] | undefined, linked: Set<number>): number {
+  return (counters ?? []).filter((c) => linked.has(c.number)).reduce((s, c) => s + ((c.controller || c.pos) ?? 0), 0);
+}
+
+export interface WashWaterPoint {
+  date: string;
+  perWash: number; // L per wasbeurt that day
+  average: number; // L per wasbeurt over that day and the 6 days before
+}
+
+// Liters per wasbeurt over time, on the days with both water and washes
+export function waterPerWashSeries(days: WaterDay[]): WashWaterPoint[] {
+  const known = days.filter((d) => (d.washes ?? 0) > 0);
+  return known.map((d) => {
+    const from = addDays(d.date, -6);
+    const week = known.filter((x) => x.date >= from && x.date <= d.date);
+    const washes = week.reduce((s, x) => s + (x.washes ?? 0), 0);
+    return {
+      date: d.date,
+      perWash: Math.round(d.total / (d.washes as number)),
+      average: Math.round(week.reduce((s, x) => s + x.total, 0) / washes),
+    };
+  });
 }
 
 export interface IngavePeriod {

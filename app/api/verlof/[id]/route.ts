@@ -1,21 +1,76 @@
 import { NextRequest, NextResponse } from 'next/server';
+import type { Types } from 'mongoose';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Verlof } from '@/lib/models';
-import { getSessionFromRequest } from '@/lib/session';
+import { Planning, User, Verlof } from '@/lib/models';
+import { getSessionFromRequest, type SessionPayload } from '@/lib/session';
+import { isManager } from '@/lib/permissions';
+import { afterResponse, sendPushToUser } from '@/lib/push';
+import { serializeVerlof } from '@/lib/verlof';
 
-// DELETE /api/verlof/[id] — remove a leave period (owner/developer only)
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+const fmt = (d: Date) => d.toISOString().slice(0, 10).split('-').reverse().join('/');
+
+// Owners handle the leave of people who work on one of their carwashes
+async function manages(session: SessionPayload, userId: unknown): Promise<boolean> {
+  if (session.role === 'developer') return true;
+  if (session.role !== 'owner') return false;
+  const user = await User.findById(userId).select('site_ids').lean();
+  // A removed account has no carwash left to check: its leave can still be cleaned up
+  return !user || ((user.site_ids as Types.ObjectId[]) ?? []).some((s) => session.siteIds.includes(String(s)));
+}
+
+// PATCH /api/verlof/[id] { status } — approve or refuse a request. Shifts already planned
+// in approved leave are removed, and the requester gets a notification.
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(req);
-  if (!session || (session.role !== 'owner' && session.role !== 'developer')) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!session || !isManager(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+
+  const { status } = (await req.json()) as { status?: string };
+  if (status !== 'goedgekeurd' && status !== 'geweigerd') {
+    return NextResponse.json({ error: 'Ongeldige status' }, { status: 400 });
   }
 
-  const { id } = await params;
   await dbConnect();
-  await Verlof.findByIdAndDelete(id);
+  const { id } = await params;
+  const current = await Verlof.findById(id).select('user_id').lean();
+  if (!current) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (!(await manages(session, current.user_id))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
+  // Only an open request: two managers deciding at once, the first one counts
+  const doc = await Verlof.findOneAndUpdate(
+    { _id: id, status: 'aangevraagd' },
+    { $set: { status, decided_by_name: session.name, decided_at: new Date() } },
+    { new: true },
+  );
+  if (!doc) return NextResponse.json({ error: 'Deze aanvraag is al behandeld.' }, { status: 409 });
+
+  if (status === 'goedgekeurd') {
+    await Planning.deleteMany({ user_id: doc.user_id, date: { $gte: doc.start_date, $lte: doc.end_date } });
+  }
+
+  const start = fmt(doc.start_date as Date);
+  const end = fmt(doc.end_date as Date);
+  afterResponse(sendPushToUser(String(doc.user_id), {
+    title: status === 'goedgekeurd' ? 'Verlof goedgekeurd' : 'Verlof geweigerd',
+    body: start === end ? start : `${start} tot ${end}`,
+    url: '/planning',
+  }));
+
+  return NextResponse.json(serializeVerlof(doc.toObject(), { userId: session.userId, manager: true }));
+}
+
+// DELETE /api/verlof/[id] — managers remove any leave; others withdraw their own open request
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const session = await getSessionFromRequest(req);
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  await dbConnect();
+  const { id } = await params;
+  const doc = await Verlof.findById(id);
+  if (!doc) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  const ownRequest = String(doc.user_id) === session.userId && doc.status === 'aangevraagd';
+  if (!ownRequest && !(await manages(session, doc.user_id))) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+  await doc.deleteOne();
   return NextResponse.json({ ok: true });
 }

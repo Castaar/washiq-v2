@@ -1,9 +1,11 @@
 import { cookies } from 'next/headers';
 import { NavBar } from '@/components/layout/NavBar/NavBar';
 import { PlanningPanel } from '@/components/planning/PlanningPanel/PlanningPanel';
-import type { Shift, PlanningEmployee, AgendaEventItem, VerlofItem } from '@/components/planning/PlanningPanel/PlanningPanel';
+import type { Shift, PlanningEmployee } from '@/components/planning/PlanningPanel/PlanningPanel';
 import { dbConnect } from '@/lib/db/mongoose';
 import { Site, Planning, User, AgendaEvent, Verlof } from '@/lib/models';
+import { serializeAgendaEvent, type AgendaEventItem } from '@/lib/agenda';
+import { APPROVED, colleagueIds, serializeVerlof, type VerlofItem } from '@/lib/verlof';
 import { getSession } from '@/lib/session';
 import { brusselsMonth, contractStatuses } from '@/lib/contract-hours';
 import type { Types } from 'mongoose';
@@ -55,18 +57,24 @@ export default async function PlanningPage({
       ...(!isOwner && session?.userId ? { user_id: session.userId } : {}),
     }).sort({ date: 1, start_time: 1 }).lean(),
     // Any employee account can be scheduled at any carwash, not just the
-    // sites they're currently assigned to — so fetch every employee.
+    // sites they're currently assigned to — so fetch every employee. Technicians are not
+    // scheduled, but their leave is entered here too.
     isOwner
-      ? User.find({ role: 'employee', is_demo: { $ne: true } }).select('_id name site_ids').lean()
+      ? User.find({ role: { $in: ['employee', 'technician'] }, is_demo: { $ne: true } }).select('_id name site_ids role').lean()
       : Promise.resolve([]),
     // Day-notes (VIP-behandeling, groepsboeking, ...) — visible to everyone,
     // not tied to a specific employee's shift.
     AgendaEvent.find({ site_id: siteId, date: { $gte: from, $lte: to } })
       .sort({ date: 1, time: 1 }).lean(),
-    // Verlof isn't site-scoped — an employee off work is off work everywhere.
+    // Verlof isn't site-scoped — an employee off work is off work everywhere. Managers get
+    // every open request too, however far ahead; others see their own requests and which
+    // colleagues have approved leave.
     isOwner
-      ? Verlof.find({ start_date: { $lte: to }, end_date: { $gte: from } }).sort({ start_date: 1 }).lean()
-      : Promise.resolve([]),
+      ? Verlof.find({ $or: [{ start_date: { $lte: to }, end_date: { $gte: from } }, { status: 'aangevraagd' }] }).sort({ start_date: 1 }).lean()
+      : Verlof.find({
+          end_date: { $gte: from },
+          $or: [{ ...APPROVED, user_id: { $in: await colleagueIds(userSiteIds) } }, { user_id: session?.userId }],
+        }).sort({ start_date: 1 }).lean(),
   ]);
 
   const nowMonth = brusselsMonth();
@@ -82,29 +90,26 @@ export default async function PlanningPage({
     note: (d.note as string) ?? '',
   }));
 
-  const employees: PlanningEmployee[] = (employeeDocs as { _id: Types.ObjectId; name: string; site_ids: Types.ObjectId[] }[]).map((u) => ({
+  const staff = employeeDocs as { _id: Types.ObjectId; name: string; site_ids: Types.ObjectId[]; role: string }[];
+  const toPerson = (u: (typeof staff)[number]): PlanningEmployee => ({
     id: u._id.toString(),
     name: u.name,
     siteIds: (u.site_ids ?? []).map((sid) => sid.toString()),
-  }));
+  });
+  const employees = staff.filter((u) => u.role === 'employee').map(toPerson);
+  const leavePeople = staff.map(toPerson).sort((a, b) => a.name.localeCompare(b.name));
 
-  const verlofItems: VerlofItem[] = verlofDocs.map((d) => ({
-    id: (d._id as Types.ObjectId).toString(),
-    userId: (d.user_id as Types.ObjectId).toString(),
-    userName: (d.user_name as string) ?? '',
-    startDate: (d.start_date as Date).toISOString().slice(0, 10),
-    endDate: (d.end_date as Date).toISOString().slice(0, 10),
-    note: (d.note as string) ?? '',
-  }));
+  const viewer = { userId: session?.userId ?? '', manager: isOwner };
+  const verlofItems: VerlofItem[] = verlofDocs.map((d) => serializeVerlof(d as Record<string, unknown>, viewer));
+  // Shifts (at any carwash) that approving a request would remove
+  const leaveShiftCounts: Record<string, number> = isOwner
+    ? Object.fromEntries(await Promise.all(verlofDocs.filter((d) => d.status === 'aangevraagd').map(async (d) => [
+        String(d._id),
+        await Planning.countDocuments({ user_id: d.user_id, date: { $gte: d.start_date, $lte: d.end_date } }),
+      ])))
+    : {};
 
-  const agendaEvents: AgendaEventItem[] = agendaDocs.map((d) => ({
-    id: (d._id as Types.ObjectId).toString(),
-    date: (d.date as Date).toISOString().slice(0, 10),
-    time: (d.time as string) ?? '',
-    text: d.text as string,
-    createdByName: (d.created_by_name as string) ?? '',
-    createdBy: (d.created_by as Types.ObjectId | undefined)?.toString() ?? '',
-  }));
+  const agendaEvents: AgendaEventItem[] = agendaDocs.map((d) => serializeAgendaEvent(d as Record<string, unknown>));
 
   // Deep-link from a push notification/dashboard click: ?week=<date> jumps
   // straight to that date's week instead of always showing the current one.
@@ -125,6 +130,8 @@ export default async function PlanningPage({
             currentUserId={session?.userId ?? ''}
             shifts={shifts}
             employees={employees}
+            leavePeople={leavePeople}
+            leaveShiftCounts={leaveShiftCounts}
             agendaEvents={agendaEvents}
             verlofItems={verlofItems}
             weekStart={weekStart}

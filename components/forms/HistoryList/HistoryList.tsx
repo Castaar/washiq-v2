@@ -44,6 +44,7 @@ interface HistoryListProps {
   startWaterCount?: number;
   siteId: string;
   energyBillsByMonth: Record<string, number>;
+  gasBillsByMonth?: Record<string, number>; // selfcarwash
   isSelfcarwash?: boolean;
   counterResets?: CounterReset[];
   // Day the start counts belong to (a takeover's stats_from), for the oldest entry
@@ -69,6 +70,7 @@ function EntryRow({
   previousWaterUsage = null,
   siteId,
   initialElectricityAmount,
+  initialGasAmount,
   isSelfcarwash = false,
   counterResets = [],
 }: {
@@ -81,6 +83,7 @@ function EntryRow({
   previousWaterUsage?: number | null;
   siteId: string;
   initialElectricityAmount: number | undefined;
+  initialGasAmount: number | undefined;
   isSelfcarwash?: boolean;
 }) {
   const router = useRouter();
@@ -100,6 +103,7 @@ function EntryRow({
   const [electricityAmount, setElectricityAmount] = useState(
     initialElectricityAmount != null ? String(initialElectricityAmount) : '',
   );
+  const [gasAmount, setGasAmount] = useState(initialGasAmount != null ? String(initialGasAmount) : '');
   const [newWaterTellerstand, setNewWaterTellerstand] = useState(String(entry.waterTellerstand ?? 0));
   const [revenue, setRevenue] = useState(entry.revenue != null ? String(entry.revenue) : '');
   const [programCounts, setProgramCounts] = useState<Record<string, string>>(
@@ -212,7 +216,8 @@ function EntryRow({
       });
       if (!res.ok) { setError(t('opslaanMislukt')); return; }
 
-      if (electricityAmount.trim() !== '') {
+      const withGas = isSelfcarwash && gasAmount.trim() !== '';
+      if (electricityAmount.trim() !== '' || withGas) {
         await fetch('/api/energy-bills', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -220,7 +225,8 @@ function EntryRow({
             siteId,
             year: monday.getUTCFullYear(),
             month: monday.getUTCMonth() + 1,
-            amount_euro: parseFloat(electricityAmount) || 0,
+            ...(electricityAmount.trim() !== '' ? { amount_euro: parseFloat(electricityAmount) || 0 } : {}),
+            ...(withGas ? { gas_euro: parseFloat(gasAmount) || 0 } : {}),
           }),
         });
       }
@@ -271,6 +277,12 @@ function EntryRow({
             <span className={styles.summaryLabel}>{t('elektriciteit')}</span>
             {initialElectricityAmount != null ? `€${initialElectricityAmount.toLocaleString(loc, { maximumFractionDigits: 2 })}` : '—'}
           </span>
+          {isSelfcarwash && (
+            <span className={styles.summaryItem}>
+              <span className={styles.summaryLabel}>{t('aardgas')}</span>
+              {initialGasAmount != null ? `€${initialGasAmount.toLocaleString(loc, { maximumFractionDigits: 2 })}` : '—'}
+            </span>
+          )}
           {entry.revenue != null && (
             <span className={styles.summaryItem}>
               <span className={styles.summaryLabel}>{tIn('omzet')}</span>
@@ -377,6 +389,23 @@ function EntryRow({
                   </div>
                 </div>
               </div>
+
+              {isSelfcarwash && (
+                <div className={styles.editSection}>
+                  <p className={styles.editSectionTitle}>{tIn('gasfactuur')}</p>
+                  <div className={styles.fieldsRow}>
+                    <div className={styles.fieldGroup}>
+                      <label className={styles.fieldLabel}>{tIn('bedrag')}</label>
+                      <input
+                        className={styles.input}
+                        type="number"
+                        value={gasAmount}
+                        onChange={(e) => setGasAmount(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className={styles.editSection}>
                 <p className={styles.editSectionTitle}>{tIn('omzet')}</p>
@@ -499,7 +528,7 @@ function EntryRow({
 }
 
 // ── Main list ─────────────────────────────────────────────────
-export function HistoryList({ entries, programs, startCarCount = 0, startWaterCount = 0, siteId, energyBillsByMonth, isSelfcarwash = false, counterResets = [], startDay = '0000-00-00' }: HistoryListProps) {
+export function HistoryList({ entries, programs, startCarCount = 0, startWaterCount = 0, siteId, energyBillsByMonth, gasBillsByMonth = {}, isSelfcarwash = false, counterResets = [], startDay = '0000-00-00' }: HistoryListProps) {
   const t = useTranslations('historiek.list');
   const loc = useLocale() === 'fr' ? 'fr-BE' : 'nl-BE';
   if (entries.length === 0) {
@@ -526,6 +555,7 @@ export function HistoryList({ entries, programs, startCarCount = 0, startWaterCo
             previousWaterUsage={i < entries.length - 1 ? entries[i + 1].waterLiters : null}
             siteId={siteId}
             initialElectricityAmount={energyBillsByMonth[billKey]}
+            initialGasAmount={gasBillsByMonth[billKey]}
             isSelfcarwash={isSelfcarwash}
           />
         );

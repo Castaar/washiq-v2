@@ -30,7 +30,7 @@ export async function PATCH(
   if (!doc) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   const isManager = ['owner', 'developer', 'technician'].includes(session.role);
-  const onSite = session.role === 'developer' || session.role === 'technician' || session.siteIds.includes(String(doc.site_id));
+  const onSite = session.role === 'developer' || session.siteIds.includes(String(doc.site_id));
   if (!onSite || (!isManager && status !== 'geleverd')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }

@@ -2,28 +2,38 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
 import { AgendaEvent } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
+import { canAccessSite, canModify } from '@/lib/permissions';
+import { agendaFields, serializeAgendaEvent, type AgendaInput } from '@/lib/agenda';
 
-// DELETE /api/agenda/[id] — remove a day-note. Owner/developer can remove
-// any; anyone else only the one they created themselves.
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+// An owner/developer may change or remove any item of their carwashes; anyone else only
+// the ones they created themselves.
+async function findModifiable(req: NextRequest, id: string) {
   const session = await getSessionFromRequest(req);
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const { id } = await params;
+  if (!session) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
   await dbConnect();
-
-  const isOwner = session.role === 'owner' || session.role === 'developer';
-  if (!isOwner) {
-    const doc = await AgendaEvent.findById(id).select('created_by').lean();
-    if (!doc || (doc.created_by as { toString(): string } | undefined)?.toString() !== session.userId) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+  const doc = await AgendaEvent.findById(id);
+  if (!doc) return { error: NextResponse.json({ error: 'Not found' }, { status: 404 }) };
+  if (!canAccessSite(session, String(doc.site_id)) || !canModify(session, doc.created_by)) {
+    return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
   }
+  return { doc };
+}
 
-  await AgendaEvent.findByIdAndDelete(id);
+// PATCH /api/agenda/[id] — change an agenda item (all fields are sent)
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { doc, error } = await findModifiable(req, (await params).id);
+  if (error) return error;
+  const fields = agendaFields((await req.json()) as AgendaInput);
+  if (!fields) return NextResponse.json({ error: 'Vul alle verplichte velden in' }, { status: 400 });
+  doc.set(fields);
+  await doc.save();
+  return NextResponse.json(serializeAgendaEvent(doc.toObject()));
+}
 
+// DELETE /api/agenda/[id]
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { doc, error } = await findModifiable(req, (await params).id);
+  if (error) return error;
+  await doc.deleteOne();
   return NextResponse.json({ ok: true });
 }

@@ -22,7 +22,8 @@
     "developerPaneel": "Developer paneel",
     "toevoegen": "Toevoegen",
     "terug": "Terug",
-    "uitloggen": "Uitloggen"
+    "uitloggen": "Uitloggen",
+    "leveranciers": "Leveranciers"
   },
   "login": {
     "locatieSite": "Locatie / site",
@@ -121,7 +122,6 @@
     "bevestigOpzeggen": "Toegang van \"{name}\" tot deze carwash opzeggen?",
     "nieuweGebruikerToevoegen": "Nieuwe gebruiker toevoegen",
     "vulAlleVelden": "Vul naam, e-mailadres en wachtwoord in.",
-    "krijgtToegangTot": "Krijgt toegang tot al je carwashes: {sites}.",
     "onderhoudInstallatie": "Onderhoud installatie",
     "teLaat": "Te laat",
     "inOrde": "In orde",
@@ -167,7 +167,9 @@
     "vulAchternaamIn": "Vul je achternaam in",
     "voorEnAchternaamNodig": "Vul voornaam en achternaam in",
     "opslaan": "Opslaan",
-    "opslaanMislukt": "Opslaan mislukt"
+    "opslaanMislukt": "Opslaan mislukt",
+    "toegangTot": "Toegang tot:",
+    "kiesCarwash": "Kies minstens één carwash."
   },
   "notificaties": {
     "ingeschakeld": "Meldingen zijn ingeschakeld.",
@@ -526,7 +528,8 @@
     "itemsTotaal": "{count} items totaal",
     "verwijderdCount": "{count} verwijderd",
     "toonAlleItems": "Toon alle {count} items",
-    "verwijderdToonAlles": "{count} verwijderd · Toon alles ({total})"
+    "verwijderdToonAlles": "{count} verwijderd · Toon alles ({total})",
+    "alleBestellingen": "Alle bestellingen"
   },
   "dagfiches": {
     "geenDagfiches": "Geen dagfiches gevonden voor de afgelopen 30 dagen.",
@@ -787,7 +790,9 @@
       "geannuleerd": "Geannuleerd door {name}"
     },
     "statusWijzigen": "Status wijzigen",
-    "markeerGeleverd": "✓ Geleverd"
+    "markeerGeleverd": "✓ Geleverd",
+    "groepNogTeBestellen": "Nog te bestellen",
+    "groepAlBesteld": "Al besteld"
   },
   "planning": {
     "dagKort": {
@@ -814,7 +819,6 @@
     "opslaanMisluktOpnieuw": "Opslaan mislukt, probeer opnieuw",
     "geenVerbinding": "Geen verbinding, probeer opnieuw",
     "agenda": "Agenda",
-    "agendaPlaceholderMedewerker": "Bv. Interieur-afspraak 14u",
     "agendaItemToevoegen": "+ Agenda-item toevoegen",
     "mijnWerkschema": "Mijn werkschema",
     "geenShiftenKomend": "Geen geplande shiften voor de komende 2 weken.",
@@ -824,7 +828,6 @@
     "verlofVerwijderen": "Verlof verwijderen",
     "medewerkerKiezen": "Medewerker...",
     "plusVerlof": "+ Verlof",
-    "agendaItemVerwijderen": "Agenda-item verwijderen",
     "agendaPlaceholder": "bv. VIP-behandeling",
     "plusAgendaItem": "+ Agenda-item",
     "geenShiftenGepland": "Geen shiften gepland",
@@ -846,7 +849,42 @@
     "optioneel": "Optioneel",
     "opslaanBezig": "Opslaan...",
     "dagenInPeriode": "{dagen, plural, one {# dag} other {# dagen}} · {weekend, plural, one {# weekenddag} other {# weekenddagen}}",
-    "weekendDagenUitleg": "Weekenddagen ingepland in de laatste 4 weken. ⚠ vanaf 4 weekenddagen."
+    "weekendDagenUitleg": "Weekenddagen ingepland in de laatste 4 weken. ⚠ vanaf 4 weekenddagen.",
+    "agendaNieuw": "Nieuw agenda-item",
+    "agendaWijzigen": "Agenda-item bewerken",
+    "agendaSoort": "Soort",
+    "agendaVerwijderVraag": "Dit agenda-item verwijderen?",
+    "soort": {
+      "interieur": "Interieur",
+      "algemeen": "Algemeen"
+    },
+    "uur": "Uur",
+    "klantNaam": "Naam klant",
+    "telefoon": "Telefoonnummer",
+    "typeWagen": "Type wagen",
+    "typeWagenVb": "bv. Volvo XC60",
+    "behandeling": "Type behandeling",
+    "behandelingVb": "bv. volledig interieur",
+    "omschrijving": "Omschrijving",
+    "opmerkingOptioneel": "Opmerking (optioneel)",
+    "totEnMet": "Tot en met",
+    "verlofAanvragen": "Verlof aanvragen",
+    "verlofVersturen": "Aanvraag versturen",
+    "verlofVerstuurd": "Aanvraag verstuurd. Je krijgt een melding zodra ze behandeld is.",
+    "verlofBezet": "In deze periode heeft al verlof: {names}.",
+    "verlofEigen": "Je hebt in deze periode al verlof of een aanvraag.",
+    "verlofIntrekken": "Intrekken",
+    "verlofCollegas": "Wie heeft al verlof",
+    "verlofNiemand": "Nog niemand heeft verlof.",
+    "verlofStatus": {
+      "aangevraagd": "Wacht op goedkeuring",
+      "goedgekeurd": "Goedgekeurd",
+      "geweigerd": "Geweigerd"
+    },
+    "verlofAanvragenOpen": "Verlofaanvragen ({count})",
+    "verlofGoedkeuren": "Goedkeuren",
+    "verlofWeigeren": "Weigeren",
+    "verlofShiften": "{count, plural, one {# geplande shift wordt verwijderd} other {# geplande shiften worden verwijderd}} bij goedkeuren."
   },
   "technieker": {
     "taakToevoegen": "+ Taak toevoegen",
@@ -964,7 +1002,9 @@
     "wasbeurtenVandaag": "Vandaag tot nu: {count} wasbeurten",
     "wasbeurtenDag": "{count} wasbeurten deze dag",
     "mycarwashBijgewerkt": "MyCarwash · bijgewerkt {tijd}",
-    "tellerKort": "teller {waarde}"
+    "tellerKort": "teller {waarde}",
+    "kostGas": "Aardgas",
+    "verlofAanvraag": "{name} vraagt verlof"
   },
   "washPrograms": {
     "confirmVerwijderen": "Programma \"{name}\" verwijderen?",
@@ -1261,7 +1301,8 @@
       "leeg": "Nog geen ingaves gevonden voor deze carwash.",
       "beginsaldo": "Beginsaldo",
       "standTeller": "Stand teller",
-      "wagensAantal": "{count} wagens"
+      "wagensAantal": "{count} wagens",
+      "aardgas": "Aardgas"
     },
     "totaalPerWasbeurtTitle": "Totale kostprijs per wasbeurt — {site}",
     "totaalPerWasbeurtSub": "Water, energie, chemie en doekjes samen, in euro per wasbeurt per maandelijkse ingave. Zonder energiefactuur voor die maand ligt het totaal lager.",
@@ -1307,7 +1348,8 @@
     "waterHoogBevestig": "Het waterverbruik wordt {verbruik} m³, veel meer dan de vorige periode ({vorige} m³). Klopt de tellerstand, bv. niet een cijfer te veel of zonder komma? Toch opslaan?",
     "waterAutomatisch": "Automatisch: vorige stand + wat de Shayp-meter in deze periode mat.",
     "zelfAanpassen": "Zelf aanpassen",
-    "tellerAutomatisch": "Automatisch: vorige stand + de wasbeurten die MyCarwash in deze periode telde."
+    "tellerAutomatisch": "Automatisch: vorige stand + de wasbeurten die MyCarwash in deze periode telde.",
+    "gasfactuur": "Aardgasfactuur"
   },
   "handleiding": {
     "introTitle": "Welkom bij Glosiv",
@@ -1684,7 +1726,12 @@
     "nietVolledig": "meter mat niet de hele periode",
     "geenStadswater": "Geen stadswater gemeten sinds {date}. Draait de carwash op put- of recyclagewater, of staat de hoofdkraan dicht? Dan is dit normaal; anders: kijk de meter na.",
     "vandaagTotNu": "Vandaag tot nu",
-    "totUur": "(tot {uur}u)"
+    "totUur": "(tot {uur}u)",
+    "gwcTitel": "GWC: water per wasbeurt in de tijd",
+    "gwcUitleg": "Per dag en gemiddeld over 7 dagen, voor de laatste 90 dagen.",
+    "gwcDag": "Per dag",
+    "gwcGemiddelde": "Gemiddeld over 7 dagen",
+    "gwcAfgekapt": "Uitschieters vallen buiten de grafiek; de hoogste dag was {liters} L per wasbeurt."
   },
   "voorJou": {
     "titel": "Voor jou",
@@ -1718,7 +1765,7 @@
   },
   "liveWater": {
     "titel": "Water per wasbeurt vandaag",
-    "tankLabel": "Watertank: water per wasbeurt vandaag tegenover het gemiddelde",
+    "tankLabel": "Watertank: water per wasbeurt tegenover het gemiddelde",
     "gemKort": "norm.",
     "vandaagDetail": "{liters} L voor {wasbeurten} wasbeurten",
     "nogGeenWasbeurten": "Nog geen wasbeurten vandaag",
@@ -1726,7 +1773,12 @@
     "gemiddelde": "Normaal (30 d.) {gem} L",
     "waterTot": "Water tot {uur}u",
     "bijgewerkt": "bijgewerkt {tijd}",
-    "putwater": "Draait op putwater: enkel het stadswater wordt gemeten."
+    "putwater": "Draait op putwater: enkel het stadswater wordt gemeten.",
+    "naam": "GWC · Glosiv Water Control",
+    "titelDag": "Water per wasbeurt op {dag}",
+    "geenMeting": "Geen watermeting op deze dag",
+    "geenWasbeurten": "Geen wasbeurten op deze dag",
+    "bekijkGrafiek": "Grafiek in de tijd"
   },
   "planningOverzicht": {
     "titel": "Uren {periode}",
@@ -1803,6 +1855,30 @@
       "deels": "Deels geleverd",
       "geleverd": "Geleverd",
       "afgesloten": "Afgesloten"
+    }
+  },
+  "leveranciers": {
+    "titel": "Leveranciers",
+    "uitleg": "Gegevens van al je leveranciers, gedeeld over al je carwashes.",
+    "toevoegen": "+ Leverancier toevoegen",
+    "nieuw": "Nieuwe leverancier",
+    "wijzigen": "Leverancier bewerken",
+    "zoeken": "Zoek leverancier",
+    "leeg": "Nog geen leveranciers. Voeg de eerste toe.",
+    "nietsGevonden": "Geen leverancier gevonden.",
+    "opslaanMislukt": "Opslaan mislukt, probeer opnieuw",
+    "verwijderVraag": "{name} verwijderen?",
+    "veld": {
+      "name": "Naam",
+      "products": "Wat leveren ze",
+      "contactName": "Contactpersoon",
+      "phone": "Telefoon",
+      "email": "E-mail",
+      "website": "Website",
+      "address": "Adres",
+      "customerNumber": "Klantnummer",
+      "vatNumber": "Btw-nummer",
+      "note": "Opmerking"
     }
   }
 }

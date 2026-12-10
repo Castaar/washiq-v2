@@ -32,7 +32,7 @@ export interface SupplierOrderData {
 type SessionLike = { role: string; siteIds: string[] };
 
 export function onSite(session: SessionLike, siteId: string): boolean {
-  return session.role === 'developer' || session.role === 'technician' || session.siteIds.includes(siteId);
+  return session.role === 'developer' || session.siteIds.includes(siteId);
 }
 
 // Owner, developer and technician place and manage orders; everyone on the site sees them

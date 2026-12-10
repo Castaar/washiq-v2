@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import type { LiveUsage } from '@/lib/live-usage';
 import styles from './LiveWaterTank.module.scss';
 
 const REFRESH_MS = 15 * 60 * 1000;
 
-// A drawn water tank: the water level shows today's liters per wasbeurt against the
-// 30-day average (dashed line). Refreshes every 15 minutes, and when the page comes
-// back into view.
+// Glosiv Water Control (GWC), a drawn water tank: the water level shows the liters per
+// wasbeurt of the viewed day against the 30-day average (dashed line). Today's tank
+// refreshes every 15 minutes, and when the page comes back into view.
 export function LiveWaterTank({ siteId, initial }: { siteId: string; initial: LiveUsage }) {
   const t = useTranslations('liveWater');
   const loc = useLocale() === 'fr' ? 'fr-BE' : 'nl-BE';
@@ -18,6 +19,7 @@ export function LiveWaterTank({ siteId, initial }: { siteId: string; initial: Li
   useEffect(() => { setData(initial); }, [initial]);
 
   useEffect(() => {
+    if (!initial.isToday) return; // a past day no longer changes
     let stopped = false;
     async function refresh() {
       try {
@@ -33,7 +35,7 @@ export function LiveWaterTank({ siteId, initial }: { siteId: string; initial: Li
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { stopped = true; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
-  }, [siteId]);
+  }, [siteId, initial.isToday]);
 
   const per = data.litersPerWash;
   const avg = data.avgLitersPerWash;
@@ -46,6 +48,7 @@ export function LiveWaterTank({ siteId, initial }: { siteId: string; initial: Li
   const tone = ratio === null || data.wellWater ? 'normal' : ratio > 1.5 ? 'alert' : ratio > 1.2 ? 'warn' : 'normal';
   const diffPct = ratio !== null ? Math.round((ratio - 1) * 100) : null;
   const fmt = (n: number) => Math.round(n).toLocaleString(loc);
+  const dayLabel = new Date(`${data.day}T12:00:00Z`).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const updated = data.updatedAt
     ? new Date(data.updatedAt).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' })
     : null;
@@ -95,14 +98,15 @@ export function LiveWaterTank({ siteId, initial }: { siteId: string; initial: Li
       </svg>
 
       <div className={styles.text}>
-        <span className={styles.label}>{t('titel')}</span>
+        <span className={styles.brand}>{t('naam')}</span>
+        <span className={styles.label}>{data.isToday ? t('titel') : t('titelDag', { dag: dayLabel })}</span>
         <span className={styles.value}>
           {per !== null ? <>{fmt(per)}<span className={styles.unit}> L</span></> : '—'}
         </span>
         <span className={styles.sub}>
           {per !== null
             ? t('vandaagDetail', { liters: fmt(data.waterLiters), wasbeurten: fmt(data.washes) })
-            : t('nogGeenWasbeurten')}
+            : !data.measured ? t('geenMeting') : data.isToday ? t('nogGeenWasbeurten') : t('geenWasbeurten')}
         </span>
         {data.wellWater ? (
           <span className={styles.compare}>{t('putwater')}</span>
@@ -117,6 +121,7 @@ export function LiveWaterTank({ siteId, initial }: { siteId: string; initial: Li
           {data.waterUntilHour !== null && t('waterTot', { uur: data.waterUntilHour })}
           {updated && `${data.waterUntilHour !== null ? ' · ' : ''}${t('bijgewerkt', { tijd: updated })}`}
         </span>
+        <Link href={`/water?site=${siteId}&m=${data.day.slice(0, 7)}#gwc`} className={styles.chartLink}>{t('bekijkGrafiek')} →</Link>
       </div>
     </div>
   );

@@ -174,8 +174,32 @@
 
 .userRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
+}
+
+// Carwashes a user can see: on its own line under the user's details
+.siteAccess {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.siteAccessLabel {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.siteCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--color-text-primary);
+  cursor: pointer;
 }
 
 .contractField {

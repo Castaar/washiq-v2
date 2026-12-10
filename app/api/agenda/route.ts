@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
 import { AgendaEvent } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
-import type { Types } from 'mongoose';
+import { canAccessSite } from '@/lib/permissions';
+import { agendaFields, serializeAgendaEvent, type AgendaInput } from '@/lib/agenda';
 
 // GET /api/agenda?siteId=xxx&from=YYYY-MM-DD&to=YYYY-MM-DD
 export async function GET(req: NextRequest) {
@@ -13,6 +14,8 @@ export async function GET(req: NextRequest) {
   const fromParam = req.nextUrl.searchParams.get('from');
   const toParam = req.nextUrl.searchParams.get('to');
   if (!siteId) return NextResponse.json({ error: 'siteId required' }, { status: 400 });
+  // Items can hold a customer's name and phone number
+  if (!canAccessSite(session, siteId)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   await dbConnect();
 
@@ -25,48 +28,27 @@ export async function GET(req: NextRequest) {
     .sort({ date: 1, time: 1 })
     .lean();
 
-  return NextResponse.json(
-    docs.map((d) => ({
-      id: (d._id as Types.ObjectId).toString(),
-      siteId: (d.site_id as Types.ObjectId).toString(),
-      date: (d.date as Date).toISOString().slice(0, 10),
-      time: d.time ?? '',
-      text: d.text,
-      createdByName: d.created_by_name ?? '',
-      createdBy: (d.created_by as Types.ObjectId | undefined)?.toString() ?? '',
-    })),
-  );
+  return NextResponse.json(docs.map((d) => serializeAgendaEvent(d as Record<string, unknown>)));
 }
 
-// POST /api/agenda — add a day-note (any logged-in role, e.g. an employee
+// POST /api/agenda — add an agenda item (any logged-in role, e.g. an employee
 // noting an appointment they booked for a customer)
 export async function POST(req: NextRequest) {
   const session = await getSessionFromRequest(req);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = (await req.json()) as { siteId: string; date: string; time?: string; text: string };
-  if (!body.siteId || !body.date || !body.text?.trim()) {
-    return NextResponse.json({ error: 'siteId, date and text required' }, { status: 400 });
-  }
+  const body = (await req.json()) as AgendaInput & { siteId?: string };
+  const fields = agendaFields(body);
+  if (!body.siteId || !fields) return NextResponse.json({ error: 'Vul alle verplichte velden in' }, { status: 400 });
+  if (!canAccessSite(session, body.siteId)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   await dbConnect();
-
   const doc = await AgendaEvent.create({
+    ...fields,
     site_id: body.siteId,
-    date: new Date(body.date),
-    time: body.time?.trim() ?? '',
-    text: body.text.trim(),
     created_by: session.userId,
     created_by_name: session.name,
   });
 
-  return NextResponse.json({
-    id: (doc._id as Types.ObjectId).toString(),
-    siteId: body.siteId,
-    date: body.date,
-    time: doc.time,
-    text: doc.text,
-    createdByName: doc.created_by_name,
-    createdBy: session.userId,
-  }, { status: 201 });
+  return NextResponse.json(serializeAgendaEvent(doc.toObject()), { status: 201 });
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
 import { Planning, Verlof } from '@/lib/models';
+import { APPROVED } from '@/lib/verlof';
 import { getSessionFromRequest } from '@/lib/session';
 import { sendPushToUser, afterResponse } from '@/lib/push';
 import type { Types } from 'mongoose';
@@ -73,6 +74,7 @@ export async function POST(req: NextRequest) {
   // not just in the UI, since the API can be called directly.
   const date = new Date(body.date);
   const onLeave = await Verlof.findOne({
+    ...APPROVED,
     user_id: body.userId,
     start_date: { $lte: date },
     end_date: { $gte: date },

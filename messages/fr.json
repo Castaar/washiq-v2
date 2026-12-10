@@ -8,7 +8,8 @@
     "logboek": "Journal",
     "leveringen": "Livraisons",
     "account": "Compte",
-    "hoofdnavigatie": "Navigation principale"
+    "hoofdnavigatie": "Navigation principale",
+    "leveranciers": "Fournisseurs"
   },
   "login": {
     "locatieSite": "Emplacement / site",
@@ -294,7 +295,9 @@
       "geannuleerd": "Annulé par {name}"
     },
     "statusWijzigen": "Modifier le statut",
-    "markeerGeleverd": "✓ Livré"
+    "markeerGeleverd": "✓ Livré",
+    "groepNogTeBestellen": "À commander",
+    "groepAlBesteld": "Déjà commandé"
   },
   "planning": {
     "dagKort": {
@@ -321,7 +324,6 @@
     "opslaanMisluktOpnieuw": "Échec de l’enregistrement, veuillez réessayer",
     "geenVerbinding": "Pas de connexion, veuillez réessayer",
     "agenda": "Agenda",
-    "agendaPlaceholderMedewerker": "P. ex. rendez-vous intérieur 14 h",
     "agendaItemToevoegen": "+ Ajouter un élément à l’agenda",
     "mijnWerkschema": "Mon horaire",
     "geenShiftenKomend": "Aucun shift prévu pour les 2 prochaines semaines.",
@@ -331,7 +333,6 @@
     "verlofVerwijderen": "Supprimer le congé",
     "medewerkerKiezen": "Employé...",
     "plusVerlof": "+ Congé",
-    "agendaItemVerwijderen": "Supprimer l’élément de l’agenda",
     "agendaPlaceholder": "p. ex. traitement VIP",
     "plusAgendaItem": "+ Agenda",
     "geenShiftenGepland": "Aucun shift prévu",
@@ -353,7 +354,42 @@
     "optioneel": "Facultatif",
     "opslaanBezig": "Enregistrement...",
     "dagenInPeriode": "{dagen, plural, one {# jour} other {# jours}} · {weekend, plural, one {# jour de week-end} other {# jours de week-end}}",
-    "weekendDagenUitleg": "Jours de week-end planifiés sur les 4 dernières semaines. ⚠ à partir de 4 jours de week-end."
+    "weekendDagenUitleg": "Jours de week-end planifiés sur les 4 dernières semaines. ⚠ à partir de 4 jours de week-end.",
+    "agendaNieuw": "Nouvel élément d’agenda",
+    "agendaWijzigen": "Modifier l’élément d’agenda",
+    "agendaSoort": "Type",
+    "agendaVerwijderVraag": "Supprimer cet élément d’agenda ?",
+    "soort": {
+      "interieur": "Intérieur",
+      "algemeen": "Général"
+    },
+    "uur": "Heure",
+    "klantNaam": "Nom du client",
+    "telefoon": "Numéro de téléphone",
+    "typeWagen": "Type de voiture",
+    "typeWagenVb": "p. ex. Volvo XC60",
+    "behandeling": "Type de traitement",
+    "behandelingVb": "p. ex. intérieur complet",
+    "omschrijving": "Description",
+    "opmerkingOptioneel": "Remarque (facultatif)",
+    "totEnMet": "Jusqu’au (inclus)",
+    "verlofAanvragen": "Demander un congé",
+    "verlofVersturen": "Envoyer la demande",
+    "verlofVerstuurd": "Demande envoyée. Vous recevrez une notification dès qu’elle est traitée.",
+    "verlofBezet": "Déjà en congé pendant cette période : {names}.",
+    "verlofEigen": "Vous avez déjà un congé ou une demande pour cette période.",
+    "verlofIntrekken": "Retirer",
+    "verlofCollegas": "Qui est déjà en congé",
+    "verlofNiemand": "Personne n’est encore en congé.",
+    "verlofStatus": {
+      "aangevraagd": "En attente d’approbation",
+      "goedgekeurd": "Approuvé",
+      "geweigerd": "Refusé"
+    },
+    "verlofAanvragenOpen": "Demandes de congé ({count})",
+    "verlofGoedkeuren": "Approuver",
+    "verlofWeigeren": "Refuser",
+    "verlofShiften": "{count, plural, one {# shift prévu sera supprimé} other {# shifts prévus seront supprimés}} en cas d’approbation."
   },
   "technieker": {
     "taakToevoegen": "+ Ajouter une tâche",
@@ -505,7 +541,9 @@
     "wasbeurtenVandaag": "Aujourd’hui jusqu’à présent : {count} lavages",
     "wasbeurtenDag": "{count} lavages ce jour-là",
     "mycarwashBijgewerkt": "MyCarwash · mis à jour {tijd}",
-    "tellerKort": "compteur {waarde}"
+    "tellerKort": "compteur {waarde}",
+    "kostGas": "Gaz naturel",
+    "verlofAanvraag": "{name} demande un congé"
   },
   "incidenten": {
     "ehboRapport": "Rapport premiers secours",
@@ -526,7 +564,6 @@
     "elkeWassingen": "Tous les {count} lavages",
     "foutStatus": "Erreur ({status}) — veuillez réessayer.",
     "jaarlijks": "{date} (annuel)",
-    "krijgtToegangTot": "Reçoit l’accès à tous vos carwashs : {sites}.",
     "laatste": "Dernier : {label}",
     "tekensNodig": "Encore {count} caractère(s) nécessaire(s) (minimum 6).",
     "toegevoegd": "{name} a été ajouté.",
@@ -543,7 +580,9 @@
     "voorEnAchternaamNodig": "Indiquez le prénom et le nom",
     "opslaan": "Enregistrer",
     "opslaanMislukt": "Échec de l’enregistrement",
-    "opgeslagen": "Enregistré"
+    "opgeslagen": "Enregistré",
+    "toegangTot": "Accès à :",
+    "kiesCarwash": "Choisissez au moins un carwash."
   },
   "washPrograms": {
     "confirmVerwijderen": "Supprimer le programme « {name} » ?",
@@ -840,7 +879,8 @@
       "leeg": "Aucune saisie trouvée pour ce carwash.",
       "beginsaldo": "Solde de départ",
       "standTeller": "Compteur",
-      "wagensAantal": "{count} voitures"
+      "wagensAantal": "{count} voitures",
+      "aardgas": "Gaz naturel"
     },
     "totaalPerWasbeurtTitle": "Coût total par lavage — {site}",
     "totaalPerWasbeurtSub": "Eau, énergie, chimie et chiffons ensemble, en euros par lavage pour chaque saisie mensuelle. Sans facture d’énergie pour ce mois, le total est plus bas.",
@@ -886,7 +926,8 @@
     "waterHoogBevestig": "La consommation d’eau devient {verbruik} m³, bien plus que la période précédente ({vorige} m³). Le relevé est-il correct (pas un chiffre de trop, virgule oubliée) ? Enregistrer quand même ?",
     "waterAutomatisch": "Automatique : relevé précédent + ce que le compteur Shayp a mesuré sur cette période.",
     "zelfAanpassen": "Modifier moi-même",
-    "tellerAutomatisch": "Automatique : relevé précédent + les lavages comptés par MyCarwash sur cette période."
+    "tellerAutomatisch": "Automatique : relevé précédent + les lavages comptés par MyCarwash sur cette période.",
+    "gasfactuur": "Facture de gaz naturel"
   },
   "handleiding": {
     "introTitle": "Bienvenue dans Glosiv",
@@ -1104,7 +1145,8 @@
     "itemsTotaal": "{count} éléments au total",
     "toonAlleItems": "Afficher les {count} éléments",
     "verwijderdCount": "{count} supprimé(s)",
-    "verwijderdToonAlles": "{count} supprimé(s) · Tout afficher ({total})"
+    "verwijderdToonAlles": "{count} supprimé(s) · Tout afficher ({total})",
+    "alleBestellingen": "Toutes les commandes"
   },
   "brushes": {
     "laatsteTextiel": "Dernier textile : {date}",
@@ -1306,7 +1348,12 @@
     "nietVolledig": "compteur pas actif toute la période",
     "geenStadswater": "Aucune eau de ville mesurée depuis le {date}. Le car-wash tourne sur l’eau de puits ou recyclée, ou la vanne principale est fermée ? Alors c’est normal ; sinon : vérifiez le compteur.",
     "vandaagTotNu": "Aujourd’hui jusqu’à présent",
-    "totUur": "(jusqu’à {uur}h)"
+    "totUur": "(jusqu’à {uur}h)",
+    "gwcTitel": "GWC : eau par lavage dans le temps",
+    "gwcUitleg": "Par jour et en moyenne sur 7 jours, pour les 90 derniers jours.",
+    "gwcDag": "Par jour",
+    "gwcGemiddelde": "Moyenne sur 7 jours",
+    "gwcAfgekapt": "Les pics dépassent le graphique ; le jour le plus élevé était de {liters} L par lavage."
   },
   "voorJou": {
     "titel": "Pour vous",
@@ -1346,7 +1393,7 @@
   },
   "liveWater": {
     "titel": "Eau par lavage aujourd’hui",
-    "tankLabel": "Réservoir : eau par lavage aujourd’hui par rapport à la moyenne",
+    "tankLabel": "Réservoir : eau par lavage par rapport à la moyenne",
     "gemKort": "norm.",
     "vandaagDetail": "{liters} L pour {wasbeurten} lavages",
     "nogGeenWasbeurten": "Pas encore de lavages aujourd’hui",
@@ -1354,7 +1401,12 @@
     "gemiddelde": "Normal (30 j) {gem} L",
     "waterTot": "Eau jusqu’à {uur}h",
     "bijgewerkt": "mis à jour {tijd}",
-    "putwater": "Fonctionne à l’eau de puits : seule l’eau de ville est mesurée."
+    "putwater": "Fonctionne à l’eau de puits : seule l’eau de ville est mesurée.",
+    "naam": "GWC · Glosiv Water Control",
+    "titelDag": "Eau par lavage le {dag}",
+    "geenMeting": "Pas de mesure d’eau ce jour-là",
+    "geenWasbeurten": "Pas de lavages ce jour-là",
+    "bekijkGrafiek": "Graphique dans le temps"
   },
   "planningOverzicht": {
     "titel": "Heures {periode}",
@@ -1431,6 +1483,30 @@
       "deels": "Partiellement livré",
       "geleverd": "Livré",
       "afgesloten": "Clôturé"
+    }
+  },
+  "leveranciers": {
+    "titel": "Fournisseurs",
+    "uitleg": "Coordonnées de tous vos fournisseurs, partagées entre tous vos carwashs.",
+    "toevoegen": "+ Ajouter un fournisseur",
+    "nieuw": "Nouveau fournisseur",
+    "wijzigen": "Modifier le fournisseur",
+    "zoeken": "Rechercher un fournisseur",
+    "leeg": "Aucun fournisseur. Ajoutez le premier.",
+    "nietsGevonden": "Aucun fournisseur trouvé.",
+    "opslaanMislukt": "Échec de l’enregistrement, veuillez réessayer",
+    "verwijderVraag": "Supprimer {name} ?",
+    "veld": {
+      "name": "Nom",
+      "products": "Ce qu’ils livrent",
+      "contactName": "Personne de contact",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "website": "Site web",
+      "address": "Adresse",
+      "customerNumber": "Numéro de client",
+      "vatNumber": "Numéro de TVA",
+      "note": "Remarque"
     }
   }
 }
