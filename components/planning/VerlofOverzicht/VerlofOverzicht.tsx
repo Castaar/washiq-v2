@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { VerlofItem } from '@/lib/verlof';
+import { DagenVeld } from '@/components/planning/DagenVeld/DagenVeld';
+import { leaveDays } from '@/lib/leave-days';
 import form from '@/components/planning/VerlofAanvraag/VerlofAanvraag.module.scss';
 
 interface VerlofOverzichtProps {
@@ -12,10 +14,11 @@ interface VerlofOverzichtProps {
   fmtDay: (date: string) => string;
   onAdd: (userId: string, startDate: string, endDate: string) => Promise<boolean>;
   onDelete: (id: string) => Promise<boolean>;
+  onSaveDays: (id: string, days: number | null) => Promise<boolean>;
 }
 
 // Owner: all leave from today on, for every carwash, and entering leave for someone
-export function VerlofOverzicht({ approved, people, today, fmtDay, onAdd, onDelete }: VerlofOverzichtProps) {
+export function VerlofOverzicht({ approved, people, today, fmtDay, onAdd, onDelete, onSaveDays }: VerlofOverzichtProps) {
   const t = useTranslations('planning');
   const tCommon = useTranslations('common');
   const [userId, setUserId] = useState('');
@@ -60,6 +63,10 @@ export function VerlofOverzicht({ approved, people, today, fmtDay, onAdd, onDele
             <li key={v.id} className={form.row}>
               <span className={form.period}>{v.startDate === v.endDate ? fmtDay(v.startDate) : `${fmtDay(v.startDate)} – ${fmtDay(v.endDate)}`}</span>
               <span>{v.userName}</span>
+              <label className={form.days}>
+                <DagenVeld value={leaveDays(v)} label={t('aantalVerlofdagen')} onSave={(days) => onSaveDays(v.id, days)} />
+                {t('verlofdagen')}
+              </label>
               {v.note && <span className={form.empty}>{v.note}</span>}
               <button type="button" className={form.withdraw} onClick={() => remove(v)}>{tCommon('verwijderen')}</button>
             </li>
@@ -80,7 +87,7 @@ export function VerlofOverzicht({ approved, people, today, fmtDay, onAdd, onDele
         <label className={form.field}><span>{t('totEnMet')}</span><input type="date" min={start} value={end} onChange={(e) => setEnd(e.target.value)} /></label>
         <button type="submit" className={form.submit} disabled={busy || !valid}>{busy ? t('opslaanBezig') : tCommon('opslaan')}</button>
       </form>
-      <p className={form.empty}>{t('verlofIngevenUitleg')}</p>
+      <p className={form.empty}>{t('verlofIngevenUitleg')} {t('dagenUitleg')}</p>
       {error && <p className={form.error} role="alert">{error}</p>}
     </section>
   );

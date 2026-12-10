@@ -50,6 +50,8 @@ export interface IUser extends Document {
   is_demo?: boolean;
   // Contract hours per month (employees/technicians); null = no contract set
   contract_hours?: number | null;
+  // Leave days per calendar year; no entry = not entered
+  leave_days?: { year: number; days: number }[];
   created_at: Date;
   pending_deletion_at: Date | null;
 }
@@ -68,6 +70,7 @@ const UserSchema = new Schema<IUser>({
   // Demo accounts: read-only presentation logins (enforced in proxy.ts)
   is_demo: { type: Boolean, default: false },
   contract_hours: { type: Number, default: null },
+  leave_days: [{ _id: false, year: Number, days: Number }],
   created_at: { type: Date, default: Date.now },
   // Set when this user's last site access is revoked (site_ids becomes
   // empty) — 30 days later a cron job permanently deletes the account.
@@ -732,6 +735,7 @@ export interface IVerlof extends Document {
   start_date: Date;
   end_date: Date;
   note: string;
+  days: number | null;
   status: VerlofStatus;
   decided_by_name: string;
   decided_at: Date | null;
@@ -745,6 +749,8 @@ const VerlofSchema = new Schema<IVerlof>({
   start_date: { type: Date, required: true },
   end_date: { type: Date, required: true },
   note: { type: String, default: '' },
+  // Leave days it counts for, when the owner changed it; null = counted (lib/leave-days.ts)
+  days: { type: Number, default: null },
   status: { type: String, enum: ['aangevraagd', 'goedgekeurd', 'geweigerd'], default: 'goedgekeurd' },
   decided_by_name: { type: String, default: '' },
   decided_at: { type: Date, default: null },

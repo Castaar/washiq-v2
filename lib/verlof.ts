@@ -12,6 +12,7 @@ export interface VerlofItem {
   endDate: string;
   note: string;
   status: VerlofStatus;
+  days: number | null; // set by the owner; null = counted automatically
 }
 
 // Only approved leave counts in the planning (records from before the status existed
@@ -29,6 +30,7 @@ export function serializeVerlof(d: Record<string, unknown>, viewer: { userId: st
     endDate: (d.end_date as Date).toISOString().slice(0, 10),
     note: viewer.manager || userId === viewer.userId ? ((d.note as string) ?? '') : '',
     status: (d.status as VerlofStatus) ?? 'goedgekeurd',
+    days: viewer.manager || userId === viewer.userId ? ((d.days as number | null | undefined) ?? null) : null,
   };
 }
 

@@ -1,20 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { VerlofItem } from '@/lib/verlof';
+import { defaultLeaveDays, leaveBalance, leaveDays, type LeaveEntitlement } from '@/lib/leave-days';
 import styles from './VerlofAanvraag.module.scss';
 
 interface VerlofAanvraagProps {
   userId: string;
   today: string;
+  entitlements: LeaveEntitlement[];
   items: VerlofItem[]; // own requests and colleagues' approved leave
   fmtDay: (date: string) => string;
 }
 
 // Employee/technician: request leave, and see who is already off in that period
-export function VerlofAanvraag({ userId, today, items: initial, fmtDay }: VerlofAanvraagProps) {
+export function VerlofAanvraag({ userId, today, entitlements, items: initial, fmtDay }: VerlofAanvraagProps) {
   const t = useTranslations('planning');
+  const locale = useLocale();
+  const fmt = (n: number) => n.toLocaleString(locale === 'fr' ? 'fr-BE' : 'nl-BE');
   const [items, setItems] = useState(initial);
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
@@ -29,6 +33,16 @@ export function VerlofAanvraag({ userId, today, items: initial, fmtDay }: Verlof
   const last = end || start;
   const taken = start ? colleagues.filter((v) => v.startDate <= last && v.endDate >= start) : [];
   const valid = !!start && start >= today && last >= start && taken.length === 0;
+
+  // Balance of this year, and next year once its days are entered or leave is asked for it
+  const thisYear = Number(today.slice(0, 4));
+  const mine = items.filter((v) => v.userId === userId);
+  const balances = [thisYear, thisYear + 1]
+    .map((year) => ({ year, ...leaveBalance(entitlements, mine, year, today) }))
+    .filter((b) => b.total !== null || b.taken + b.planned + b.requested > 0);
+  const asked = start && last >= start ? defaultLeaveDays(start, last) : 0;
+  const askedYear = balances.find((b) => b.year === Number(start.slice(0, 4)));
+  const available = askedYear && askedYear.left !== null ? askedYear.left - askedYear.requested : null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -74,11 +88,19 @@ export function VerlofAanvraag({ userId, today, items: initial, fmtDay }: Verlof
     <section className={styles.card}>
       <h2 className={styles.title}>{t('verlofAanvragen')}</h2>
 
+      {balances.map((b) => (
+        <div key={b.year} className={styles.balance}>
+          <strong>{b.left === null ? t('saldoJaarZonderTotaal', { year: String(b.year) }) : t('saldoJaarOver', { year: String(b.year), left: fmt(b.left), total: fmt(b.total ?? 0) })}</strong>
+          <span>{t('saldoDetail', { taken: fmt(b.taken), planned: fmt(b.planned), requested: fmt(b.requested) })}</span>
+        </div>
+      ))}
+
       {own.length > 0 && (
         <ul className={styles.list}>
           {own.map((v) => (
             <li key={v.id} className={styles.row}>
               <span className={styles.period}>{period(v)}</span>
+              <span className={styles.days}>{fmt(leaveDays(v))} {t('verlofdagen')}</span>
               <span className={[styles.status, styles[v.status]].join(' ')}>{t(`verlofStatus.${v.status}`)}</span>
               {v.status === 'aangevraagd' && (
                 <button type="button" className={styles.withdraw} onClick={() => withdraw(v.id)}>{t('verlofIntrekken')}</button>
@@ -94,6 +116,12 @@ export function VerlofAanvraag({ userId, today, items: initial, fmtDay }: Verlof
         <label className={[styles.field, styles.note].join(' ')}><span>{t('opmerkingOptioneel')}</span><input type="text" value={note} onChange={(e) => setNote(e.target.value)} /></label>
         <button type="submit" className={styles.submit} disabled={busy || !valid}>{busy ? t('opslaanBezig') : t('verlofVersturen')}</button>
       </form>
+      {asked > 0 && (
+        <p className={available !== null && asked > available ? styles.error : styles.empty}>
+          {t('aanvraagDagen', { days: fmt(asked) })}
+          {available !== null && asked > available && ` ${t('aanvraagTeVeel', { days: fmt(available) })}`}
+        </p>
+      )}
       {taken.length > 0 && (
         <p className={styles.error} role="alert">{t('verlofBezet', { names: [...new Set(taken.map((v) => v.userName))].join(', ') })}</p>
       )}

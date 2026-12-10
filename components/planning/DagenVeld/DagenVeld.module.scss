@@ -1,0 +1,19 @@
+.input {
+  width: 58px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+  font-size: 1rem;
+  font-family: inherit;
+  text-align: center;
+
+  &:focus { outline: none; border-color: var(--color-accent-blue); }
+}
+
+.failed {
+  border-color: var(--color-accent-red);
+}

@@ -73,3 +73,11 @@
   font-size: 0.8125rem;
   color: var(--color-accent-red);
 }
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0;
+}

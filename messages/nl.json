@@ -898,7 +898,22 @@
     "firmaInplannen": "+ Firma inplannen",
     "firmaNaam": "Naam firma",
     "firmaWerk": "Wat komen ze doen",
-    "firmaWerkVb": "bv. onderhoud ontharder"
+    "firmaWerkVb": "bv. onderhoud ontharder",
+    "saldoTitel": "Vakantiedagen per werknemer",
+    "saldoJaar": "Jaar",
+    "saldoUitleg": "Vul per jaar in op hoeveel dagen iemand recht heeft. De rest wordt berekend.",
+    "saldoNietIngevuld": "Nog niet ingevuld",
+    "saldoOver": "{days} over",
+    "saldoRecht": "Recht op",
+    "saldoDetail": "Opgenomen {taken} · gepland {planned} · aangevraagd {requested}",
+    "saldoNogOver": "nog {days} over",
+    "saldoJaarOver": "{year}: nog {left} van {total} vakantiedagen over",
+    "saldoJaarZonderTotaal": "Vakantiedagen {year}",
+    "aantalVerlofdagen": "Aantal verlofdagen",
+    "verlofdagen": "verlofdagen",
+    "dagenUitleg": "Weekends en feestdagen tellen niet mee als verlofdag. Klopt het aantal niet, pas het dan aan; halve dagen kunnen ook.",
+    "aanvraagDagen": "Deze aanvraag telt voor {days} verlofdagen (weekends en feestdagen niet meegeteld).",
+    "aanvraagTeVeel": "Je hebt er maar {days} over."
   },
   "technieker": {
     "taakToevoegen": "+ Taak toevoegen",

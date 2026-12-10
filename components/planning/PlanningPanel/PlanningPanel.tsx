@@ -11,6 +11,8 @@ import { VerlofOverzicht } from '@/components/planning/VerlofOverzicht/VerlofOve
 import { VerlofBeslissen } from '@/components/planning/VerlofBeslissen/VerlofBeslissen';
 import type { AgendaEventItem } from '@/lib/agenda';
 import type { AgendaKind } from '@/lib/models';
+import { VakantieSaldo } from '@/components/planning/VakantieSaldo/VakantieSaldo';
+import type { LeaveEntitlement } from '@/lib/leave-days';
 import type { VerlofItem } from '@/lib/verlof';
 import type { ContractStatus } from '@/lib/contract-hours';
 import styles from './PlanningPanel.module.scss';
@@ -31,6 +33,10 @@ export interface PlanningEmployee {
   siteIds?: string[];
 }
 
+export interface LeavePerson extends PlanningEmployee {
+  leaveDays: LeaveEntitlement[];
+}
+
 export interface AllowedSite {
   id: string;
   name: string;
@@ -42,7 +48,8 @@ interface PlanningPanelProps {
   currentUserId: string;
   shifts: Shift[];
   employees: PlanningEmployee[];
-  leavePeople: PlanningEmployee[]; // employees and technicians, for entering leave
+  leavePeople: LeavePerson[]; // employees and technicians, for leave
+  myLeaveDays?: LeaveEntitlement[];
   agendaEvents: AgendaEventItem[];
   verlofItems: VerlofItem[];
   weekStart: string;
@@ -88,7 +95,7 @@ function fmtDayLabel(dateStr: string, locale: string): string {
 
 
 
-export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initialShifts, employees, leavePeople, agendaEvents: initialAgendaEvents, verlofItems: initialVerlofItems, weekStart: initialWeekStart, allowedSites = [], contractStatus = [], leaveShiftCounts = {} }: PlanningPanelProps) {
+export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initialShifts, employees, leavePeople: initialLeavePeople, myLeaveDays = [], agendaEvents: initialAgendaEvents, verlofItems: initialVerlofItems, weekStart: initialWeekStart, allowedSites = [], contractStatus = [], leaveShiftCounts = {} }: PlanningPanelProps) {
   const t = useTranslations('planning');
   const tCommon = useTranslations('common');
   const tContract = useTranslations('contract');
@@ -97,6 +104,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
   const [shifts, setShifts] = useState<Shift[]>(initialShifts);
   const [agendaEvents, setAgendaEvents] = useState<AgendaEventItem[]>(initialAgendaEvents);
   const [verlofItems, setVerlofItems] = useState<VerlofItem[]>(initialVerlofItems);
+  const [leavePeople, setLeavePeople] = useState(initialLeavePeople);
   const [weekStart, setWeekStart] = useState(getMondayOf(initialWeekStart));
   const [shiftError, setShiftError] = useState('');
 
@@ -247,6 +255,32 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
     if (res.ok) setShifts((prev) => prev.filter((s) => s.id !== id));
   }
 
+  // How many leave days one leave counts for (null = count automatically)
+  async function saveDays(id: string, days: number | null): Promise<boolean> {
+    const res = await fetch(`/api/verlof/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ days }),
+    }).catch(() => null);
+    if (!res?.ok) return false;
+    const item = (await res.json()) as VerlofItem;
+    setVerlofItems((prev) => prev.map((v) => (v.id === id ? item : v)));
+    return true;
+  }
+
+  async function saveLeaveTotal(userId: string, year: number, days: number | null): Promise<boolean> {
+    const res = await fetch(`/api/users/${userId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ leaveDays: { year, days } }),
+    }).catch(() => null);
+    if (!res?.ok) return false;
+    setLeavePeople((prev) => prev.map((p) => (p.id === userId
+      ? { ...p, leaveDays: [...p.leaveDays.filter((e) => e.year !== year), ...(days === null ? [] : [{ year, days }])] }
+      : p)));
+    return true;
+  }
+
   function removeShiftsDuring(v: VerlofItem) {
     setShifts((prev) => prev.filter((s) => !(s.userId === v.userId && s.date >= v.startDate && s.date <= v.endDate)));
   }
@@ -350,7 +384,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
             </div>
           )}
         </div>
-        <VerlofAanvraag userId={currentUserId} today={today} items={verlofItems} fmtDay={fmtDay} />
+        <VerlofAanvraag userId={currentUserId} today={today} items={verlofItems} entitlements={myLeaveDays} fmtDay={fmtDay} />
         {sheet}
       </div>
     );
@@ -362,7 +396,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
   return (
     <div className={styles.wrapper}>
       {isOwner && <ContractAlert items={contractStatus} />}
-      <VerlofBeslissen requests={leaveRequests} approved={approvedLeave} shiftCounts={leaveShiftCounts} fmtDay={fmtDay} onDecided={handleLeaveDecided} />
+      <VerlofBeslissen requests={leaveRequests} approved={approvedLeave} shiftCounts={leaveShiftCounts} people={leavePeople} today={today} fmtDay={fmtDay} onSaveDays={saveDays} onDecided={handleLeaveDecided} />
 
       {/* ── Externe firma's: wie komt wanneer ── */}
       <div className={styles.myShiftsCard}>
@@ -493,7 +527,8 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
         })}
       </div>
 
-      <VerlofOverzicht approved={approvedLeave} people={leavePeople} today={today} fmtDay={fmtDay} onAdd={addVerlof} onDelete={handleDeleteVerlof} />
+      <VerlofOverzicht approved={approvedLeave} people={leavePeople} today={today} fmtDay={fmtDay} onAdd={addVerlof} onDelete={handleDeleteVerlof} onSaveDays={saveDays} />
+      {leavePeople.length > 0 && <VakantieSaldo people={leavePeople} leaves={verlofItems} today={today} onSaveTotal={saveLeaveTotal} />}
 
       {/* ── Uren per medewerker: gepland vs gewerkt, alle carwashes ── */}
       {employees.length > 0 && <PlanningOverview weekStart={weekStart} />}

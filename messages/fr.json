@@ -403,7 +403,22 @@
     "firmaInplannen": "+ Planifier une entreprise",
     "firmaNaam": "Nom de l’entreprise",
     "firmaWerk": "Ce qu’ils viennent faire",
-    "firmaWerkVb": "p. ex. entretien de l’adoucisseur"
+    "firmaWerkVb": "p. ex. entretien de l’adoucisseur",
+    "saldoTitel": "Jours de congé par travailleur",
+    "saldoJaar": "Année",
+    "saldoUitleg": "Indiquez par année le nombre de jours auquel chacun a droit. Le reste est calculé.",
+    "saldoNietIngevuld": "Pas encore rempli",
+    "saldoOver": "{days} restants",
+    "saldoRecht": "Droit à",
+    "saldoDetail": "Pris {taken} · prévus {planned} · demandés {requested}",
+    "saldoNogOver": "encore {days} restants",
+    "saldoJaarOver": "{year} : encore {left} jours de congé sur {total}",
+    "saldoJaarZonderTotaal": "Jours de congé {year}",
+    "aantalVerlofdagen": "Nombre de jours de congé",
+    "verlofdagen": "jours de congé",
+    "dagenUitleg": "Les week-ends et jours fériés ne comptent pas comme jours de congé. Si le nombre est incorrect, modifiez-le ; les demi-jours sont possibles.",
+    "aanvraagDagen": "Cette demande compte pour {days} jours de congé (week-ends et jours fériés non compris).",
+    "aanvraagTeVeel": "Il ne vous en reste que {days}."
   },
   "technieker": {
     "taakToevoegen": "+ Ajouter une tâche",
