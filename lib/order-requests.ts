@@ -1,5 +1,5 @@
 import { OrderRequest, SupplierOrder, type OrderStatus } from '@/lib/models';
-import { orderStatusOf, orderStepsOf, type OrderStatusStep } from '@/lib/order-status';
+import { MAYBE_OPEN, orderStatusOf, orderStepsOf, type OrderStatusStep } from '@/lib/order-status';
 import { isSupplierOrderOpen, serializeSupplierOrder } from '@/lib/supplier-orders';
 
 export interface OrderRequestData {
@@ -23,8 +23,6 @@ export interface OpenOrderLine {
   status: 'aangevraagd' | 'besteld';
 }
 
-// Requests from before the status existed have none; orderStatusOf decides for those
-const MAYBE_OPEN = { $or: [{ status: { $in: ['aangevraagd', 'besteld'] } }, { status: null }] };
 const isOpen = (s: OrderStatus): s is 'aangevraagd' | 'besteld' => s === 'aangevraagd' || s === 'besteld';
 
 export function serializeOrderRequest(d: Record<string, unknown>): OrderRequestData {

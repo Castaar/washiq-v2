@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
 import { OrderItem } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
-import { supplierIdFor } from '@/lib/suppliers';
+import { knownItemSupplier, supplierIdFor, supplierSiteIds } from '@/lib/suppliers';
 import type { Types } from 'mongoose';
 
 // GET /api/orders/items?siteId=xxx — catalog for a site, all roles
@@ -40,13 +40,16 @@ export async function POST(req: NextRequest) {
   }
 
   await dbConnect();
+  // No supplier chosen: take the one this product already has in another carwash
+  const supplierId = await supplierIdFor(body.siteId, body.supplierId)
+    ?? await knownItemSupplier(await supplierSiteIds(session, body.siteId), body.siteId, body.name.trim());
   const doc = await OrderItem.create({
     site_id: body.siteId,
     name: body.name.trim(),
     description: body.description?.trim() ?? '',
     category: body.category === 'chemie' ? 'chemie' : 'algemeen',
-    supplier_id: await supplierIdFor(body.siteId, body.supplierId),
+    supplier_id: supplierId,
   });
 
-  return NextResponse.json({ id: (doc._id as Types.ObjectId).toString() }, { status: 201 });
+  return NextResponse.json({ id: (doc._id as Types.ObjectId).toString(), supplierId: supplierId ? String(supplierId) : '' }, { status: 201 });
 }

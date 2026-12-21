@@ -819,7 +819,10 @@
     "nietsOpen": "Niets in bestelling",
     "openCarwash": "Naar {name}",
     "naarBestellingen": "Naar alle bestellingen",
-    "statusMislukt": "Opslaan mislukt, probeer opnieuw"
+    "statusMislukt": "Opslaan mislukt, probeer opnieuw",
+    "leverancierVan": "Leverancier van {name}",
+    "leverancierBewaard": "Leverancier bewaard, ook voor je andere carwashes",
+    "leverancierUitleg": "Kies per product de leverancier. Die staat dan automatisch bij elke bestelling, in al je carwashes."
   },
   "planning": {
     "dagKort": {
@@ -1442,214 +1445,174 @@
     "gasfactuur": "Aardgasfactuur"
   },
   "handleiding": {
-    "introTitle": "Welkom bij Glosiv",
-    "introSubtitle": "Deze handleiding legt uit hoe de app werkt en wat alle knoppen betekenen. Klik op een onderdeel om de uitleg te tonen. Je kunt deze pagina altijd opnieuw raadplegen via je accountpagina.",
-    "watIsDit": "Wat is dit?",
-    "knoppenActies": "Knoppen & acties",
+    "introTitle": "Zo werkt Glosiv",
+    "introSubtitle": "Begin met de stappen hieronder. De rest zoek je op wanneer je het nodig hebt.",
+    "start": "Zo start je",
+    "startUitleg": "Tik op een stap om te zien hoe het gaat.",
+    "waar": "Waar",
+    "openPagina": "Open {pagina}",
+    "vraagTitel": "Toch nog een vraag?",
+    "vraagTekst": "Vraag het aan de eigenaar van je carwash.",
+    "vraagEigenaar": "Neem contact op met Glosiv.",
     "nietMeerTonen": "Niet meer tonen na inloggen",
     "opgeslagen": "✓ Opgeslagen",
     "begrepen": "Begrepen, ga verder →",
     "terugDashboard": "← Terug naar dashboard",
-    "sections": {
-      "dashboard": {
-        "title": "Dashboard",
-        "text": "Het dashboard is de startpagina van de app. Hier zie je in één oogopslag hoe de carwash presteert: het totale aantal wasbeurten, verbruikskosten, lopende alerts en onderhoudstaken die aandacht vereisen.",
-        "buttons": {
-          "siteSelector": {
-            "tag": "Site selector",
-            "desc": "Bovenaan kun je wisselen tussen de carwashlocaties waartoe je toegang hebt."
-          },
-          "periode": {
-            "tag": "Periode (week / maand)",
-            "desc": "Schakel tussen een weekoverzicht en een maandoverzicht van de statistieken."
-          },
-          "prijsEenheid": {
-            "tag": "Prijs / Eenheid",
-            "desc": "Bekijk kosten in euro of in verbruikseenheden (liters, kg, kWh)."
-          },
-          "accountIcoon": {
-            "tag": "Account-icoon",
-            "desc": "Rechtsboven navigeer je naar je accountinstellingen."
-          },
-          "alertKaarten": {
-            "tag": "Alert-kaarten",
-            "desc": "Rode of oranje kaarten wijzen op lage voorraad of achterstallig onderhoud. Klik erop voor meer details."
-          }
+    "groep": {
+      "dag": "Elke dag",
+      "voorraad": "Voorraad en bestellingen",
+      "team": "Team en planning",
+      "beheer": "Cijfers en instellingen"
+    },
+    "onderwerp": {
+      "inuit": {
+        "titel": "In- en uitchecken",
+        "stap": {
+          "1": "Druk op \"Ik kom aan\" wanneer je begint.",
+          "2": "Neem je pauze? Druk op \"Start pauze\" en daarna op \"Einde pauze\".",
+          "3": "Druk op \"Ik vertrek\" wanneer je stopt.",
+          "4": "Uitchecken vergeten of een fout uur? De eigenaar kan het uur aanpassen."
         }
       },
       "dagfiche": {
-        "title": "Dagfiche",
-        "text": "De dagfiche is de dagelijkse checklist die medewerkers invullen. Je registreert het aantal wasbeurten per programma, het verbruik van chemicaliën, zout en flockmiddel, en of er bijzonderheden zijn.",
-        "buttons": {
-          "programmaTeller": {
-            "tag": "Programma-teller",
-            "desc": "Voer het aantal wagens per wasprogramma in door de teller te verhogen of een getal in te typen."
-          },
-          "verbruik": {
-            "tag": "Verbruik invullen",
-            "desc": "Vul de hoeveelheden in voor chemicaliën, zout, flockmiddel en ruitendoekjes."
-          },
-          "opmerking": {
-            "tag": "Opmerking",
-            "desc": "Voeg optioneel een opmerking toe bij bijzonderheden van de dag."
-          },
-          "versturen": {
-            "tag": "Versturen",
-            "desc": "Klik op 'Versturen' om de dagfiche op te slaan. Dit kan slechts één keer per dag per site."
-          }
+        "titel": "Dagfiche invullen",
+        "stap": {
+          "1": "Vink elk controlepunt af dat in orde is.",
+          "2": "Is er iets stuk? Druk op \"+ Defect melden\" en omschrijf het kort.",
+          "3": "Schrijf bijzonderheden in het dagrapport en druk op \"Verzenden\"."
         }
       },
-      "wekelijkseIngave": {
-        "title": "Maandelijkse ingave",
-        "text": "Als Full options-gebruiker of beheerder voer je hier wekelijks de wasaantallen en het chemicaliënverbruik in. De gegevens worden gebruikt voor kostprijsberekeningen en rapportage in de historiek.",
-        "buttons": {
-          "weekSelecteren": {
-            "tag": "Week selecteren",
-            "desc": "Kies de week waarover je gegevens invult via de weekkiezer bovenaan."
-          },
-          "wasaantallen": {
-            "tag": "Wasaantallen",
-            "desc": "Vul per programma het totale aantal wasbeurten in voor die week."
-          },
-          "verbruik": {
-            "tag": "Verbruik",
-            "desc": "Registreer het verbruik van alle chemicaliën, zout, flockmiddel en energie voor die week."
-          },
-          "opslaan": {
-            "tag": "Opslaan",
-            "desc": "Klik op 'Opslaan' om de weekingave te bewaren. Bestaande ingaves kunnen later worden bewerkt."
-          },
-          "bewerken": {
-            "tag": "Bewerken",
-            "desc": "Een eerder opgeslagen weekingave kun je aanpassen via het potloodpictogram."
-          }
+      "melden": {
+        "titel": "Defect, schade of EHBO melden",
+        "stap": {
+          "1": "Kies \"+ Defect melden\", \"Schaderapport\" of \"EHBO rapport\".",
+          "2": "Vul in wat er gebeurd is en sla op.",
+          "3": "Is het in orde? Druk bij de melding op \"Opgelost?\"."
         }
       },
-      "historiek": {
-        "title": "Historiek",
-        "text": "De historiek toont een overzicht van alle maandelijkse ingaves, gesorteerd van nieuw naar oud. Je kunt per week de kostprijs, het verbruik en de wasaantallen raadplegen.",
-        "buttons": {
-          "weekRij": {
-            "tag": "Week-rij",
-            "desc": "Klik op een week om de details in te klappen: wasaantallen, verbruik en berekende kosten."
-          },
-          "weergave": {
-            "tag": "Weergave (Prijs / Eenheid)",
-            "desc": "Schakel bovenaan tussen de kostprijsweergave (€) en de eenheidsweergave (L, kg, kWh)."
-          },
-          "periode": {
-            "tag": "Periode (week / maand)",
-            "desc": "Groepeer de weergave per week of per maand."
-          },
-          "bewerkenVerwijderen": {
-            "tag": "Bewerken / Verwijderen",
-            "desc": "Via de icoontjes op elke rij kun je een weekingave aanpassen of verwijderen."
-          }
+      "werklijst": {
+        "titel": "Werklijst afwerken",
+        "stap": {
+          "1": "Je ziet alle open defecten, schade en onderhoud van je carwash.",
+          "2": "Klaar met een punt? Schrijf er eventueel een opmerking bij en druk op \"Oplossen\".",
+          "3": "Zie je zelf iets? Voeg het toe met \"+ Taak toevoegen\"."
         }
       },
-      "incidenten": {
-        "title": "Incidenten",
-        "text": "Hier registreer en bekijk je incidenten op de carwash. Er zijn twee types: EHBO (gezondheids- en veiligheidsincidenten) en Schade (schade aan voertuigen of installaties).",
-        "buttons": {
-          "ehbo": {
-            "tag": "+ EHBO",
-            "desc": "Registreer een nieuw EHBO-incident: vul datum, omschrijving en betrokkenen in."
-          },
-          "schade": {
-            "tag": "+ Schade",
-            "desc": "Meld schade aan een voertuig of aan de installatie met foto-upload en beschrijving."
-          },
-          "incidentKaart": {
-            "tag": "Incident-kaart",
-            "desc": "Klik op een bestaand incident voor de volledige details en eventueel om het te bewerken of te verwijderen."
-          },
-          "tabs": {
-            "tag": "Tabs (EHBO / Schade)",
-            "desc": "Wissel bovenaan tussen de twee incidenttypes."
-          }
+      "opdrachten": {
+        "titel": "Opdrachten afwerken",
+        "stap": {
+          "1": "Je ziet de opdrachten van vandaag die voor jou of voor iedereen zijn.",
+          "2": "Klaar? Markeer de opdracht als gedaan."
         }
       },
-      "account": {
-        "title": "Account & instellingen",
-        "text": "Via de accountpagina beheer je jouw profiel, de prijsconfiguratie van de site, het personeel, de chemievoorraad en de onderhoudsplanning. Medewerkers zien enkel hun eigen profielgegevens.",
-        "buttons": {
-          "email": {
-            "tag": "E-mail wijzigen",
-            "desc": "Pas je inlogadres aan onder 'Accountgegevens'."
-          },
-          "wachtwoord": {
-            "tag": "Wachtwoord wijzigen",
-            "desc": "Voer een nieuw wachtwoord in en klik op 'Opslaan'."
-          },
-          "kostprijzen": {
-            "tag": "Kostprijzen (Full options)",
-            "desc": "Stel de prijs per eenheid in voor energie, water, zout, flockmiddel en chemicaliën."
-          },
-          "gebruikers": {
-            "tag": "Gebruikers beheren (Full options)",
-            "desc": "Voeg nieuwe medewerkers toe of trek de toegang van bestaande gebruikers in."
-          },
-          "voorraad": {
-            "tag": "Voorraad (Full options)",
-            "desc": "Stel het huidige voorraadniveau en het minimale alertniveau in per product. Registreer leveringen via '+ Levering'."
-          },
-          "onderhoud": {
-            "tag": "Onderhoud (Full options)",
-            "desc": "Bekijk en markeer onderhoudstaken als 'Gedaan' met de datum van uitvoering."
-          },
-          "energiefacturen": {
-            "tag": "Energiefacturen (Full options)",
-            "desc": "Voeg maandelijkse energiefacturen toe voor kostprijsrapportage."
-          },
-          "handleiding": {
-            "tag": "Handleiding",
-            "desc": "Kom terug naar deze pagina om de uitleg opnieuw te lezen."
-          }
+      "opdrachtenGeven": {
+        "titel": "Opdrachten geven",
+        "stap": {
+          "1": "Kies de dag en omschrijf de opdracht.",
+          "2": "Duid aan voor wie ze is. Duid je niemand aan, dan is ze voor iedereen.",
+          "3": "Je ziet later wie ze gedaan heeft."
         }
       },
-      "developer": {
-        "title": "Developer-paneel",
-        "text": "Het developer-paneel geeft toegang tot beheerfuncties: sites aanmaken en bewerken, wasprogramma's configureren, onderhoudstaken instellen en de database-seedtools. Alleen zichtbaar voor accounts met de developer-rol.",
-        "buttons": {
-          "sites": {
-            "tag": "Sites beheren",
-            "desc": "Maak nieuwe carwashlocaties aan, bewerk de naam en locatie of verwijder een site."
-          },
-          "wasprogrammas": {
-            "tag": "Wasprogramma's",
-            "desc": "Definieer de wasprogramma's per site: naam, tier, gebruikte chemicaliën en doekjes."
-          },
-          "onderhoudstaken": {
-            "tag": "Onderhoudstaken",
-            "desc": "Voeg onderhoudstaken toe met een triggertype (wasbeurten, maanden of vaste datum)."
-          },
-          "seed": {
-            "tag": "Seed / Cleanup",
-            "desc": "Vul de database met testdata of verwijder alle collecties voor een schone start."
-          }
+      "bezoeken": {
+        "titel": "Firma op bezoek",
+        "stap": {
+          "1": "Komt er iemand langs? Kies de firma, of \"Diversen\" als ze niet in de lijst staat, en druk op \"Komt aan\".",
+          "2": "Bij het vertrek duid je het resultaat aan. Een opmerking of foto kan erbij.",
+          "3": "Zoek onder \"Alle bezoeken\" terug wie er was en wat er gedaan is."
         }
       },
-      "navigatie": {
-        "title": "Navigatie & algemene tips",
-        "navigerenTitle": "Navigeren tussen pagina's",
-        "buttons": {
-          "terug": {
-            "tag": "← Pijl (terug)",
-            "desc": "De pijl linksboven brengt je terug naar de vorige pagina of het dashboard."
-          },
-          "siteSelector": {
-            "tag": "Site selector",
-            "desc": "Via de pillknop bovenaan wissel je van carwashlocatie zonder opnieuw in te loggen."
-          },
-          "accountIcoon": {
-            "tag": "Account-icoon",
-            "desc": "Het persoonsicoontje rechtsboven opent de accountpagina."
-          }
-        },
-        "installerenTitle": "Installeren als app",
-        "installerenText": "Glosiv werkt als een Progressive Web App (PWA). Op Android verschijnt er een installatieknop op de inlogpagina. Op iOS (Safari): tik op het deelknopje en kies “Zet op beginscherm”. Eenmaal geïnstalleerd opent de app in volledig scherm zonder browserbalk.",
-        "pushTitle": "Push-meldingen",
-        "pushText": "De app kan meldingen sturen bij lage voorraad en achterstallig onderhoud. Keur meldingen goed via de pop-up die verschijnt na het inloggen om dit te activeren."
+      "bestellen": {
+        "titel": "Iets bestellen",
+        "stap": {
+          "1": "Kijk eerst bovenaan of het al aangevraagd of besteld is.",
+          "2": "Zoek het product in de lijst, vul de soort of hoeveelheid in en druk op \"Bestellen\".",
+          "3": "De leverancier van het product komt er vanzelf bij.",
+          "4": "Zet de status op \"Besteld\" wanneer het besteld is, en op \"Geleverd\" wanneer het er is."
+        }
+      },
+      "leveringen": {
+        "titel": "Levering ontvangen",
+        "stap": {
+          "1": "Staat het onder \"In bestelling\"? Vul in hoeveel er toekwam en druk op \"Geleverd\". De voorraad past zich aan.",
+          "2": "Staat het er niet bij? Druk bij het product op \"+ Levering\".",
+          "3": "Neem onderaan een foto van de zendnota."
+        }
+      },
+      "leveranciers": {
+        "titel": "Leveranciers koppelen",
+        "stap": {
+          "1": "Voeg de leverancier toe met naam, telefoon en e-mail. Dat doe je één keer voor al je carwashes.",
+          "2": "Ga naar Bestellingen en kies bij elk product in de lijst de leverancier. Je andere carwashes volgen vanzelf.",
+          "3": "Kies ook bij de voorraadproducten in Instellingen de leverancier."
+        }
+      },
+      "planning": {
+        "titel": "Je planning en verlof",
+        "stap": {
+          "1": "Je ziet wanneer je werkt en met wie.",
+          "2": "Vraag verlof aan met \"Verlof aanvragen\", voor hele dagen of enkele uren.",
+          "3": "Je krijgt een melding zodra je aanvraag behandeld is. Je ziet ook hoeveel dagen je nog over hebt."
+        }
+      },
+      "planningMaken": {
+        "titel": "Planning en verlof beheren",
+        "stap": {
+          "1": "Voeg per dag toe wie werkt en van wanneer tot wanneer.",
+          "2": "Zet een kuisdag, interieurreiniging of firmabezoek in de agenda. De dag ervoor vertrekt een melding.",
+          "3": "Keur verlofaanvragen goed of weiger ze. Het verlof gaat eraf zodra je goedkeurt.",
+          "4": "Vul per werknemer in op hoeveel vakantiedagen die recht heeft."
+        }
+      },
+      "uren": {
+        "titel": "Uren nakijken",
+        "stap": {
+          "1": "Open \"Maandoverzicht\" om de gewerkte uren per persoon te zien.",
+          "2": "Klopt een uur niet? Pas het aan, of vul een vergeten vertrek in.",
+          "3": "Druk op \"Exporteren\" of \"Afdrukken\" voor je loonadministratie."
+        }
+      },
+      "team": {
+        "titel": "Werknemers toevoegen",
+        "stap": {
+          "1": "Ga naar \"Personeelsgegevens\" en vul onderaan naam, e-mailadres en wachtwoord in.",
+          "2": "Kies medewerker of technieker, en tot welke carwash die toegang heeft.",
+          "3": "Geef het e-mailadres en wachtwoord door. Daarmee kan die persoon inloggen.",
+          "4": "Gaat iemand weg? Druk op \"Toegang opzeggen\"."
+        }
+      },
+      "ingave": {
+        "titel": "Maandelijkse ingave",
+        "stap": {
+          "1": "Kies de datum van je ingave.",
+          "2": "Kijk de tellerstanden na. Wat gekoppeld is, staat er al.",
+          "3": "Tel de voorraad en vul per product in wat er nog is. Het verbruik wordt berekend.",
+          "4": "Sla op. In Historiek zie je daarna de kosten en het verbruik."
+        }
+      },
+      "onderhoud": {
+        "titel": "Onderhoud opvolgen",
+        "stap": {
+          "1": "Je ziet welk onderhoud te laat is of eraan komt.",
+          "2": "Is het gedaan? Druk op \"Uitgevoerd\". De teller begint dan opnieuw.",
+          "3": "Bij een wasstraat zie je hier ook de slijtage van de borstels."
+        }
+      },
+      "instellingen": {
+        "titel": "Producten en prijzen instellen",
+        "stap": {
+          "1": "Voeg de producten toe die je gebruikt en kies de leverancier.",
+          "2": "Vul de prijzen in. Daarmee berekent Glosiv de kostprijs per wagen.",
+          "3": "Vul de voorraad in en vanaf welke hoeveelheid je een waarschuwing wil.",
+          "4": "Stel de wasprogramma's en onderhoudstaken in."
+        }
+      },
+      "meldingen": {
+        "titel": "Meldingen aanzetten",
+        "stap": {
+          "1": "Zoek \"Meldingen\" en druk op \"Meldingen inschakelen\".",
+          "2": "Druk op \"Testmelding sturen\" om te kijken of het werkt.",
+          "3": "Doe dit op elk toestel dat je gebruikt."
+        }
       }
     }
   },

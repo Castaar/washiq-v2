@@ -51,6 +51,7 @@ const TECHNICIAN_LINKS: MeerLink[] = [
   { href: '/leveringen', labelKey: 'leveringen', icon: IconCart },
   { href: '/planning', labelKey: 'planning', icon: IconCalendar },
   { href: '/account', labelKey: 'account', icon: IconUser },
+  { href: '/handleiding', labelKey: 'handleiding', icon: IconMessageSquare },
 ];
 
 const EMPLOYEE_LINKS: MeerLink[] = [

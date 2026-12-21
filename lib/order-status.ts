@@ -34,3 +34,7 @@ export function orderStepsOf(o: OrderLike): OrderStatusStep[] {
 }
 
 export const isOrderOpen = (s: OrderStatus) => s === 'aangevraagd' || s === 'besteld';
+
+// Database filter for what may still be open. Requests from before the status existed have
+// none; orderStatusOf decides for those.
+export const MAYBE_OPEN = { $or: [{ status: { $in: ['aangevraagd', 'besteld'] } }, { status: null }] };

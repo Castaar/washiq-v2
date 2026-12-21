@@ -317,7 +317,10 @@
     "nietsOpen": "Rien en commande",
     "openCarwash": "Vers {name}",
     "naarBestellingen": "Vers toutes les commandes",
-    "statusMislukt": "Échec de l’enregistrement, veuillez réessayer"
+    "statusMislukt": "Échec de l’enregistrement, veuillez réessayer",
+    "leverancierVan": "Fournisseur de {name}",
+    "leverancierBewaard": "Fournisseur enregistré, aussi pour vos autres carwashs",
+    "leverancierUitleg": "Choisissez le fournisseur de chaque produit. Il apparaît ensuite automatiquement à chaque commande, dans tous vos carwashs."
   },
   "planning": {
     "dagKort": {
@@ -1013,214 +1016,174 @@
     "gasfactuur": "Facture de gaz naturel"
   },
   "handleiding": {
-    "introTitle": "Bienvenue dans Glosiv",
-    "introSubtitle": "Ce manuel explique le fonctionnement de l’application et la signification de tous les boutons. Cliquez sur une rubrique pour afficher l’explication. Vous pouvez toujours consulter à nouveau cette page via votre page de compte.",
-    "watIsDit": "De quoi s’agit-il ?",
-    "knoppenActies": "Boutons & actions",
+    "introTitle": "Comment fonctionne Glosiv",
+    "introSubtitle": "Commencez par les étapes ci-dessous. Le reste, vous le consultez quand vous en avez besoin.",
+    "start": "Pour commencer",
+    "startUitleg": "Touchez une étape pour voir comment faire.",
+    "waar": "Où ",
+    "openPagina": "Ouvrir {pagina}",
+    "vraagTitel": "Encore une question ?",
+    "vraagTekst": "Demandez au propriétaire de votre carwash.",
+    "vraagEigenaar": "Contactez Glosiv.",
     "nietMeerTonen": "Ne plus afficher après la connexion",
     "opgeslagen": "✓ Enregistré",
     "begrepen": "Compris, continuer →",
     "terugDashboard": "← Retour au tableau de bord",
-    "sections": {
-      "dashboard": {
-        "title": "Tableau de bord",
-        "text": "Le tableau de bord est la page d’accueil de l’application. Vous y voyez d’un coup d’œil les performances du carwash : le nombre total de lavages, les coûts de consommation, les alertes en cours et les tâches d’entretien qui demandent votre attention.",
-        "buttons": {
-          "siteSelector": {
-            "tag": "Sélecteur de site",
-            "desc": "En haut, vous pouvez passer d’un carwash à l’autre parmi ceux auxquels vous avez accès."
-          },
-          "periode": {
-            "tag": "Période (semaine / mois)",
-            "desc": "Basculez entre un aperçu hebdomadaire et un aperçu mensuel des statistiques."
-          },
-          "prijsEenheid": {
-            "tag": "Prix / Unité",
-            "desc": "Affichez les coûts en euros ou en unités de consommation (litres, kg, kWh)."
-          },
-          "accountIcoon": {
-            "tag": "Icône de compte",
-            "desc": "En haut à droite, vous accédez aux paramètres de votre compte."
-          },
-          "alertKaarten": {
-            "tag": "Cartes d’alerte",
-            "desc": "Les cartes rouges ou orange signalent un stock bas ou un entretien en retard. Cliquez dessus pour plus de détails."
-          }
+    "groep": {
+      "dag": "Chaque jour",
+      "voorraad": "Stock et commandes",
+      "team": "Équipe et planning",
+      "beheer": "Chiffres et paramètres"
+    },
+    "onderwerp": {
+      "inuit": {
+        "titel": "Pointer son arrivée et son départ",
+        "stap": {
+          "1": "Appuyez sur « J’arrive » quand vous commencez.",
+          "2": "Vous prenez une pause ? Appuyez sur « Début pause », puis sur « Fin pause ».",
+          "3": "Appuyez sur « Je pars » quand vous arrêtez.",
+          "4": "Départ oublié ou heure incorrecte ? Le propriétaire peut modifier l’heure."
         }
       },
       "dagfiche": {
-        "title": "Rapport du jour",
-        "text": "Le rapport du jour est la checklist quotidienne que remplissent les employés. Vous y enregistrez le nombre de lavages par programme, la consommation de produits chimiques, de sel et de floculant, ainsi que les éventuelles particularités.",
-        "buttons": {
-          "programmaTeller": {
-            "tag": "Compteur de programme",
-            "desc": "Saisissez le nombre de voitures par programme de lavage en augmentant le compteur ou en tapant un nombre."
-          },
-          "verbruik": {
-            "tag": "Saisir la consommation",
-            "desc": "Indiquez les quantités de produits chimiques, de sel, de floculant et de lingettes pour vitres."
-          },
-          "opmerking": {
-            "tag": "Remarque",
-            "desc": "Ajoutez éventuellement une remarque sur les particularités de la journée."
-          },
-          "versturen": {
-            "tag": "Envoyer",
-            "desc": "Cliquez sur « Envoyer » pour enregistrer le rapport du jour. C’est possible une seule fois par jour et par site."
-          }
+        "titel": "Remplir le rapport du jour",
+        "stap": {
+          "1": "Cochez chaque point de contrôle qui est en ordre.",
+          "2": "Quelque chose est cassé ? Signalez le défaut avec une courte description.",
+          "3": "Notez les particularités dans le rapport, puis envoyez-le."
         }
       },
-      "wekelijkseIngave": {
-        "title": "Saisie mensuelle",
-        "text": "En tant qu’utilisateur Full options ou administrateur, vous saisissez ici chaque semaine le nombre de lavages et la consommation de produits chimiques. Ces données servent au calcul des coûts et aux rapports dans l’historique.",
-        "buttons": {
-          "weekSelecteren": {
-            "tag": "Sélectionner la semaine",
-            "desc": "Choisissez la semaine pour laquelle vous saisissez des données via le sélecteur en haut."
-          },
-          "wasaantallen": {
-            "tag": "Nombre de lavages",
-            "desc": "Indiquez par programme le nombre total de lavages pour cette semaine."
-          },
-          "verbruik": {
-            "tag": "Consommation",
-            "desc": "Enregistrez la consommation de tous les produits chimiques, du sel, du floculant et de l’énergie pour cette semaine."
-          },
-          "opslaan": {
-            "tag": "Enregistrer",
-            "desc": "Cliquez sur « Enregistrer » pour sauvegarder la saisie. Les saisies existantes peuvent être modifiées par la suite."
-          },
-          "bewerken": {
-            "tag": "Modifier",
-            "desc": "Vous pouvez adapter une saisie déjà enregistrée via l’icône en forme de crayon."
-          }
+      "melden": {
+        "titel": "Signaler un défaut, un dommage ou un accident",
+        "stap": {
+          "1": "Choisissez un défaut, un rapport de dommage ou un rapport premiers secours.",
+          "2": "Indiquez ce qui s’est passé et enregistrez.",
+          "3": "C’est réglé ? Marquez le signalement comme résolu."
         }
       },
-      "historiek": {
-        "title": "Historique",
-        "text": "L’historique présente un aperçu de toutes les saisies mensuelles, de la plus récente à la plus ancienne. Vous pouvez consulter par semaine le coût, la consommation et le nombre de lavages.",
-        "buttons": {
-          "weekRij": {
-            "tag": "Ligne de semaine",
-            "desc": "Cliquez sur une semaine pour déplier les détails : nombre de lavages, consommation et coûts calculés."
-          },
-          "weergave": {
-            "tag": "Affichage (Prix / Unité)",
-            "desc": "Basculez en haut entre l’affichage des coûts (€) et l’affichage en unités (L, kg, kWh)."
-          },
-          "periode": {
-            "tag": "Période (semaine / mois)",
-            "desc": "Regroupez l’affichage par semaine ou par mois."
-          },
-          "bewerkenVerwijderen": {
-            "tag": "Modifier / Supprimer",
-            "desc": "Les icônes sur chaque ligne vous permettent de modifier ou de supprimer une saisie."
-          }
+      "werklijst": {
+        "titel": "Traiter la liste de travail",
+        "stap": {
+          "1": "Vous voyez tous les défauts, dommages et entretiens ouverts de votre carwash.",
+          "2": "Un point est terminé ? Ajoutez une remarque si nécessaire et marquez-le comme résolu.",
+          "3": "Vous remarquez quelque chose ? Ajoutez une tâche."
         }
       },
-      "incidenten": {
-        "title": "Incidents",
-        "text": "Vous enregistrez et consultez ici les incidents survenus au carwash. Il en existe deux types : premiers secours (incidents de santé et de sécurité) et dommage (dommages aux véhicules ou aux installations).",
-        "buttons": {
-          "ehbo": {
-            "tag": "+ Premiers secours",
-            "desc": "Enregistrez un nouvel incident de premiers secours : indiquez la date, la description et les personnes concernées."
-          },
-          "schade": {
-            "tag": "+ Dommage",
-            "desc": "Signalez un dommage à un véhicule ou à l’installation, avec photos et description."
-          },
-          "incidentKaart": {
-            "tag": "Carte d’incident",
-            "desc": "Cliquez sur un incident existant pour voir tous les détails et, le cas échéant, le modifier ou le supprimer."
-          },
-          "tabs": {
-            "tag": "Onglets (Premiers secours / Dommage)",
-            "desc": "Basculez en haut entre les deux types d’incidents."
-          }
+      "opdrachten": {
+        "titel": "Faire ses tâches",
+        "stap": {
+          "1": "Vous voyez les tâches du jour, pour vous ou pour tout le monde.",
+          "2": "Terminé ? Marquez la tâche comme faite."
         }
       },
-      "account": {
-        "title": "Compte & paramètres",
-        "text": "La page de compte vous permet de gérer votre profil, la configuration des prix du site, le personnel, le stock de chimie et le planning d’entretien. Les employés ne voient que leurs propres données de profil.",
-        "buttons": {
-          "email": {
-            "tag": "Modifier l’e-mail",
-            "desc": "Modifiez votre adresse de connexion sous « Données du compte »."
-          },
-          "wachtwoord": {
-            "tag": "Modifier le mot de passe",
-            "desc": "Saisissez un nouveau mot de passe et cliquez sur « Enregistrer »."
-          },
-          "kostprijzen": {
-            "tag": "Coûts (Full options)",
-            "desc": "Définissez le prix unitaire de l’énergie, de l’eau, du sel, du floculant et des produits chimiques."
-          },
-          "gebruikers": {
-            "tag": "Gérer les utilisateurs (Full options)",
-            "desc": "Ajoutez de nouveaux employés ou retirez l’accès d’utilisateurs existants."
-          },
-          "voorraad": {
-            "tag": "Stock (Full options)",
-            "desc": "Définissez par produit le niveau de stock actuel et le seuil d’alerte minimal. Enregistrez les livraisons via « + Livraison »."
-          },
-          "onderhoud": {
-            "tag": "Entretien (Full options)",
-            "desc": "Consultez les tâches d’entretien et marquez-les comme « Effectué » avec la date d’exécution."
-          },
-          "energiefacturen": {
-            "tag": "Factures d’énergie (Full options)",
-            "desc": "Ajoutez les factures d’énergie mensuelles pour le rapport des coûts."
-          },
-          "handleiding": {
-            "tag": "Manuel",
-            "desc": "Revenez sur cette page pour relire les explications."
-          }
+      "opdrachtenGeven": {
+        "titel": "Donner des tâches",
+        "stap": {
+          "1": "Choisissez le jour et décrivez la tâche.",
+          "2": "Indiquez pour qui elle est. Si vous n’indiquez personne, elle est pour tout le monde.",
+          "3": "Vous voyez ensuite qui l’a faite."
         }
       },
-      "developer": {
-        "title": "Panneau développeur",
-        "text": "Le panneau développeur donne accès aux fonctions d’administration : créer et modifier des sites, configurer les programmes de lavage, définir les tâches d’entretien et les outils de seed de la base de données. Visible uniquement pour les comptes ayant le rôle développeur.",
-        "buttons": {
-          "sites": {
-            "tag": "Gérer les sites",
-            "desc": "Créez de nouveaux carwashs, modifiez le nom et l’emplacement ou supprimez un site."
-          },
-          "wasprogrammas": {
-            "tag": "Programmes de lavage",
-            "desc": "Définissez les programmes de lavage par site : nom, niveau, produits chimiques et lingettes utilisés."
-          },
-          "onderhoudstaken": {
-            "tag": "Tâches d’entretien",
-            "desc": "Ajoutez des tâches d’entretien avec un type de déclencheur (lavages, mois ou date fixe)."
-          },
-          "seed": {
-            "tag": "Seed / Cleanup",
-            "desc": "Remplissez la base de données avec des données de test ou supprimez toutes les collections pour repartir de zéro."
-          }
+      "bezoeken": {
+        "titel": "Visite d’une société",
+        "stap": {
+          "1": "Quelqu’un arrive ? Choisissez la société, ou « Divers » si elle n’est pas dans la liste, et appuyez sur « Arrive ».",
+          "2": "Au départ, indiquez le résultat. Vous pouvez ajouter une remarque ou une photo.",
+          "3": "Sous « Toutes les visites », vous retrouvez qui est venu et ce qui a été fait."
         }
       },
-      "navigatie": {
-        "title": "Navigation & conseils généraux",
-        "navigerenTitle": "Naviguer entre les pages",
-        "buttons": {
-          "terug": {
-            "tag": "← Flèche (retour)",
-            "desc": "La flèche en haut à gauche vous ramène à la page précédente ou au tableau de bord."
-          },
-          "siteSelector": {
-            "tag": "Sélecteur de site",
-            "desc": "Le bouton arrondi en haut vous permet de changer de carwash sans vous reconnecter."
-          },
-          "accountIcoon": {
-            "tag": "Icône de compte",
-            "desc": "L’icône de personne en haut à droite ouvre la page de compte."
-          }
-        },
-        "installerenTitle": "Installer comme application",
-        "installerenText": "Glosiv fonctionne comme une Progressive Web App (PWA). Sur Android, un bouton d’installation apparaît sur la page de connexion. Sur iOS (Safari) : touchez le bouton de partage et choisissez « Sur l’écran d’accueil ». Une fois installée, l’application s’ouvre en plein écran, sans barre de navigateur.",
-        "pushTitle": "Notifications push",
-        "pushText": "L’application peut envoyer des notifications en cas de stock bas et d’entretien en retard. Pour l’activer, acceptez les notifications via la fenêtre qui apparaît après la connexion."
+      "bestellen": {
+        "titel": "Commander quelque chose",
+        "stap": {
+          "1": "Regardez d’abord en haut si c’est déjà demandé ou commandé.",
+          "2": "Cherchez le produit dans la liste, indiquez le type ou la quantité et appuyez sur « Commander ».",
+          "3": "Le fournisseur du produit s’ajoute automatiquement.",
+          "4": "Mettez le statut sur « Commandé » quand c’est commandé, et sur « Livré » quand c’est arrivé."
+        }
+      },
+      "leveringen": {
+        "titel": "Recevoir une livraison",
+        "stap": {
+          "1": "Le produit est sous « En commande » ? Indiquez la quantité reçue et appuyez sur « Livré ». Le stock s’adapte.",
+          "2": "Il n’y est pas ? Enregistrez la livraison à côté du produit.",
+          "3": "En bas, prenez une photo du bon de livraison."
+        }
+      },
+      "leveranciers": {
+        "titel": "Lier les fournisseurs",
+        "stap": {
+          "1": "Ajoutez le fournisseur avec son nom, son téléphone et son e-mail. Une seule fois pour tous vos carwashs.",
+          "2": "Allez dans Commandes et choisissez le fournisseur de chaque produit de la liste. Vos autres carwashs suivent automatiquement.",
+          "3": "Choisissez aussi le fournisseur des produits en stock dans les paramètres."
+        }
+      },
+      "planning": {
+        "titel": "Votre horaire et vos congés",
+        "stap": {
+          "1": "Vous voyez quand vous travaillez et avec qui.",
+          "2": "Demandez un congé avec « Demander un congé », pour des journées entières ou quelques heures.",
+          "3": "Vous recevez une notification dès que la demande est traitée. Vous voyez aussi combien de jours il vous reste."
+        }
+      },
+      "planningMaken": {
+        "titel": "Gérer le planning et les congés",
+        "stap": {
+          "1": "Ajoutez par jour qui travaille, et de quelle heure à quelle heure.",
+          "2": "Mettez un jour de nettoyage, un intérieur ou une visite de société dans l’agenda. Une notification part la veille.",
+          "3": "Approuvez ou refusez les demandes de congé. Le congé est déduit dès que vous approuvez.",
+          "4": "Indiquez par travailleur à combien de jours de congé il a droit."
+        }
+      },
+      "uren": {
+        "titel": "Vérifier les heures",
+        "stap": {
+          "1": "Ouvrez « Aperçu mensuel » pour voir les heures prestées par personne.",
+          "2": "Une heure est incorrecte ? Modifiez-la, ou ajoutez un départ oublié.",
+          "3": "Appuyez sur « Exporter » ou « Imprimer » pour votre administration salariale."
+        }
+      },
+      "team": {
+        "titel": "Ajouter des travailleurs",
+        "stap": {
+          "1": "Dans les données du personnel, indiquez en bas le nom, l’e-mail et le mot de passe.",
+          "2": "Choisissez employé ou technicien, et à quel carwash la personne a accès.",
+          "3": "Transmettez l’e-mail et le mot de passe. La personne peut alors se connecter.",
+          "4": "Quelqu’un part ? Retirez son accès."
+        }
+      },
+      "ingave": {
+        "titel": "Saisie mensuelle",
+        "stap": {
+          "1": "Choisissez la date de votre saisie.",
+          "2": "Vérifiez les compteurs. Ce qui est connecté est déjà rempli.",
+          "3": "Comptez le stock et indiquez ce qu’il reste par produit. La consommation est calculée.",
+          "4": "Enregistrez. Vous voyez ensuite les coûts et la consommation dans l’historique."
+        }
+      },
+      "onderhoud": {
+        "titel": "Suivre l’entretien",
+        "stap": {
+          "1": "Vous voyez quel entretien est en retard ou approche.",
+          "2": "C’est fait ? Marquez-le comme effectué. Le compteur recommence alors.",
+          "3": "Pour un tunnel de lavage, vous voyez aussi l’usure des brosses."
+        }
+      },
+      "instellingen": {
+        "titel": "Régler les produits et les prix",
+        "stap": {
+          "1": "Ajoutez les produits que vous utilisez et choisissez le fournisseur.",
+          "2": "Indiquez les prix. Glosiv calcule ainsi le coût par voiture.",
+          "3": "Indiquez le stock et à partir de quelle quantité vous voulez un avertissement.",
+          "4": "Réglez les programmes de lavage et les tâches d’entretien."
+        }
+      },
+      "meldingen": {
+        "titel": "Activer les notifications",
+        "stap": {
+          "1": "Cherchez les notifications et activez-les.",
+          "2": "Appuyez sur « Envoyer une notification test » pour vérifier.",
+          "3": "Faites-le sur chaque appareil que vous utilisez."
+        }
       }
     }
   },

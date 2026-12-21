@@ -1,5 +1,6 @@
 import type { Types } from 'mongoose';
-import { Supplier, User } from '@/lib/models';
+import { OrderItem, OrderRequest, Supplier, User } from '@/lib/models';
+import { MAYBE_OPEN } from '@/lib/order-status';
 
 // Supplier address book (leveranciers). The text fields map one to one between the form
 // (camelCase) and the database.
@@ -74,4 +75,29 @@ export async function supplierSiteIds(session: { role: string; siteIds: string[]
   if (session.role === 'owner') return session.siteIds;
   const owner = await User.findOne({ role: 'owner', site_ids: siteId, is_demo: { $ne: true } }).select('site_ids').lean();
   return ((owner?.site_ids as Types.ObjectId[] | undefined) ?? []).map(String).concat(owner ? [] : [siteId]);
+}
+
+const SAME_NAME = { locale: 'nl', strength: 2 } as const; // ignores capitals
+
+// The supplier of an order product, chosen once: the same product in the owner's other
+// carwashes follows (unless it has a different supplier there), and so do the open
+// requests that have no supplier yet.
+export async function linkItemSupplier(itemId: string, supplierId: Types.ObjectId | null): Promise<void> {
+  const item = await OrderItem.findByIdAndUpdate(itemId, { $set: { supplier_id: supplierId } }).lean(); // as it was before
+  if (!item || !supplierId) return;
+  const supplier = await Supplier.findById(supplierId).select('name site_ids').lean();
+  if (!supplier) return;
+  const same = await OrderItem.find({ name: item.name, site_id: { $in: supplier.site_ids }, supplier_id: { $in: [null, item.supplier_id ?? null] } })
+    .collation(SAME_NAME).select('_id').lean();
+  const ids = [item._id, ...same.map((d) => d._id)];
+  await Promise.all([
+    OrderItem.updateMany({ _id: { $in: ids } }, { $set: { supplier_id: supplierId } }),
+    OrderRequest.updateMany({ item_id: { $in: ids }, supplier: { $in: ['', null] }, ...MAYBE_OPEN }, { $set: { supplier: supplier.name } }),
+  ]);
+}
+
+// The supplier the same product already has in another carwash of the owner
+export async function knownItemSupplier(siteIds: string[], siteId: string, name: string): Promise<Types.ObjectId | null> {
+  const known = await OrderItem.findOne({ name, site_id: { $in: siteIds }, supplier_id: { $ne: null } }).collation(SAME_NAME).select('supplier_id').lean();
+  return known ? supplierIdFor(siteId, String(known.supplier_id)) : null;
 }

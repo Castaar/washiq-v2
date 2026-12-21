@@ -7,6 +7,7 @@ import type { OrderStatus } from '@/lib/models';
 import { isOrderOpen, type OrderStatusStep } from '@/lib/order-status';
 import type { OrderRequestData } from '@/lib/order-requests';
 import type { SupplierOption } from '@/lib/suppliers';
+import { useToast } from '@/components/ui/Toast/ToastProvider';
 import styles from './OrdersPanel.module.scss';
 
 export type OrderCategory = 'algemeen' | 'chemie';
@@ -46,6 +47,7 @@ export function OrdersPanel({
   const t = useTranslations('orders');
   const tCommon = useTranslations('common');
   const locale = useLocale();
+  const { showToast } = useToast();
   const [items, setItems] = useState(initialItems);
   const [requests, setRequests] = useState(initialRequests);
   const [orderedIds, setOrderedIds] = useState<string[]>([]);
@@ -102,8 +104,8 @@ export function OrdersPanel({
         body: JSON.stringify({ siteId, name, description, category, supplierId: itemSupplier }),
       });
       if (res.ok) {
-        const data = (await res.json()) as { id: string };
-        setItems((prev) => [...prev, { id: data.id, name: name.trim(), description: description.trim(), category, supplierId: itemSupplier }].sort((a, b) => a.name.localeCompare(b.name)));
+        const data = (await res.json()) as { id: string; supplierId: string };
+        setItems((prev) => [...prev, { id: data.id, name: name.trim(), description: description.trim(), category, supplierId: data.supplierId }].sort((a, b) => a.name.localeCompare(b.name)));
         setName('');
         setDescription('');
         setItemSupplier('');
@@ -141,10 +143,30 @@ export function OrdersPanel({
           ? { ...i, name: editName.trim(), description: editDescription.trim(), category: editCategory, supplierId: editSupplier }
           : i)));
         setEditingId(null);
+        await reloadRequests();
       }
     } finally {
       setSavingEdit(false);
     }
+  }
+
+  async function reloadRequests() {
+    const list = await fetch(`/api/orders/requests?siteId=${siteId}`);
+    if (list.ok) setRequests((await list.json()) as OrderRequestData[]);
+  }
+
+  // The product's usual supplier: every order of it gets this one by itself
+  async function handleItemSupplier(item: OrderItemData, supplierId: string) {
+    const show = (value: string) => setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, supplierId: value } : i)));
+    show(supplierId);
+    const res = await fetch(`/api/orders/items/${item.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ supplierId }),
+    }).catch(() => null);
+    if (!res?.ok) { show(item.supplierId); showToast(t('statusMislukt')); return; }
+    showToast(t('leverancierBewaard'));
+    await reloadRequests();
   }
 
   async function handleCopy() {
@@ -184,8 +206,7 @@ export function OrdersPanel({
       if (res.ok) {
         setOrderedIds((prev) => [...prev, item.id]);
         setDetailsDraft((prev) => { const n = { ...prev }; delete n[item.id]; return n; });
-        const list = await fetch(`/api/orders/requests?siteId=${siteId}`);
-        if (list.ok) setRequests((await list.json()) as OrderRequestData[]);
+        await reloadRequests();
       }
     } finally {
       setOrderingId(null);
@@ -338,6 +359,7 @@ export function OrdersPanel({
         return (
           <section key={category} className={styles.section}>
             <h2 className={styles.sectionTitle}>{t(`categorie.${category}`)}</h2>
+            {canManage && suppliers.length > 0 && categoryItems.length > 0 && <p className={styles.itemDesc}>{t('leverancierUitleg')}</p>}
             {categoryItems.length === 0 ? (
               <p className={styles.empty}>{t('nogGeenProducten')}</p>
             ) : (
@@ -374,7 +396,19 @@ export function OrdersPanel({
                       <div className={styles.itemBody}>
                         <span className={styles.itemName}>{item.name}</span>
                         {item.description && <span className={styles.itemDesc}>{item.description}</span>}
-                        {supplierName(item.supplierId) && <span className={styles.itemDesc}>{t('leverancier')}: {supplierName(item.supplierId)}</span>}
+                        {canManage && suppliers.length > 0 ? (
+                          <select
+                            className={[styles.statusSelect, styles.itemSupplier].join(' ')}
+                            value={supplierName(item.supplierId) ? item.supplierId : ''}
+                            onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            onChange={(e) => handleItemSupplier(item, e.target.value)}
+                            aria-label={t('leverancierVan', { name: item.name })}
+                          >
+                            <option value="">{t('kiesLeverancier')}</option>
+                            {suppliers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                          </select>
+                        ) : supplierName(item.supplierId) && <span className={styles.itemDesc}>{t('leverancier')}: {supplierName(item.supplierId)}</span>}
                         <input
                           className={styles.detailsInput}
                           placeholder={t('detailsPlaceholder')}

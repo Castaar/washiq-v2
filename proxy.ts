@@ -80,7 +80,7 @@ export async function proxy(req: NextRequest) {
     // /logboek, /opdrachten, /planning, /onderhouden are accessible for employees
   }
 
-  // Technicians: /, /technieker, /account, /logboek, /leveringen, /orders, /bezoeken, /planning (+ API routes)
+  // Technicians: /, /technieker, /account, /logboek, /leveringen, /orders, /bezoeken, /planning, /handleiding (+ API routes)
   if (session.role === 'technician') {
     const allowed =
       pathname === '/' ||
@@ -91,6 +91,7 @@ export async function proxy(req: NextRequest) {
       pathname.startsWith('/orders') ||
       pathname.startsWith('/bezoeken') ||
       pathname.startsWith('/planning') ||
+      pathname.startsWith('/handleiding') ||
       pathname.startsWith('/api/');
     if (!allowed) {
       const url = req.nextUrl.clone();

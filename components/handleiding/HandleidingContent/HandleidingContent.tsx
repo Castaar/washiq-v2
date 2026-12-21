@@ -6,21 +6,79 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import styles from './HandleidingContent.module.scss';
 
+type Role = 'developer' | 'owner' | 'employee' | 'technician';
+
 interface Props {
-  role: 'developer' | 'owner' | 'employee' | 'technician';
+  role: Role;
   siteParam: string;
   fromLogin: boolean;
 }
 
-interface Section {
-  id: string;
-  icon: string;
-  title: string;
-  badge?: string;
-  badgeVariant?: 'blue' | 'green';
-  roles: ('developer' | 'owner' | 'employee' | 'technician')[];
-  content: React.ReactNode;
+// What someone can look up: the title and the steps are in the messages
+// (handleiding.onderwerp.<key>), `nav` is the menu label of the page it happens on.
+interface Topic {
+  key: string;
+  href: string;
+  nav: string;
+  steps: number;
+  roles: Role[];
 }
+
+const EVERYONE: Role[] = ['owner', 'employee', 'technician'];
+const GROUPS: { key: string; topics: Topic[] }[] = [
+  {
+    key: 'dag',
+    topics: [
+      { key: 'inuit', href: '/logboek', nav: 'logboek', steps: 4, roles: ['employee', 'technician'] },
+      { key: 'dagfiche', href: '/dagfiche', nav: 'ingave', steps: 3, roles: ['employee'] },
+      { key: 'werklijst', href: '/technieker', nav: 'werklijst', steps: 3, roles: ['technician'] },
+      { key: 'melden', href: '/incidenten', nav: 'melden', steps: 3, roles: ['owner', 'employee'] },
+      { key: 'opdrachten', href: '/opdrachten', nav: 'opdrachten', steps: 2, roles: ['employee'] },
+      { key: 'opdrachtenGeven', href: '/opdrachten', nav: 'opdrachten', steps: 3, roles: ['owner'] },
+      { key: 'bezoeken', href: '/bezoeken', nav: 'bezoeken', steps: 3, roles: EVERYONE },
+    ],
+  },
+  {
+    key: 'voorraad',
+    topics: [
+      { key: 'bestellen', href: '/orders', nav: 'orders', steps: 4, roles: EVERYONE },
+      { key: 'leveringen', href: '/leveringen', nav: 'leveringen', steps: 3, roles: EVERYONE },
+      { key: 'leveranciers', href: '/leveranciers', nav: 'leveranciers', steps: 3, roles: ['owner'] },
+    ],
+  },
+  {
+    key: 'team',
+    topics: [
+      { key: 'planning', href: '/planning', nav: 'planning', steps: 3, roles: ['employee', 'technician'] },
+      { key: 'planningMaken', href: '/planning', nav: 'planning', steps: 4, roles: ['owner'] },
+      { key: 'uren', href: '/logboek', nav: 'logboek', steps: 3, roles: ['owner'] },
+      { key: 'team', href: '/account', nav: 'account', steps: 4, roles: ['owner'] },
+    ],
+  },
+  {
+    key: 'beheer',
+    topics: [
+      { key: 'ingave', href: '/wekelijkse-ingave', nav: 'ingave', steps: 4, roles: ['owner'] },
+      { key: 'onderhoud', href: '/onderhouden', nav: 'onderhoud', steps: 3, roles: ['owner', 'employee'] },
+      { key: 'instellingen', href: '/instellingen', nav: 'instellingen', steps: 4, roles: ['owner'] },
+      { key: 'meldingen', href: '/account', nav: 'account', steps: 3, roles: EVERYONE },
+    ],
+  },
+];
+
+// The few things to do first, in this order
+const START: Record<Exclude<Role, 'developer'>, string[]> = {
+  owner: ['leveranciers', 'instellingen', 'team', 'planningMaken', 'meldingen'],
+  employee: ['meldingen', 'inuit', 'planning', 'dagfiche', 'melden'],
+  technician: ['meldingen', 'inuit', 'werklijst', 'bestellen'],
+};
+
+// Pages with their own button in the bottom bar; the others sit under "Meer"
+const TABS: Record<Exclude<Role, 'developer'>, string[]> = {
+  owner: ['/wekelijkse-ingave', '/incidenten'],
+  employee: ['/dagfiche', '/incidenten'],
+  technician: ['/technieker', '/logboek', '/orders'],
+};
 
 function ChevronIcon({ open }: { open: boolean }) {
   return (
@@ -41,29 +99,23 @@ function ChevronIcon({ open }: { open: boolean }) {
   );
 }
 
-function ButtonItem({ tag, desc }: { tag: string; desc: string }) {
-  return (
-    <div className={styles.buttonItem}>
-      <span className={styles.buttonTag}>{tag}</span>
-      <span className={styles.buttonDesc}>{desc}</span>
-    </div>
-  );
-}
-
 export function HandleidingContent({ role, siteParam, fromLogin }: Props) {
   const router = useRouter();
   const t = useTranslations('handleiding');
+  const tNav = useTranslations('nav');
   const tCommon = useTranslations('common');
-  const [open, setOpen] = useState<Record<string, boolean>>({ dashboard: true });
+  const [open, setOpen] = useState<Record<string, boolean>>({});
   const [navigating, setNavigating] = useState(false);
   const [dontShow, setDontShow] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  const view = role === 'developer' ? 'owner' : role;
+  const withSite = (href: string) => (siteParam ? `${href}?site=${siteParam}` : href);
+
   async function handleContinue() {
     setNavigating(true);
     await fetch('/api/handleiding', { method: 'POST' });
-    const dest = siteParam ? `/?site=${siteParam}` : '/';
-    router.push(dest);
+    router.push(withSite('/'));
     router.refresh();
   }
 
@@ -75,159 +127,72 @@ export function HandleidingContent({ role, siteParam, fromLogin }: Props) {
     }
   }
 
-  function toggle(id: string) {
-    setOpen((prev) => ({ ...prev, [id]: !prev[id] }));
+  function showTopic(key: string) {
+    setOpen((prev) => ({ ...prev, [key]: true }));
+    // After the steps are on the page, so it scrolls to the right place
+    setTimeout(() => document.getElementById(`uitleg-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   }
-
-  // Standard section body: "Wat is dit?" paragraph + list of buttons, all from handleiding.sections.<key>
-  function standardContent(key: string, buttons: string[]) {
-    return (
-      <>
-        <div className={styles.subSection}>
-          <span className={styles.subTitle}>{t('watIsDit')}</span>
-          <p className={styles.text}>{t(`sections.${key}.text`)}</p>
-        </div>
-        <div className={styles.subSection}>
-          <span className={styles.subTitle}>{t('knoppenActies')}</span>
-          <div className={styles.buttonList}>
-            {buttons.map((b) => (
-              <ButtonItem key={b} tag={t(`sections.${key}.buttons.${b}.tag`)} desc={t(`sections.${key}.buttons.${b}.desc`)} />
-            ))}
-          </div>
-        </div>
-      </>
-    );
-  }
-
-  const sections: Section[] = [
-    {
-      id: 'dashboard',
-      icon: '📊',
-      title: t('sections.dashboard.title'),
-      badge: '/',
-      roles: ['developer', 'owner', 'employee'],
-      content: standardContent('dashboard', ['siteSelector', 'periode', 'prijsEenheid', 'accountIcoon', 'alertKaarten']),
-    },
-    {
-      id: 'dagfiche',
-      icon: '📋',
-      title: t('sections.dagfiche.title'),
-      badge: '/dagfiche',
-      roles: ['developer', 'owner', 'employee'],
-      content: standardContent('dagfiche', ['programmaTeller', 'verbruik', 'opmerking', 'versturen']),
-    },
-    {
-      id: 'wekelijkse-ingave',
-      icon: '📅',
-      title: t('sections.wekelijkseIngave.title'),
-      badge: 'Full options',
-      badgeVariant: 'blue',
-      roles: ['developer', 'owner'],
-      content: standardContent('wekelijkseIngave', ['weekSelecteren', 'wasaantallen', 'verbruik', 'opslaan', 'bewerken']),
-    },
-    {
-      id: 'historiek',
-      icon: '🕰️',
-      title: t('sections.historiek.title'),
-      badge: 'Full options',
-      badgeVariant: 'blue',
-      roles: ['developer', 'owner'],
-      content: standardContent('historiek', ['weekRij', 'weergave', 'periode', 'bewerkenVerwijderen']),
-    },
-    {
-      id: 'incidenten',
-      icon: '🚨',
-      title: t('sections.incidenten.title'),
-      badge: '/incidenten',
-      roles: ['developer', 'owner', 'employee'],
-      content: standardContent('incidenten', ['ehbo', 'schade', 'incidentKaart', 'tabs']),
-    },
-    {
-      id: 'account',
-      icon: '⚙️',
-      title: t('sections.account.title'),
-      badge: '/account',
-      roles: ['developer', 'owner', 'employee'],
-      content: standardContent('account', ['email', 'wachtwoord', 'kostprijzen', 'gebruikers', 'voorraad', 'onderhoud', 'energiefacturen', 'handleiding']),
-    },
-    ...(role === 'developer'
-      ? [
-          {
-            id: 'developer',
-            icon: '🛠️',
-            title: t('sections.developer.title'),
-            badge: 'Developer',
-            badgeVariant: 'green' as const,
-            roles: ['developer'] as ('developer' | 'owner' | 'employee' | 'technician')[],
-            content: standardContent('developer', ['sites', 'wasprogrammas', 'onderhoudstaken', 'seed']),
-          },
-        ]
-      : []),
-    {
-      id: 'navigatie',
-      icon: '🧭',
-      title: t('sections.navigatie.title'),
-      roles: ['developer', 'owner', 'employee'],
-      content: (
-        <>
-          <div className={styles.subSection}>
-            <span className={styles.subTitle}>{t('sections.navigatie.navigerenTitle')}</span>
-            <div className={styles.buttonList}>
-              {['terug', 'siteSelector', 'accountIcoon'].map((b) => (
-                <ButtonItem key={b} tag={t(`sections.navigatie.buttons.${b}.tag`)} desc={t(`sections.navigatie.buttons.${b}.desc`)} />
-              ))}
-            </div>
-          </div>
-          <div className={styles.subSection}>
-            <span className={styles.subTitle}>{t('sections.navigatie.installerenTitle')}</span>
-            <p className={styles.text}>{t('sections.navigatie.installerenText')}</p>
-          </div>
-          <div className={styles.subSection}>
-            <span className={styles.subTitle}>{t('sections.navigatie.pushTitle')}</span>
-            <p className={styles.text}>{t('sections.navigatie.pushText')}</p>
-          </div>
-        </>
-      ),
-    },
-  ];
-
-  const visibleSections = sections.filter((s) => s.roles.includes(role));
 
   return (
     <div className={styles.wrap}>
       <div className={styles.introBanner}>
         <h1 className={styles.introTitle}>{t('introTitle')}</h1>
-        <p className={styles.introSubtitle}>
-          {t('introSubtitle')}
-        </p>
+        <p className={styles.introSubtitle}>{t('introSubtitle')}</p>
       </div>
 
-      {visibleSections.map((section) => (
-        <div key={section.id} className={styles.card}>
-          <div
-            className={styles.cardHeader}
-            onClick={() => toggle(section.id)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && toggle(section.id)}
-            aria-expanded={!!open[section.id]}
-          >
-            <span className={styles.cardIcon} aria-hidden="true">{section.icon}</span>
-            <span className={styles.cardTitle}>{section.title}</span>
-            {section.badge && (
-              <span className={[styles.cardBadge, section.badgeVariant === 'green' ? styles.cardBadgeGreen : ''].filter(Boolean).join(' ')}>
-                {section.badge}
-              </span>
-            )}
-            <ChevronIcon open={!!open[section.id]} />
-          </div>
-          {open[section.id] && (
-            <div className={styles.cardBody}>
-              {section.content}
-            </div>
-          )}
-        </div>
+      <section className={styles.group}>
+        <h2 className={styles.groupTitle}>{t('start')}</h2>
+        <p className={styles.text}>{t('startUitleg')}</p>
+        <ol className={styles.startList}>
+          {START[view].map((key, i) => (
+            <li key={key}>
+              <button type="button" className={styles.startStep} onClick={() => showTopic(key)}>
+                <span className={styles.nr}>{i + 1}</span>
+                {t(`onderwerp.${key}.titel`)}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {GROUPS.map((group) => (
+        <section key={group.key} className={styles.group}>
+          <h2 className={styles.groupTitle}>{t(`groep.${group.key}`)}</h2>
+          {group.topics.filter((topic) => topic.roles.includes(view)).map((topic) => {
+            const isOpen = !!open[topic.key];
+            const page = tNav(topic.nav);
+            return (
+              <div key={topic.key} id={`uitleg-${topic.key}`} className={styles.card}>
+                <button
+                  type="button"
+                  className={styles.cardHeader}
+                  onClick={() => setOpen((prev) => ({ ...prev, [topic.key]: !isOpen }))}
+                  aria-expanded={isOpen}
+                >
+                  <span className={styles.cardTitle}>{t(`onderwerp.${topic.key}.titel`)}</span>
+                  <ChevronIcon open={isOpen} />
+                </button>
+                {isOpen && (
+                  <div className={styles.cardBody}>
+                    <p className={styles.text}>{t('waar')}: <strong>{TABS[view].includes(topic.href) ? page : `${tNav('meer')} › ${page}`}</strong></p>
+                    <ol className={styles.steps}>
+                      {Array.from({ length: topic.steps }, (_, i) => (
+                        <li key={i}><span className={styles.nr}>{i + 1}</span><span>{t(`onderwerp.${topic.key}.stap.${i + 1}`)}</span></li>
+                      ))}
+                    </ol>
+                    <Link href={withSite(topic.href)} className={styles.openLink}>{t('openPagina', { pagina: page })} →</Link>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </section>
       ))}
+
+      <section className={styles.group}>
+        <h2 className={styles.groupTitle}>{t('vraagTitel')}</h2>
+        <p className={styles.text}>{view === 'owner' ? t('vraagEigenaar') : t('vraagTekst')}</p>
+      </section>
 
       <div className={styles.footerActions}>
         <label className={styles.dontShowLabel}>
@@ -242,18 +207,11 @@ export function HandleidingContent({ role, siteParam, fromLogin }: Props) {
         </label>
 
         {fromLogin ? (
-          <button
-            className={styles.continueBtn}
-            onClick={handleContinue}
-            disabled={navigating}
-          >
+          <button className={styles.continueBtn} onClick={handleContinue} disabled={navigating}>
             {navigating ? tCommon('bezig') : t('begrepen')}
           </button>
         ) : (
-          <Link
-            href={siteParam ? `/?site=${siteParam}` : '/'}
-            className={styles.backBtn}
-          >
+          <Link href={withSite('/')} className={styles.backBtn}>
             {t('terugDashboard')}
           </Link>
         )}
