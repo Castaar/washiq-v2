@@ -25,35 +25,35 @@
       "schedule": "0 13 * * *"
     },
     {
-      "path": "/api/cron/checkout-reminder",
+      "path": "/api/cron/checkout-reminder/12",
       "schedule": "30 12 * * *"
     },
     {
-      "path": "/api/cron/checkout-reminder",
+      "path": "/api/cron/checkout-reminder/14",
       "schedule": "30 14 * * *"
     },
     {
-      "path": "/api/cron/checkout-reminder",
+      "path": "/api/cron/checkout-reminder/16",
       "schedule": "30 16 * * *"
     },
     {
-      "path": "/api/cron/checkout-reminder",
+      "path": "/api/cron/checkout-reminder/17",
       "schedule": "30 17 * * *"
     },
     {
-      "path": "/api/cron/checkout-reminder",
+      "path": "/api/cron/checkout-reminder/18",
       "schedule": "30 18 * * *"
     },
     {
-      "path": "/api/cron/checkout-reminder",
+      "path": "/api/cron/checkout-reminder/19",
       "schedule": "30 19 * * *"
     },
     {
-      "path": "/api/cron/checkout-reminder",
+      "path": "/api/cron/checkout-reminder/20",
       "schedule": "30 20 * * *"
     },
     {
-      "path": "/api/cron/checkout-reminder",
+      "path": "/api/cron/checkout-reminder/21",
       "schedule": "30 21 * * *"
     }
   ]

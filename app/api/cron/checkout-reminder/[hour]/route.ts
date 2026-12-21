@@ -4,8 +4,9 @@ import { CheckoutReminderSent } from '@/lib/models';
 import { forgottenCheckouts } from '@/lib/checkout';
 import { sendPushToUser } from '@/lib/push';
 
-// GET /api/cron/checkout-reminder — called several times a day by Vercel Cron (one entry per
-// hour in vercel.json: the plan runs each entry once a day). Whoever is still checked in after
+// GET /api/cron/checkout-reminder/[hour] — called several times a day by Vercel Cron. The plan
+// runs each entry once a day and keeps one schedule per path, so every hour (UTC) in
+// vercel.json has its own path; the hour itself is not used. Whoever is still checked in after
 // their shift gets one push per arrival; for a jobstudent it goes to who registered them.
 export async function GET(req: NextRequest) {
   // Fail closed: without CRON_SECRET configured, refuse every request.
