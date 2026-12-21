@@ -722,7 +722,11 @@
     "uurToekomst": "Dit uur ligt in de toekomst.",
     "uurVolgorde": "Dit uur botst met een andere registratie van deze persoon. Vertrek moet na aankomst liggen.",
     "firmaTitel": "Externe firma of technieker",
-    "firmaUitleg": "Aanmelden, afmelden en vorige bezoeken terugvinden"
+    "firmaUitleg": "Aanmelden, afmelden en vorige bezoeken terugvinden",
+    "nogIngechecktTitel": "Je bent nog niet uitgecheckt",
+    "nogIngechecktUitleg": "Je bent ingecheckt sinds {time}. Ben je het uitchecken vergeten? Druk op \"Ik vertrek\". Klopt het uur dan niet, dan kan de eigenaar het aanpassen.",
+    "naarUitchecken": "Naar uitchecken",
+    "vertrekInvullen": "Vertrek invullen"
   },
   "onderhoudPagina": {
     "titel": "Onderhoud — {site}",
@@ -944,7 +948,9 @@
     "urenPerDag": "Uren per verlofdag",
     "saldoOverUren": "{days} dagen over ({hours} u)",
     "saldoInUren": "Dat is {hours} uur (1 dag = {day} u).",
-    "verlofShiftenUren": "{count, plural, one {# geplande shift wordt aangepast} other {# geplande shiften worden aangepast}} bij goedkeuren."
+    "verlofShiftenUren": "{count, plural, one {# geplande shift wordt aangepast} other {# geplande shiften worden aangepast}} bij goedkeuren.",
+    "samenMet": "Samen met {names}",
+    "alleenIngepland": "Nog niemand anders ingepland"
   },
   "technieker": {
     "taakToevoegen": "+ Taak toevoegen",
@@ -1011,7 +1017,8 @@
     "inschakelen": "Inschakelen",
     "addDeveloper": "Developer",
     "addVoorraadIngeven": "Voorraad ingeven",
-    "addMaandelijkseIngave": "Maandelijkse Ingave"
+    "addMaandelijkseIngave": "Maandelijkse Ingave",
+    "demoBekijkAls": "Bekijk als werknemer"
   },
   "carwashPage": {
     "kostWater": "Water",

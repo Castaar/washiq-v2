@@ -7,8 +7,8 @@ import { brusselsInstant } from '@/lib/dates';
 import { deletePhotos } from '@/lib/photos';
 import { brusselsDay } from '@/lib/attendance-hours';
 
-// PATCH /api/attendance/[id] { time: 'HH:MM' } — a manager corrects the time of an external
-// person's registration, on the same day. It may not pass another registration of that
+// PATCH /api/attendance/[id] { time: 'HH:MM' } — a manager corrects the time of anyone's
+// registration, on the same day. It may not pass another registration of that
 // person (e.g. a departure before the arrival) or lie in the future.
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(req);
@@ -22,7 +22,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   await dbConnect();
   const log = await AttendanceLog.findById((await params).id);
   if (!log) return NextResponse.json({ error: 'Niet gevonden' }, { status: 404 });
-  if (!canManageSite(session, String(log.site_id)) || log.person_type === 'employee') {
+  if (!canManageSite(session, String(log.site_id))) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -30,10 +30,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const to = brusselsInstant(brusselsDay(from), `${time}:00`);
   if (to.getTime() > Date.now()) return NextResponse.json({ error: 'Uur ligt in de toekomst', code: 'toekomst' }, { status: 400 });
 
+  // Named people have no account: they are on the account of whoever registered them
+  const isEmployee = (log.person_type ?? 'employee') === 'employee';
   const passed = await AttendanceLog.exists({
     _id: { $ne: log._id },
-    person_type: log.person_type,
-    user_name: log.user_name,
+    ...(isEmployee
+      ? { person_type: { $nin: ['technician_extern', 'jobstudent', 'extern_werknemer'] }, user_id: log.user_id }
+      : { person_type: log.person_type, user_name: log.user_name }),
     timestamp: to < from ? { $gte: to, $lte: from } : { $gte: from, $lte: to },
   });
   if (passed) return NextResponse.json({ error: 'Vertrek moet na aankomst liggen', code: 'volgorde' }, { status: 400 });

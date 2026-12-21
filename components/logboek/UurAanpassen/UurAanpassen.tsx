@@ -2,20 +2,23 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { brusselsInstant } from '@/lib/dates';
 import styles from './UurAanpassen.module.scss';
 
 interface UurAanpassenProps {
   id: string;
   time: string; // current HH:MM in Brussels
+  // A forgotten departure: registered now, on that day, instead of changing an existing one
+  missing?: { day: string; arrival: string; body: Record<string, string> };
   onSaved: (timestamp: string) => void;
   onClose: () => void;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-// Owner: correct the time of an external person's arrival or departure (same day).
+// Owner: correct the time of someone's arrival or departure (same day).
 // 24h pickers, as a time field shows AM/PM on some phones.
-export function UurAanpassen({ id, time, onSaved, onClose }: UurAanpassenProps) {
+export function UurAanpassen({ id, time, missing, onSaved, onClose }: UurAanpassenProps) {
   const t = useTranslations('logboek');
   const tCommon = useTranslations('common');
   const [hour, setHour] = useState(time.slice(0, 2));
@@ -24,10 +27,17 @@ export function UurAanpassen({ id, time, onSaved, onClose }: UurAanpassenProps) 
   const [error, setError] = useState('');
 
   async function save() {
-    setBusy(true);
     setError('');
+    const at = missing && brusselsInstant(missing.day, `${hour}:${minute}:00`);
+    if (at && at.getTime() > Date.now()) return setError(t('uurToekomst'));
+    if (missing && `${hour}:${minute}` <= missing.arrival) return setError(t('uurVolgorde'));
+    setBusy(true);
     try {
-      const res = await fetch(`/api/attendance/${id}`, {
+      const res = await fetch(at ? '/api/attendance' : `/api/attendance/${id}`, at ? {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...missing.body, timestamp: at.toISOString() }),
+      } : {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ time: `${hour}:${minute}` }),

@@ -83,6 +83,13 @@ export default async function PlanningPage({
         }).sort({ start_date: 1 }).lean(),
   ]);
 
+  // Who else works here on the days of my own shifts
+  const colleagueDocs = isOwner ? [] : await Planning.find({
+    site_id: siteId,
+    date: { $in: shiftDocs.map((d) => d.date) },
+    user_id: { $ne: session?.userId },
+  }).select('user_name date start_time end_time').sort({ start_time: 1 }).lean();
+
   const nowMonth = brusselsMonth();
   const contractStatus = isOwner ? await contractStatuses(nowMonth.year, nowMonth.month) : [];
 
@@ -94,6 +101,9 @@ export default async function PlanningPage({
     startTime: (d.start_time as string) ?? '',
     endTime: (d.end_time as string) ?? '',
     note: (d.note as string) ?? '',
+    colleagues: colleagueDocs
+      .filter((c) => (c.date as Date).getTime() === (d.date as Date).getTime())
+      .map((c) => ({ name: (c.user_name as string) ?? '', startTime: (c.start_time as string) ?? '', endTime: (c.end_time as string) ?? '' })),
   }));
 
   const staff = employeeDocs as { _id: Types.ObjectId; name: string; site_ids: Types.ObjectId[]; role: string; leave_days?: LeaveEntitlement[]; leave_day_hours?: number | null }[];

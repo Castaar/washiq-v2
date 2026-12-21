@@ -220,7 +220,11 @@
     "uurToekomst": "Cette heure est dans le futur.",
     "uurVolgorde": "Cette heure entre en conflit avec un autre enregistrement de cette personne. Le départ doit suivre l’arrivée.",
     "firmaTitel": "Société externe ou technicien",
-    "firmaUitleg": "Enregistrer l’arrivée et le départ, retrouver les visites précédentes"
+    "firmaUitleg": "Enregistrer l’arrivée et le départ, retrouver les visites précédentes",
+    "nogIngechecktTitel": "Vous n’avez pas encore pointé votre départ",
+    "nogIngechecktUitleg": "Vous êtes pointé depuis {time}. Avez-vous oublié de pointer votre départ ? Appuyez sur « Je pars ». Si l’heure n’est pas correcte, le propriétaire peut la modifier.",
+    "naarUitchecken": "Pointer mon départ",
+    "vertrekInvullen": "Ajouter le départ"
   },
   "onderhoudPagina": {
     "titel": "Entretien — {site}",
@@ -442,7 +446,9 @@
     "urenPerDag": "Heures par jour de congé",
     "saldoOverUren": "{days} jours restants ({hours} h)",
     "saldoInUren": "Soit {hours} heures (1 jour = {day} h).",
-    "verlofShiftenUren": "{count, plural, one {# shift prévu sera adapté} other {# shifts prévus seront adaptés}} en cas d’approbation."
+    "verlofShiftenUren": "{count, plural, one {# shift prévu sera adapté} other {# shifts prévus seront adaptés}} en cas d’approbation.",
+    "samenMet": "Avec {names}",
+    "alleenIngepland": "Personne d’autre n’est prévu"
   },
   "technieker": {
     "taakToevoegen": "+ Ajouter une tâche",
@@ -509,7 +515,8 @@
     "inschakelen": "Activer",
     "addDeveloper": "Développeur",
     "addVoorraadIngeven": "Saisir le stock",
-    "addMaandelijkseIngave": "Saisie mensuelle"
+    "addMaandelijkseIngave": "Saisie mensuelle",
+    "demoBekijkAls": "Voir comme employé"
   },
   "common": {
     "fotoFoutEen": "Une photo n’a pas pu être traitée. Essayez une autre photo ou prenez-en une nouvelle.",

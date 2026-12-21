@@ -26,6 +26,7 @@ export interface Shift {
   startTime: string;
   endTime: string;
   note: string;
+  colleagues?: { name: string; startTime: string; endTime: string }[]; // employee view only
 }
 
 export interface PlanningEmployee {
@@ -402,6 +403,13 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
                     <div className={styles.myShiftTime}>
                       <span>{s.startTime} – {s.endTime}</span>
                       {s.note && <span className={styles.shiftNote}>{s.note}</span>}
+                      {!isPast && (
+                        <span className={styles.colleagues}>
+                          {s.colleagues?.length
+                            ? t('samenMet', { names: s.colleagues.map((c) => `${c.name} (${c.startTime}–${c.endTime})`).join(', ') })
+                            : t('alleenIngepland')}
+                        </span>
+                      )}
                     </div>
                   </div>
                 );

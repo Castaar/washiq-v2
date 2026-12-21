@@ -3,6 +3,8 @@ import { dbConnect } from '@/lib/db/mongoose';
 import { AgendaEvent } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import { canAccessSite } from '@/lib/permissions';
+import { afterResponse } from '@/lib/push';
+import { remindAgenda, tomorrowInBrussels } from '@/lib/agenda-reminder';
 import { agendaFields, serializeAgendaEvent, type AgendaInput } from '@/lib/agenda';
 
 // GET /api/agenda?siteId=xxx&from=YYYY-MM-DD&to=YYYY-MM-DD
@@ -49,6 +51,9 @@ export async function POST(req: NextRequest) {
     created_by: session.userId,
     created_by_name: session.name,
   });
+
+  // The daily reminder may already have run: tell people about tomorrow right away
+  if (body.date === tomorrowInBrussels()) afterResponse(remindAgenda({ id: String(doc._id), exclude: session.userId }));
 
   return NextResponse.json(serializeAgendaEvent(doc.toObject()), { status: 201 });
 }

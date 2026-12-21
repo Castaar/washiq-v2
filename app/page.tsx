@@ -9,6 +9,7 @@ import { announcementFilter } from '@/lib/announcements';
 import { NavBar } from '@/components/layout/NavBar/NavBar';
 import { CarwashPage } from '@/components/dashboard/CarwashPage/CarwashPage';
 import { AnnouncementBanner } from '@/components/dashboard/AnnouncementBanner/AnnouncementBanner';
+import { CheckoutMelding } from '@/components/logboek/CheckoutMelding/CheckoutMelding';
 import { getSession } from '@/lib/session';
 import { redirectWithSiteParam } from '@/lib/getUserSites';
 import styles from './page.module.scss';
@@ -139,6 +140,9 @@ export default async function DashboardPage({
             />
           </div>
         ) : null}
+        {!canManage && session && (
+          <div className={styles.announcementsWrap}><CheckoutMelding userId={session.userId} link /></div>
+        )}
         <CarwashPage siteId={activeSiteId} siteType={activeSiteType} period={period} view={view} usage={usage} refDate={refDate} sites={sites} addHref={addHref} addLabel={addLabel} userRole={userRole} recentLogs={recentLogs} userName={session?.name ?? ''} userId={session?.userId ?? ''} isDemo={session?.demo === true} />
       </div>
     </div>

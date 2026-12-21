@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
 import { Site, Planning, ShiftReminderSent, User } from '@/lib/models';
 import { sendPushToUser } from '@/lib/push';
+import { remindAgenda } from '@/lib/agenda-reminder';
 
 // GET /api/cron/shift-reminder — called once daily late in the morning by Vercel
 // Cron (see vercel.json). Everyone who is planned to work tomorrow gets one
-// push with their shift(s): site, hours and the planning note.
+// push with their shift(s): site, hours and the planning note. What is on tomorrow's
+// agenda goes out at the same time (see lib/agenda-reminder.ts).
 export async function GET(req: NextRequest) {
   // Fail closed: without CRON_SECRET configured, refuse every request.
   const authHeader = req.headers.get('authorization');
@@ -14,6 +16,8 @@ export async function GET(req: NextRequest) {
   }
 
   await dbConnect();
+
+  const agenda = await remindAgenda();
 
   // Planning dates are stored as UTC midnight of the (Brussels) day
   const todayStr = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Brussels' }).slice(0, 10);
@@ -27,7 +31,7 @@ export async function GET(req: NextRequest) {
     .select('site_id user_id start_time end_time note')
     .sort({ start_time: 1 })
     .lean();
-  if (shifts.length === 0) return NextResponse.json({ ok: true, date: tomorrowStr, results: [] });
+  if (shifts.length === 0) return NextResponse.json({ ok: true, date: tomorrowStr, agenda, results: [] });
 
   const [sites, users] = await Promise.all([
     Site.find({ _id: { $in: [...new Set(shifts.map((s) => String(s.site_id)))] } }).select('_id name').lean(),
@@ -71,5 +75,5 @@ export async function GET(req: NextRequest) {
     results.push({ user: name, sent: true, reason: `${userShifts.length} shift(s)`, message: lines.join(' / ') });
   }
 
-  return NextResponse.json({ ok: true, date: tomorrowStr, results });
+  return NextResponse.json({ ok: true, date: tomorrowStr, agenda, results });
 }

@@ -5,6 +5,7 @@ export interface AttendanceLogLike {
   site_id: unknown;
   timestamp: unknown;
   type: unknown;
+  _id?: unknown;
 }
 
 export interface WorkSession {
@@ -14,6 +15,8 @@ export interface WorkSession {
   end: Date | null;
   hours: number; // worked hours, breaks excluded
   pauseHours: number;
+  startId?: string; // the registrations themselves, when the logs carry their _id
+  endId?: string;
 }
 
 const MAX_SESSION_MS = 16 * 36e5;
@@ -46,10 +49,10 @@ function brusselsDay(d: Date): string {
 export function buildSessions(logs: AttendanceLogLike[]): WorkSession[] {
   const sorted = [...logs].sort((a, b) => new Date(a.timestamp as Date).getTime() - new Date(b.timestamp as Date).getTime());
   const sessions: WorkSession[] = [];
-  let open: { site: string; at: Date; pauseMs: number; pauseFrom: Date | null } | null = null;
+  let open: { site: string; at: Date; pauseMs: number; pauseFrom: Date | null; id?: string } | null = null;
 
   const dropOpen = () => {
-    if (open) sessions.push({ startSite: open.site, endSite: null, start: open.at, end: null, hours: 0, pauseHours: 0 });
+    if (open) sessions.push({ startSite: open.site, endSite: null, start: open.at, end: null, hours: 0, pauseHours: 0, startId: open.id });
     open = null;
   };
 
@@ -57,7 +60,7 @@ export function buildSessions(logs: AttendanceLogLike[]): WorkSession[] {
     const at = new Date(l.timestamp as Date);
     if (l.type === 'opening') {
       if (open && brusselsDay(open.at) !== brusselsDay(at)) dropOpen();
-      if (!open) open = { site: idOf(l.site_id), at, pauseMs: 0, pauseFrom: null };
+      if (!open) open = { site: idOf(l.site_id), at, pauseMs: 0, pauseFrom: null, id: l._id ? idOf(l._id) : undefined };
     } else if (l.type === 'pauze_start' && open) {
       if (!open.pauseFrom) open.pauseFrom = at;
     } else if (l.type === 'pauze_einde' && open) {
@@ -67,7 +70,7 @@ export function buildSessions(logs: AttendanceLogLike[]): WorkSession[] {
       const ms = at.getTime() - open.at.getTime();
       if (ms >= 0 && ms <= MAX_SESSION_MS) {
         const pauseMs = Math.min(ms, open.pauseMs);
-        sessions.push({ startSite: open.site, endSite: idOf(l.site_id), start: open.at, end: at, hours: floorQuarter((ms - pauseMs) / 36e5), pauseHours: pauseMs / 36e5 });
+        sessions.push({ startSite: open.site, endSite: idOf(l.site_id), start: open.at, end: at, hours: floorQuarter((ms - pauseMs) / 36e5), pauseHours: pauseMs / 36e5, startId: open.id, endId: l._id ? idOf(l._id) : undefined });
         open = null;
       } else {
         dropOpen();

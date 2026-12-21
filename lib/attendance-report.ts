@@ -13,6 +13,9 @@ export interface ReportSession {
   checkOut: string;    // HH:MM, '' when the departure is missing
   pauseMinutes: number;
   hours: number;       // breaks excluded, 0 when the departure is missing
+  siteId: string;
+  checkInId: string;   // the registrations, so a manager can correct their time
+  checkOutId: string;  // '' when the departure is missing
 }
 
 export interface ReportPerson {
@@ -50,7 +53,7 @@ export interface MonthlyReport {
   people: ReportPerson[];
 }
 
-type LeanLog = { user_id: unknown; user_name?: string; person_type?: string; site_id: unknown; timestamp: unknown; type: unknown };
+type LeanLog = { _id: unknown; user_id: unknown; user_name?: string; person_type?: string; site_id: unknown; timestamp: unknown; type: unknown };
 
 // A jobstudent is registered by name under the account of whoever registered
 // them, so they're keyed by name — never mixed into that colleague's own hours.
@@ -101,6 +104,9 @@ export async function buildMonthlyReport(siteIds: string[], year: number, month:
       checkOut: s.end ? hhmm(s.end) : '',
       pauseMinutes: Math.round(s.pauseHours * 60),
       hours: round2(s.hours),
+      siteId: s.startSite,
+      checkInId: s.startId ?? '',
+      checkOutId: s.endId ?? '',
     }));
     const perSiteMap = new Map<string, number>();
     for (const s of sessions) perSiteMap.set(s.site, (perSiteMap.get(s.site) ?? 0) + s.hours);

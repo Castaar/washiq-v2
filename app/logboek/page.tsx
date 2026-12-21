@@ -3,6 +3,7 @@ import type { AttendanceType } from '@/lib/attendance-hours';
 import { NavBar } from '@/components/layout/NavBar/NavBar';
 import { LogboekPanel } from '@/components/logboek/LogboekPanel/LogboekPanel';
 import type { LogEntry } from '@/components/logboek/LogboekPanel/LogboekPanel';
+import { CheckoutMelding } from '@/components/logboek/CheckoutMelding/CheckoutMelding';
 import { dbConnect } from '@/lib/db/mongoose';
 import { Site, AttendanceLog, User } from '@/lib/models';
 import { getSession } from '@/lib/session';
@@ -80,6 +81,7 @@ export default async function LogboekPage({
       <NavBar sites={allowedSites} activeSiteId={siteId} backHref="/" />
       <main className={styles.main}>
         <div className={styles.content}>
+          {!isOwner && session && <CheckoutMelding userId={session.userId} />}
           <LogboekPanel
             key={siteId}
             siteId={siteId}

@@ -14,7 +14,7 @@ import { DesktopNav } from '@/components/layout/DesktopNav/DesktopNav';
 import { SyncActiveSiteCookie } from '@/components/layout/SyncActiveSiteCookie';
 import { getSession } from '@/lib/session';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Site } from '@/lib/models';
+import { Site, User } from '@/lib/models';
 import '../styles/globals.scss';
 
 const inter = Inter({
@@ -65,6 +65,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     }
   }
 
+  // A demo session can look at the app as one of the real employees or technicians
+  let demoPeople: { id: string; name: string }[] = [];
+  if (session?.demo) {
+    await dbConnect();
+    const people = await User.find({ is_demo: { $ne: true }, role: { $in: ['employee', 'technician'] }, is_active: { $ne: false } }).select('_id name').sort({ name: 1 }).lean();
+    demoPeople = people.map((p) => ({ id: String(p._id), name: (p.name as string) ?? '' }));
+  }
+
   // The store app (glosiv-app) adds "GlosivApp/" to its user agent: decided on the
   // server so the iOS-style navigation is there from the first paint
   const nativeApp = /GlosivApp\//.test((await headers()).get('user-agent') ?? '');
@@ -77,7 +85,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <PwaRegister />
             <NativeBridge loggedIn={!!session} pushEnabled={!!session && !session.demo} />
             {session && <PullToRefresh />}
-            {session?.demo && <DemoBar role={session.role} />}
+            {session?.demo && <DemoBar role={session.role} userId={session.userId} people={demoPeople} />}
             {!session?.demo && <PushSetup />}
             {children}
             {session && <SyncActiveSiteCookie />}

@@ -6,6 +6,7 @@ import { AccountForm } from '@/components/account/AccountForm/AccountForm';
 import { dbConnect } from '@/lib/db/mongoose';
 import { Site, User, MaintenanceTask, WeeklyEntry, EnergyBill } from '@/lib/models';
 import { getSession } from '@/lib/session';
+import { m } from '@/lib/demo';
 import styles from './page.module.scss';
 
 export default async function AccountPage({
@@ -68,7 +69,7 @@ export default async function AccountPage({
     name: (u.name as string) ?? '',
     firstName: nameParts(u as never).first,
     lastName: nameParts(u as never).last,
-    email: (u.email as string) ?? '',
+    email: m(session?.demo === true, u.email as string),
     role: (u.role as string) ?? 'employee',
     siteIds: ((u.site_ids as Types.ObjectId[]) ?? []).map(String),
     contractHours: (u.contract_hours as number | null | undefined) ?? null,
@@ -80,8 +81,9 @@ export default async function AccountPage({
         name: (currentUserDoc.name as string) ?? '',
         firstName: nameParts(currentUserDoc as never).first,
         lastName: nameParts(currentUserDoc as never).last,
-        email: (currentUserDoc.email as string) ?? '',
-        birthday: (currentUserDoc.birthday as string) ?? '',
+        // A demo session can be looking as a real employee
+        email: m(session?.demo === true, currentUserDoc.email as string),
+        birthday: session?.demo ? '' : ((currentUserDoc.birthday as string) ?? ''),
       }
     : null;
 

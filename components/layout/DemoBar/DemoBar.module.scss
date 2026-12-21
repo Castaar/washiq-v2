@@ -12,6 +12,15 @@
   background: #e7e231;
   color: #1d1c1a;
   border-radius: 999px;
+
+  @media (max-width: 640px) {
+    width: calc(100vw - 24px);
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: space-between;
+    border-radius: 18px;
+  }
+
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
   font-size: 0.75rem;
   font-weight: 600;
@@ -48,6 +57,23 @@
 .active {
   background: #1d1c1a;
   color: #e7e231;
+}
+
+.person {
+  max-width: 180px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(29, 28, 26, 0.12);
+  color: inherit;
+  font: inherit;
+  padding: 7px 10px;
+  cursor: pointer;
+
+  @media (max-width: 640px) {
+    order: 1;
+    flex: 1 0 100%;
+    max-width: none;
+  }
 }
 
 .close {

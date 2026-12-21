@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -110,6 +110,8 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
   const [lastAction, setLastAction] = useState<AttendanceType | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // Month overview: `in:` / `uit:` + the arrival's id
+  const [editingSession, setEditingSession] = useState<string | null>(null);
 
   // Externe persoon (jobstudent of externe werknemer) — door de werknemer/eigenaar
   // ter plaatse ingevuld, want die heeft zelf geen app-account.
@@ -764,10 +766,13 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
                       {expandedUser === p.key && (
                         <div className={styles.dayDetail}>
                           {p.sessions.map((sess, i) => (
-                            <div key={`${sess.date}-${i}`} className={styles.dayDetailRow}>
+                            <Fragment key={`${sess.date}-${i}`}>
+                            <div className={styles.dayDetailRow}>
                               <span className={styles.dayDetailDate}>{fmtDayNL(sess.date, dateLocale)}</span>
                               <span className={styles.dayDetailTime}>
-                                {sess.checkIn || '—'} → {sess.checkOut || '?'}
+                                <button type="button" className={styles.logTimeBtn} onClick={() => setEditingSession(editingSession === `in:${sess.checkInId}` ? null : `in:${sess.checkInId}`)} title={t('uurAanpassen')} aria-label={`${t('aankomst')} ${sess.checkIn}: ${t('uurAanpassen')}`}>{sess.checkIn} ✎</button>
+                                {' → '}
+                                <button type="button" className={styles.logTimeBtn} onClick={() => setEditingSession(editingSession === `uit:${sess.checkInId}` ? null : `uit:${sess.checkInId}`)} title={sess.checkOut ? t('uurAanpassen') : t('vertrekInvullen')} aria-label={sess.checkOut ? `${t('vertrek')} ${sess.checkOut}: ${t('uurAanpassen')}` : t('vertrekInvullen')}>{sess.checkOut || '?'} ✎</button>
                                 {sess.pauseMinutes > 0 && <> · {t('pauzeMinuten', { min: sess.pauseMinutes })}</>}
                                 <span className={styles.dayDetailSite}>
                                   {sess.endSite && sess.endSite !== sess.site ? `${sess.site} → ${sess.endSite}` : sess.site}
@@ -777,6 +782,32 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
                                 {sess.hours > 0 ? t('urenKort', { uren: fmtHours(sess.hours) }) : sess.checkIn ? t('nietUitgestempeld') : '—'}
                               </span>
                             </div>
+                            {(editingSession === `in:${sess.checkInId}` || editingSession === `uit:${sess.checkInId}`) && (
+                              <UurAanpassen
+                                key={editingSession}
+                                id={editingSession.startsWith('in:') ? sess.checkInId : sess.checkOutId}
+                                time={editingSession.startsWith('in:') ? sess.checkIn : sess.checkOut || sess.checkIn}
+                                missing={editingSession.startsWith('uit:') && !sess.checkOut ? {
+                                  day: sess.date,
+                                  arrival: sess.checkIn,
+                                  body: {
+                                    siteId: sess.siteId,
+                                    type: 'sluiting',
+                                    ...(p.isJobstudent
+                                      ? { personType: p.namedKind === 'extern' ? 'extern_werknemer' : 'jobstudent', personName: p.name }
+                                      : { onBehalfOfUserId: p.key, onBehalfOfUserName: p.name }),
+                                  },
+                                } : undefined}
+                                onClose={() => setEditingSession(null)}
+                                onSaved={(timestamp) => {
+                                  const id = editingSession.startsWith('in:') ? sess.checkInId : sess.checkOutId;
+                                  setLogs((prev) => prev.map((x) => (x.id === id ? { ...x, timestamp } : x)).sort((a, b) => b.timestamp.localeCompare(a.timestamp)));
+                                  setEditingSession(null);
+                                  loadSummary(selYear, selMonth);
+                                }}
+                              />
+                            )}
+                            </Fragment>
                           ))}
                           <div className={styles.dayDetailTotal}>
                             {p.perSite.map((ps) => `${ps.site}: ${t('urenKort', { uren: fmtHours(ps.hours) })}`).join(' · ')}
@@ -924,7 +955,7 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
                       <span className={styles.onBehalfBadge}>{t('door', { name: l.registeredByName })}</span>
                     )}
                   </span>
-                  {isOwner && l.personType !== 'employee' ? (
+                  {isOwner ? (
                     <button type="button" className={styles.logTimeBtn} onClick={() => setEditingId(editingId === l.id ? null : l.id)} aria-label={t('uurAanpassen')} title={t('uurAanpassen')}>
                       {fmtTime(l.timestamp, dateLocale)} ✎
                     </button>

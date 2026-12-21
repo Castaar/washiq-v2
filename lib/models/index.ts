@@ -850,6 +850,33 @@ const ShiftReminderSentSchema = new Schema<IShiftReminderSent>({
 ShiftReminderSentSchema.index({ user_id: 1, date: 1 }, { unique: true });
 export const ShiftReminderSent = models.ShiftReminderSent || model<IShiftReminderSent>('ShiftReminderSent', ShiftReminderSentSchema);
 
+// ─── CheckoutReminderSent ───────────────────────────────────────
+// Dedupe marker: one "nog niet uitgecheckt" push per arrival
+export interface ICheckoutReminderSent extends Document {
+  log_id: Types.ObjectId;
+  sent_at: Date;
+}
+const CheckoutReminderSentSchema = new Schema<ICheckoutReminderSent>({
+  log_id: { type: Schema.Types.ObjectId, ref: 'AttendanceLog', required: true, unique: true },
+  sent_at: { type: Date, default: Date.now },
+});
+export const CheckoutReminderSent = models.CheckoutReminderSent || model<ICheckoutReminderSent>('CheckoutReminderSent', CheckoutReminderSentSchema);
+
+// ─── AgendaReminderSent ─────────────────────────────────────────
+// Dedupe marker: one push per agenda item and day it is planned on
+export interface IAgendaReminderSent extends Document {
+  event_id: Types.ObjectId;
+  date: string;
+  sent_at: Date;
+}
+const AgendaReminderSentSchema = new Schema<IAgendaReminderSent>({
+  event_id: { type: Schema.Types.ObjectId, ref: 'AgendaEvent', required: true },
+  date: { type: String, required: true },
+  sent_at: { type: Date, default: Date.now },
+});
+AgendaReminderSentSchema.index({ event_id: 1, date: 1 }, { unique: true });
+export const AgendaReminderSent = models.AgendaReminderSent || model<IAgendaReminderSent>('AgendaReminderSent', AgendaReminderSentSchema);
+
 // ─── ContractReachedSent ────────────────────────────────────────
 // Dedupe marker: owners are told only once per month that an employee has
 // worked their contract hours.
