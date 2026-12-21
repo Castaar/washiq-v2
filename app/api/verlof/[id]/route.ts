@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { Types } from 'mongoose';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Planning, User, Verlof } from '@/lib/models';
+import { User, Verlof } from '@/lib/models';
 import { getSessionFromRequest, type SessionPayload } from '@/lib/session';
 import { isManager } from '@/lib/permissions';
 import { afterResponse, sendPushToUser } from '@/lib/push';
-import { serializeVerlof } from '@/lib/verlof';
+import { clearShiftsFor, serializeVerlof } from '@/lib/verlof';
 import { validDays } from '@/lib/leave-days';
 
 const fmt = (d: Date) => d.toISOString().slice(0, 10).split('-').reverse().join('/');
@@ -57,14 +57,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!doc) return NextResponse.json({ error: 'Deze aanvraag is al behandeld.' }, { status: 409 });
 
   if (status === 'goedgekeurd') {
-    await Planning.deleteMany({ user_id: doc.user_id, date: { $gte: doc.start_date, $lte: doc.end_date } });
+    await clearShiftsFor(doc.toObject());
   }
 
   const start = fmt(doc.start_date as Date);
   const end = fmt(doc.end_date as Date);
   afterResponse(sendPushToUser(String(doc.user_id), {
     title: status === 'goedgekeurd' ? 'Verlof goedgekeurd' : 'Verlof geweigerd',
-    body: start === end ? start : `${start} tot ${end}`,
+    body: doc.start_time ? `${start} van ${doc.start_time} tot ${doc.end_time}` : start === end ? start : `${start} tot ${end}`,
     url: '/planning',
   }));
 

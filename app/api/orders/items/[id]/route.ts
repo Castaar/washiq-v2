@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
 import { OrderItem } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
+import { supplierIdFor } from '@/lib/suppliers';
 
 // PATCH /api/orders/items/[id] — edit catalog item, owner/developer only
 export async function PATCH(
@@ -14,13 +15,17 @@ export async function PATCH(
   }
 
   const { id } = await params;
-  const body = await req.json() as { name?: string; description?: string; category?: 'algemeen' | 'chemie' };
+  const body = await req.json() as { name?: string; description?: string; category?: 'algemeen' | 'chemie'; supplierId?: string };
 
   await dbConnect();
-  const update: Record<string, string> = {};
+  const update: Record<string, unknown> = {};
   if (typeof body.name === 'string') update.name = body.name.trim();
   if (typeof body.description === 'string') update.description = body.description.trim();
   if (body.category === 'algemeen' || body.category === 'chemie') update.category = body.category;
+  if (typeof body.supplierId === 'string') {
+    const item = await OrderItem.findById(id).select('site_id').lean();
+    update.supplier_id = item ? await supplierIdFor(String(item.site_id), body.supplierId) : null;
+  }
 
   await OrderItem.findByIdAndUpdate(id, { $set: update });
   return NextResponse.json({ ok: true });

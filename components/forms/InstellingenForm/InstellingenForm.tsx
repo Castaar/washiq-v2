@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { SiteProgramManager } from '@/components/shared/WashProgramManager/WashProgramManager';
 import type { WashProgramItem } from '@/components/shared/WashProgramManager/WashProgramManager';
 import type { CounterReset } from '@/lib/counter';
+import type { SupplierOption } from '@/lib/suppliers';
 import styles from './InstellingenForm.module.scss';
 
 // ─── Types ───────────────────────────────────────────────────
@@ -38,6 +39,7 @@ interface StockItem {
   current_stock: number;
   min_stock_alert: number;
   unit: string;
+  supplier_id?: string;
 }
 
 interface PriceConfigData {
@@ -63,6 +65,7 @@ interface InstellingenFormProps {
   siteType: 'wasstraat' | 'selfcarwash';
   priceConfig: PriceConfigData | null;
   stocks: StockItem[];
+  suppliers?: SupplierOption[];
   energyBills: EnergyBillData[];
   startCarCount: number;
   startWaterCount: number;
@@ -154,7 +157,7 @@ function PriceField({
 
 // ─── Main component ───────────────────────────────────────────
 
-export function InstellingenForm({ siteId, siteName, siteType, priceConfig, stocks, energyBills, startCarCount, startWaterCount, counterResets: initialResets = [], existingProductNames = [], maintenanceTasks: initialTasks, currentTotalWashes, programs: initialPrograms }: InstellingenFormProps) {
+export function InstellingenForm({ siteId, siteName, siteType, priceConfig, stocks, suppliers = [], energyBills, startCarCount, startWaterCount, counterResets: initialResets = [], existingProductNames = [], maintenanceTasks: initialTasks, currentTotalWashes, programs: initialPrograms }: InstellingenFormProps) {
   const tr = useTranslations('instellingen');
   const tCommon = useTranslations('common');
   const tAccount = useTranslations('account');
@@ -226,6 +229,18 @@ export function InstellingenForm({ siteId, siteName, siteType, priceConfig, stoc
       setProductError(tr('opslaanMislukt'));
     }
     setAddingProduct(false);
+  }
+
+  async function handleProductSupplier(id: string, supplierId: string) {
+    const before = productList;
+    setProductList((prev) => prev.map((p) => (p.id === id ? { ...p, supplier_id: supplierId } : p)));
+    const res = await fetch(`/api/stock/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ supplier_id: supplierId }),
+    }).catch(() => null);
+    setProductError(res?.ok ? '' : tr('opslaanMislukt'));
+    if (!res?.ok) setProductList(before);
   }
 
   async function handleDeleteProduct(id: string) {
@@ -834,6 +849,12 @@ export function InstellingenForm({ siteId, siteName, siteType, priceConfig, stoc
               <div key={p.id} className={styles.productRow}>
                 <span className={styles.productName}>{p.name}</span>
                 <span className={styles.productUnit}>{p.unit}</span>
+                {suppliers.length > 0 && (
+                  <select className={styles.productUnitSelect} style={{ minWidth: 0, maxWidth: '40%' }} value={p.supplier_id ?? ''} onChange={(e) => handleProductSupplier(p.id, e.target.value)} aria-label={tr('leverancierVan', { name: p.name })}>
+                    <option value="">{tr('geenLeverancier')}</option>
+                    {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                )}
                 <button
                   type="button"
                   className={styles.deleteProductBtn}

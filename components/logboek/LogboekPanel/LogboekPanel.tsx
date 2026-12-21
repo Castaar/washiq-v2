@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { brusselsInstant } from '@/lib/dates';
@@ -110,9 +111,9 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  // Externe persoon (technieker of jobstudent) — door de werknemer/eigenaar
+  // Externe persoon (jobstudent of externe werknemer) — door de werknemer/eigenaar
   // ter plaatse ingevuld, want die heeft zelf geen app-account.
-  const [techKind, setTechKind] = useState<'technician_extern' | 'jobstudent' | 'extern_werknemer'>('technician_extern');
+  const [techKind, setTechKind] = useState<'jobstudent' | 'extern_werknemer'>('jobstudent');
   const [techName, setTechName] = useState('');
   const [techNote, setTechNote] = useState('');
   const [techSaving, setTechSaving] = useState(false);
@@ -186,7 +187,7 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
   async function registerTechnician(type: AttendanceType) {
     setTechError('');
     if (!techName.trim()) {
-      setTechError(techKind === 'jobstudent' ? t('vulNaamJobstudent') : techKind === 'extern_werknemer' ? t('vulNaamExtern') : t('vulNaamTechnieker'));
+      setTechError(techKind === 'jobstudent' ? t('vulNaamJobstudent') : t('vulNaamExtern'));
       return;
     }
     if (isVaguePersonName(techName)) {
@@ -422,7 +423,16 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
         )}
       </div>
 
-      {/* ── Externe persoon (technieker / jobstudent) ─────────────── */}
+      {/* ── Externe firma's en techniekers: eigen pagina ─────────── */}
+      <Link href={`/bezoeken?site=${siteId}`} className={styles.visitsLink}>
+        <span>
+          <strong>{t('firmaTitel')}</strong>
+          <span className={styles.registerSub}>{t('firmaUitleg')}</span>
+        </span>
+        <span aria-hidden="true">›</span>
+      </Link>
+
+      {/* ── Externe persoon (jobstudent / externe werknemer) ─────────────── */}
       <div className={styles.registerCard}>
         <h2 className={styles.registerTitle}>{t('techniekerOfJobstudent')}</h2>
         <p className={styles.registerSub}>
@@ -430,13 +440,6 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
         </p>
 
         <div className={styles.kindToggle}>
-          <button
-            type="button"
-            className={[styles.kindBtn, techKind === 'technician_extern' ? styles.kindBtnActive : ''].filter(Boolean).join(' ')}
-            onClick={() => setTechKind('technician_extern')}
-          >
-            {t('persoonType.technician_extern')}
-          </button>
           <button
             type="button"
             className={[styles.kindBtn, techKind === 'jobstudent' ? styles.kindBtnActive : ''].filter(Boolean).join(' ')}
@@ -458,7 +461,7 @@ export function LogboekPanel({ siteId, userRole, userName, currentUserId, recent
           type="text"
           value={techName}
           onChange={(e) => setTechName(e.target.value)}
-          placeholder={techKind === 'jobstudent' ? t('naamJobstudent') : techKind === 'extern_werknemer' ? t('naamExtern') : t('naamFirmaTechnieker')}
+          placeholder={techKind === 'jobstudent' ? t('naamJobstudent') : t('naamExtern')}
           maxLength={80}
         />
         <input

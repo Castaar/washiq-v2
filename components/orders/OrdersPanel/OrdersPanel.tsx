@@ -5,6 +5,8 @@ import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import type { OrderStatus } from '@/lib/models';
 import { isOrderOpen, type OrderStatusStep } from '@/lib/order-status';
+import type { OrderRequestData } from '@/lib/order-requests';
+import type { SupplierOption } from '@/lib/suppliers';
 import styles from './OrdersPanel.module.scss';
 
 export type OrderCategory = 'algemeen' | 'chemie';
@@ -14,18 +16,7 @@ export interface OrderItemData {
   name: string;
   description: string;
   category: OrderCategory;
-}
-
-export interface OrderRequestData {
-  id: string;
-  item_name: string;
-  details: string;
-  requested_by_name: string;
-  requested_at: string;
-  is_handled: boolean;
-  handled_by_name: string;
-  status: OrderStatus;
-  steps: OrderStatusStep[];
+  supplierId: string;
 }
 
 export interface OrderSiteOption {
@@ -43,12 +34,14 @@ export function OrdersPanel({
   initialRequests,
   canManage,
   otherSites = [],
+  suppliers = [],
 }: {
   siteId: string;
   initialItems: OrderItemData[];
   initialRequests: OrderRequestData[];
   canManage: boolean;
   otherSites?: OrderSiteOption[];
+  suppliers?: SupplierOption[];
 }) {
   const t = useTranslations('orders');
   const tCommon = useTranslations('common');
@@ -62,12 +55,14 @@ export function OrdersPanel({
   const [formOpenFor, setFormOpenFor] = useState<OrderCategory | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [itemSupplier, setItemSupplier] = useState('');
   const [saving, setSaving] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editCategory, setEditCategory] = useState<OrderCategory>('algemeen');
+  const [editSupplier, setEditSupplier] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
 
   const [copyFromSiteId, setCopyFromSiteId] = useState('');
@@ -104,13 +99,14 @@ export function OrdersPanel({
       const res = await fetch('/api/orders/items', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ siteId, name, description, category }),
+        body: JSON.stringify({ siteId, name, description, category, supplierId: itemSupplier }),
       });
       if (res.ok) {
         const data = (await res.json()) as { id: string };
-        setItems((prev) => [...prev, { id: data.id, name: name.trim(), description: description.trim(), category }].sort((a, b) => a.name.localeCompare(b.name)));
+        setItems((prev) => [...prev, { id: data.id, name: name.trim(), description: description.trim(), category, supplierId: itemSupplier }].sort((a, b) => a.name.localeCompare(b.name)));
         setName('');
         setDescription('');
+        setItemSupplier('');
         setFormOpenFor(null);
       }
     } finally {
@@ -128,6 +124,7 @@ export function OrdersPanel({
     setEditName(item.name);
     setEditDescription(item.description);
     setEditCategory(item.category);
+    setEditSupplier(item.supplierId);
   }
 
   async function handleSaveEdit() {
@@ -137,11 +134,11 @@ export function OrdersPanel({
       const res = await fetch(`/api/orders/items/${editingId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: editName, description: editDescription, category: editCategory }),
+        body: JSON.stringify({ name: editName, description: editDescription, category: editCategory, supplierId: editSupplier }),
       });
       if (res.ok) {
         setItems((prev) => prev.map((i) => (i.id === editingId
-          ? { ...i, name: editName.trim(), description: editDescription.trim(), category: editCategory }
+          ? { ...i, name: editName.trim(), description: editDescription.trim(), category: editCategory, supplierId: editSupplier }
           : i)));
         setEditingId(null);
       }
@@ -215,6 +212,21 @@ export function OrdersPanel({
     }
   }
 
+  async function handleSetSupplier(req: OrderRequestData, supplier: string) {
+    setHandlingId(req.id);
+    try {
+      const res = await fetch(`/api/orders/requests/${req.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ supplier }),
+      });
+      if (res.ok) setRequests((prev) => prev.map((r) => (r.id === req.id ? { ...r, supplier } : r)));
+    } finally {
+      setHandlingId(null);
+    }
+  }
+
+  const supplierName = (id: string) => suppliers.find((s) => s.id === id)?.name ?? '';
   const filteredRequests = requests.filter((r) => (requestFilter === 'open' ? isOrderOpen(r.status) : true));
   const openCount = requests.filter((r) => isOrderOpen(r.status)).length;
   const categories: OrderCategory[] = ['algemeen', 'chemie'];
@@ -270,28 +282,30 @@ export function OrdersPanel({
                     <span className={[styles.statusBadge, styles[`status_${req.status}`]].filter(Boolean).join(' ')}>
                       {t(`status.${req.status}`)}
                     </span>
-                    {canManage ? (
+                    <select
+                      className={styles.statusSelect}
+                      value={req.status}
+                      disabled={handlingId === req.id}
+                      onChange={(e) => handleSetStatus(req, e.target.value as OrderStatus)}
+                      aria-label={t('statusWijzigen')}
+                    >
+                      {(['aangevraagd', 'besteld', 'geleverd', 'geannuleerd'] as const).map((st) => (
+                        <option key={st} value={st}>{t(`status.${st}`)}</option>
+                      ))}
+                    </select>
+                    {isOrderOpen(req.status) ? (
                       <select
                         className={styles.statusSelect}
-                        value={req.status}
+                        value={req.supplier}
                         disabled={handlingId === req.id}
-                        onChange={(e) => handleSetStatus(req, e.target.value as OrderStatus)}
-                        aria-label={t('statusWijzigen')}
+                        onChange={(e) => handleSetSupplier(req, e.target.value)}
+                        aria-label={t('leverancier')}
                       >
-                        {(['aangevraagd', 'besteld', 'geleverd', 'geannuleerd'] as const).map((st) => (
-                          <option key={st} value={st}>{t(`status.${st}`)}</option>
-                        ))}
+                        <option value="">{t('kiesLeverancier')}</option>
+                        {req.supplier && !suppliers.some((x) => x.name === req.supplier) && <option value={req.supplier}>{req.supplier}</option>}
+                        {suppliers.map((x) => <option key={x.id} value={x.name}>{x.name}</option>)}
                       </select>
-                    ) : isOrderOpen(req.status) && (
-                      <button
-                        type="button"
-                        className={styles.resolveBtn}
-                        onClick={() => handleSetStatus(req, 'geleverd')}
-                        disabled={handlingId === req.id}
-                      >
-                        {t('markeerGeleverd')}
-                      </button>
-                    )}
+                    ) : req.supplier && <span className={styles.itemDesc}>{req.supplier}</span>}
                   </div>
                 </div>
               ))}
@@ -338,6 +352,10 @@ export function OrdersPanel({
                           <option key={c} value={c}>{t(`categorie.${c}`)}</option>
                         ))}
                       </select>
+                      <select className={styles.select} value={editSupplier} onChange={(e) => setEditSupplier(e.target.value)} aria-label={t('leverancier')}>
+                        <option value="">{t('kiesLeverancier')}</option>
+                        {suppliers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                      </select>
                       <div className={styles.formActions}>
                         <button type="button" className={styles.cancelBtn} onClick={() => setEditingId(null)}>{tCommon('annuleren')}</button>
                         <button type="button" className={styles.saveBtn} onClick={handleSaveEdit} disabled={savingEdit || !editName.trim()}>
@@ -356,6 +374,7 @@ export function OrdersPanel({
                       <div className={styles.itemBody}>
                         <span className={styles.itemName}>{item.name}</span>
                         {item.description && <span className={styles.itemDesc}>{item.description}</span>}
+                        {supplierName(item.supplierId) && <span className={styles.itemDesc}>{t('leverancier')}: {supplierName(item.supplierId)}</span>}
                         <input
                           className={styles.detailsInput}
                           placeholder={t('detailsPlaceholder')}
@@ -407,6 +426,10 @@ export function OrdersPanel({
                     onChange={(e) => setDescription(e.target.value)}
                     rows={2}
                   />
+                  <select className={styles.select} value={itemSupplier} onChange={(e) => setItemSupplier(e.target.value)} aria-label={t('leverancier')}>
+                    <option value="">{t('kiesLeverancier')}</option>
+                    {suppliers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </select>
                   <div className={styles.formActions}>
                     <button type="button" className={styles.cancelBtn} onClick={() => setFormOpenFor(null)}>
                       {tCommon('annuleren')}

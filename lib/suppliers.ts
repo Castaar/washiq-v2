@@ -1,14 +1,11 @@
 import type { Types } from 'mongoose';
-import { User } from '@/lib/models';
+import { Supplier, User } from '@/lib/models';
 
 // Supplier address book (leveranciers). The text fields map one to one between the form
 // (camelCase) and the database.
 export const SUPPLIER_FIELDS = {
   name: 'name',
   products: 'products',
-  contactName: 'contact_name',
-  phone: 'phone',
-  email: 'email',
   website: 'website',
   address: 'address',
   customerNumber: 'customer_number',
@@ -16,22 +13,60 @@ export const SUPPLIER_FIELDS = {
   note: 'note',
 } as const;
 
-export type SupplierField = keyof typeof SUPPLIER_FIELDS;
-export type SupplierData = { id: string } & Record<SupplierField, string>;
+export interface SupplierContact {
+  name: string;
+  role: string; // what this person is for, e.g. bestellingen or techniek
+  phone: string;
+  email: string;
+}
 
-export function supplierFields(body: Record<string, unknown>): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(SUPPLIER_FIELDS).map(([key, column]) => [
-      column,
-      typeof body[key] === 'string' ? (body[key] as string).trim().slice(0, key === 'note' ? 2000 : 300) : '',
-    ]),
+export type SupplierField = keyof typeof SUPPLIER_FIELDS;
+export type SupplierData = { id: string; contacts: SupplierContact[] } & Record<SupplierField, string>;
+export interface SupplierOption { id: string; name: string }
+
+const MAX_CONTACTS = 20;
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+function contactsFrom(v: unknown): SupplierContact[] {
+  return (Array.isArray(v) ? v : [])
+    .map((c: Record<string, unknown> | null) => ({ name: text(c?.name, 120), role: text(c?.role, 120), phone: text(c?.phone, 60), email: text(c?.email, 200) }))
+    .filter((c) => c.name || c.role || c.phone || c.email)
+    .slice(0, MAX_CONTACTS);
+}
+
+export function supplierFields(body: Record<string, unknown>): Record<string, unknown> {
+  const fields = Object.fromEntries(
+    Object.entries(SUPPLIER_FIELDS).map(([key, column]) => [column, text(body[key], key === 'note' ? 2000 : 300)]),
   );
+  // An app that was still open from before the update sends the single contact it knows
+  // and no list: leave the contacts alone then
+  if (!Array.isArray(body.contacts)) return fields;
+  const contacts = contactsFrom(body.contacts);
+  const [first] = contacts;
+  return { ...fields, contacts, contact_name: first?.name ?? '', phone: first?.phone ?? '', email: first?.email ?? '' };
 }
 
 export function serializeSupplier(d: Record<string, unknown>): SupplierData {
-  const out: Record<string, string> = { id: (d._id as Types.ObjectId).toString() };
-  for (const [key, column] of Object.entries(SUPPLIER_FIELDS)) out[key] = (d[column] as string) ?? '';
-  return out as SupplierData;
+  const fields = Object.fromEntries(Object.entries(SUPPLIER_FIELDS).map(([key, column]) => [key, (d[column] as string) ?? '']));
+  const contacts = contactsFrom(d.contacts);
+  return {
+    ...(fields as Record<SupplierField, string>),
+    id: String(d._id),
+    contacts: contacts.length > 0 ? contacts : contactsFrom([{ name: d.contact_name, phone: d.phone, email: d.email }]),
+  };
+}
+
+// The names to choose from, for everyone on the site
+export async function supplierOptions(siteId: string): Promise<SupplierOption[]> {
+  const docs = await Supplier.find({ site_ids: siteId }).select('name').collation({ locale: 'nl' }).sort({ name: 1 }).lean();
+  return docs.map((d) => ({ id: String(d._id), name: d.name as string }));
+}
+
+// A supplier id from a form, only when that supplier belongs to the site; null otherwise
+export async function supplierIdFor(siteId: string, id: unknown): Promise<Types.ObjectId | null> {
+  if (typeof id !== 'string' || !/^[a-f0-9]{24}$/i.test(id)) return null;
+  const doc = await Supplier.findOne({ _id: id, site_ids: siteId }).select('_id').lean();
+  return (doc?._id as Types.ObjectId | undefined) ?? null;
 }
 
 // A supplier is shared over all carwashes of the owner of `siteId`

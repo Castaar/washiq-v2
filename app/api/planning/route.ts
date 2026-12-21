@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Planning, Verlof } from '@/lib/models';
-import { APPROVED } from '@/lib/verlof';
+import { Planning } from '@/lib/models';
+import { APPROVED, leaveDuring } from '@/lib/verlof';
 import { getSessionFromRequest } from '@/lib/session';
 import { sendPushToUser, afterResponse } from '@/lib/push';
 import type { Types } from 'mongoose';
@@ -70,16 +70,12 @@ export async function POST(req: NextRequest) {
 
   await dbConnect();
 
-  // An employee on verlof that day can't be scheduled — enforce it here too,
+  // An employee on verlof then can't be scheduled — enforce it here too,
   // not just in the UI, since the API can be called directly.
-  const date = new Date(body.date);
-  const onLeave = await Verlof.findOne({
-    ...APPROVED,
-    user_id: body.userId,
-    start_date: { $lte: date },
-    end_date: { $gte: date },
-  }).lean();
-  if (onLeave) {
+  const onLeave = await leaveDuring({ ...APPROVED, user_id: body.userId }, {
+    startDate: body.date, endDate: body.date, startTime: body.startTime, endTime: body.endTime,
+  });
+  if (onLeave.length > 0) {
     return NextResponse.json({ error: `${body.userName} heeft verlof op ${body.date}` }, { status: 409 });
   }
 

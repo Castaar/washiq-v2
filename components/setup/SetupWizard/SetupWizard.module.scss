@@ -406,3 +406,65 @@
 
   &:hover { border-color: var(--color-accent-teal); color: var(--color-accent-teal); }
 }
+
+// ─── Products, programs and stock ────────────────────────────
+.itemRow {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 2fr auto;
+  align-items: end;
+  gap: var(--space-3);
+
+  @media (max-width: 767px) {
+    grid-template-columns: 1fr 1fr auto;
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+
+    > :first-child { grid-column: 1 / -1; }
+    > :nth-child(4) { grid-column: 1 / 3; }
+  }
+}
+
+.programRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.programHead {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+
+  > label { flex: 1; }
+}
+
+.programProducts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.stockRow {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  align-items: end;
+  gap: var(--space-3);
+  font-size: 0.875rem;
+  color: var(--color-text-primary);
+
+  strong { align-self: center; overflow-wrap: anywhere; }
+
+  @media (max-width: 767px) {
+    grid-template-columns: 1fr 1fr;
+    strong { grid-column: 1 / -1; }
+  }
+}
+
+.error {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-accent-red);
+}

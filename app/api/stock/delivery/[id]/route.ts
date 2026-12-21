@@ -3,6 +3,7 @@ import { dbConnect } from '@/lib/db/mongoose';
 import { ChemicalStock, StockDelivery, SupplierOrder } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import { canModify } from '@/lib/permissions';
+import { deletePhotos } from '@/lib/photos';
 import { recomputeChemical } from '@/lib/stock-ledger';
 
 // DELETE /api/stock/delivery/[id] — remove a wrong delivery; stock and later
@@ -21,6 +22,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const chemicalId = delivery.chemical_id?.toString() ?? null;
   const qty = (delivery.quantity as number) ?? 0;
   await delivery.deleteOne();
+  await deletePhotos(delivery.photos);
   // Logged against a supplier order: that order's saldo goes back up
   await SupplierOrder.updateMany(
     { 'lines.deliveries.stock_delivery_id': delivery._id },

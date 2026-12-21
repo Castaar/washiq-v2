@@ -34,6 +34,7 @@ export async function PATCH(
     is_active?: boolean;
     contractHours?: number | null;
     leaveDays?: { year: number; days: number | null }; // one year at a time
+    leaveDayHours?: number | null; // hours of one full leave day
   };
 
   if (session.role !== 'developer' && body.removeSiteId && id === session.userId) {
@@ -85,20 +86,29 @@ export async function PATCH(
     }
     update.contract_hours = h === null || h === 0 ? null : Math.round(h * 100) / 100;
   }
-  if (body.leaveDays !== undefined) {
-    const { year, days } = body.leaveDays;
-    if (!Number.isInteger(year) || year < 2020 || year > 2100 || (days !== null && !validDays(days, 366))) {
-      return NextResponse.json({ error: 'Ongeldig aantal verlofdagen' }, { status: 400 });
-    }
+  if (body.leaveDays !== undefined || body.leaveDayHours !== undefined) {
     const target = await User.findById(id).select('site_ids leave_days').lean();
     const targetSites = ((target?.site_ids as mongoose.Types.ObjectId[]) ?? []).map(String);
     if (!target || (session.role === 'owner' && !targetSites.some((s) => session.siteIds.includes(s)))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
-    update.leave_days = [
-      ...((target.leave_days as { year: number; days: number }[] | undefined) ?? []).filter((e) => e.year !== year),
-      ...(days === null ? [] : [{ year, days }]),
-    ];
+    if (body.leaveDayHours !== undefined) {
+      const h = body.leaveDayHours;
+      if (h !== null && !(typeof h === 'number' && h >= 1 && h <= 12)) {
+        return NextResponse.json({ error: 'Ongeldig aantal uren per dag' }, { status: 400 });
+      }
+      update.leave_day_hours = h === null ? null : Math.round(h * 100) / 100;
+    }
+    if (body.leaveDays !== undefined) {
+      const { year, days } = body.leaveDays;
+      if (!Number.isInteger(year) || year < 2020 || year > 2100 || (days !== null && !validDays(days, 366))) {
+        return NextResponse.json({ error: 'Ongeldig aantal verlofdagen' }, { status: 400 });
+      }
+      update.leave_days = [
+        ...((target.leave_days as { year: number; days: number }[] | undefined) ?? []).filter((e) => e.year !== year),
+        ...(days === null ? [] : [{ year, days }]),
+      ];
+    }
   }
   if (body.addSiteId)    arrayOps['$addToSet'] = { site_ids: new mongoose.Types.ObjectId(body.addSiteId) };
   if (body.removeSiteId) arrayOps['$pull']     = { site_ids: new mongoose.Types.ObjectId(body.removeSiteId) };

@@ -5,6 +5,7 @@ import { recomputeChemical } from '@/lib/stock-ledger';
 import { attachToOpenOrder } from '@/lib/supplier-orders';
 import { renameProductReferences } from '@/lib/renameProduct';
 import { getSession } from '@/lib/session';
+import { supplierIdFor } from '@/lib/suppliers';
 import mongoose from 'mongoose';
 
 export async function PATCH(
@@ -21,7 +22,7 @@ export async function PATCH(
   const body = await req.json();
 
   // Non-managers may only log deliveries, never override stock or product settings.
-  if (!isManager && (typeof body.set_stock === 'number' || typeof body.min_stock_alert === 'number' || body.name || body.unit)) {
+  if (!isManager && (typeof body.set_stock === 'number' || typeof body.min_stock_alert === 'number' || body.supplier_id !== undefined || body.name || body.unit)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -114,6 +115,10 @@ export async function PATCH(
   }
   if (typeof body.unit === 'string' && body.unit.trim()) {
     stock.unit = body.unit.trim();
+  }
+
+  if (body.supplier_id !== undefined) {
+    stock.supplier_id = await supplierIdFor(String(stock.site_id), body.supplier_id);
   }
 
   await stock.save();

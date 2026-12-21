@@ -9,7 +9,9 @@
     "leveringen": "Livraisons",
     "account": "Compte",
     "hoofdnavigatie": "Navigation principale",
-    "leveranciers": "Fournisseurs"
+    "leveranciers": "Fournisseurs",
+    "orders": "Commandes",
+    "bezoeken": "Visites de sociétés"
   },
   "login": {
     "locatieSite": "Emplacement / site",
@@ -101,7 +103,8 @@
     "historiekTitel": "Historique des livraisons — {site}",
     "historiekUitleg": "Toutes les livraisons (y compris divers, comme un moteur) et transferts.",
     "corrigerenVia": "Pour corriger ou supprimer, passez par <link>Historique → Stock</link>.",
-    "nogGeenLeveringen": "Aucune livraison enregistrée."
+    "nogGeenLeveringen": "Aucune livraison enregistrée.",
+    "zendnota": "Bon de livraison"
   },
   "logboek": {
     "maanden": {
@@ -120,7 +123,7 @@
     },
     "vulNaamJobstudent": "Indiquez le nom de l’étudiant jobiste",
     "vulNaamTechnieker": "Indiquez le nom du technicien",
-    "vulEchteNaam": "Indiquez le vrai nom, pour un technicien aussi la société (ex. Pascal – Wash Partner)",
+    "vulEchteNaam": "Indiquez le vrai nom",
     "naamFirmaTechnieker": "Nom + société (ex. Pascal – Wash Partner)",
     "registrerenMislukt": "Échec de l’enregistrement, veuillez réessayer",
     "kiesEenMedewerker": "Choisissez un employé",
@@ -151,8 +154,8 @@
     "ikVertrek": "Je pars",
     "aankomstGeregistreerd": "Arrivée enregistrée",
     "vertrekGeregistreerd": "Départ enregistré",
-    "techniekerOfJobstudent": "Technicien, étudiant jobiste ou travailleur externe",
-    "techniekerUitleg": "Quelqu’un sans compte dans l’app passe (technicien externe, étudiant jobiste, travailleur externe comme un intérimaire,…) ? Enregistrez ici son arrivée et son départ.",
+    "techniekerOfJobstudent": "Étudiant jobiste ou travailleur externe",
+    "techniekerUitleg": "Quelqu’un sans compte dans l’app vient travailler (étudiant jobiste, travailleur externe comme un intérimaire,…) ? Enregistrez ici son arrivée et son départ.",
     "persoonType": {
       "technician_extern": "Technicien",
       "jobstudent": "Étudiant jobiste",
@@ -215,7 +218,9 @@
     "externMetNaam": "Travailleur externe (indiquer le nom)",
     "uurAanpassen": "Modifier l’heure",
     "uurToekomst": "Cette heure est dans le futur.",
-    "uurVolgorde": "Cette heure entre en conflit avec un autre enregistrement de cette personne. Le départ doit suivre l’arrivée."
+    "uurVolgorde": "Cette heure entre en conflit avec un autre enregistrement de cette personne. Le départ doit suivre l’arrivée.",
+    "firmaTitel": "Société externe ou technicien",
+    "firmaUitleg": "Enregistrer l’arrivée et le départ, retrouver les visites précédentes"
   },
   "onderhoudPagina": {
     "titel": "Entretien — {site}",
@@ -276,7 +281,7 @@
     "naamPlaceholder": "Nom (p. ex. dépliant promo mars)",
     "omschrijvingOptioneel": "Description (facultatif)",
     "productToevoegen": "+ Ajouter un produit",
-    "bestellingen": "Commandes",
+    "bestellingen": "Demandes de l’équipe",
     "filter": {
       "open": "Ouvertes",
       "alles": "Toutes"
@@ -300,7 +305,15 @@
     "statusWijzigen": "Modifier le statut",
     "markeerGeleverd": "✓ Livré",
     "groepNogTeBestellen": "À commander",
-    "groepAlBesteld": "Déjà commandé"
+    "groepAlBesteld": "Déjà commandé",
+    "leverancier": "Fournisseur",
+    "kiesLeverancier": "Choisir un fournisseur",
+    "overzichtTitel": "Aperçu par carwash",
+    "overzichtAantal": "{requested} demandé(s) · {ordered} commandé(s)",
+    "nietsOpen": "Rien en commande",
+    "openCarwash": "Vers {name}",
+    "naarBestellingen": "Vers toutes les commandes",
+    "statusMislukt": "Échec de l’enregistrement, veuillez réessayer"
   },
   "planning": {
     "dagKort": {
@@ -396,7 +409,7 @@
     "verlofShiften": "{count, plural, one {# shift prévu sera supprimé} other {# shifts prévus seront supprimés}} en cas d’approbation.",
     "vakantieplanning": "Planning des congés",
     "verlofIngeven": "Encoder un congé pour quelqu’un",
-    "verlofIngevenUitleg": "Approuvé immédiatement. Les shifts déjà prévus pendant cette période sont supprimés.",
+    "verlofIngevenUitleg": "Approuvé immédiatement. Les shifts déjà prévus sont supprimés. Pour quelques heures, seules ces heures sont retirées.",
     "verlofVerwijderVraag": "Supprimer le congé de {name} ?",
     "externeFirmas": "Entreprises externes",
     "geenFirmas": "Aucune visite prévue.",
@@ -418,7 +431,18 @@
     "verlofdagen": "jours de congé",
     "dagenUitleg": "Le samedi et le dimanche comptent comme jours de congé, pas les jours fériés. Si le nombre est incorrect, modifiez-le ; les demi-jours sont possibles.",
     "aanvraagDagen": "Cette demande compte pour {days} jours de congé (jours fériés non compris).",
-    "aanvraagTeVeel": "Il ne vous en reste que {days}."
+    "aanvraagTeVeel": "Il ne vous en reste que {days}.",
+    "verlofDuur": "Durée",
+    "heleDag": "Journée entière",
+    "enkeleUren": "Quelques heures",
+    "vanUur": "De (heure)",
+    "totUur": "À (heure)",
+    "urenDagen": "{hours} h ({days} jour)",
+    "aanvraagUren": "Cette demande compte pour {amount}.",
+    "urenPerDag": "Heures par jour de congé",
+    "saldoOverUren": "{days} jours restants ({hours} h)",
+    "saldoInUren": "Soit {hours} heures (1 jour = {day} h).",
+    "verlofShiftenUren": "{count, plural, one {# shift prévu sera adapté} other {# shifts prévus seront adaptés}} en cas d’approbation."
   },
   "technieker": {
     "taakToevoegen": "+ Ajouter une tâche",
@@ -723,7 +747,9 @@
     "productHernoemen": "Renommer {name}",
     "elkeWeken": "{count, plural, one {Chaque semaine} other {Toutes les # semaines}}",
     "triggerWeken": "Nombre de semaines",
-    "intervalWeken": "Intervalle (semaines)"
+    "intervalWeken": "Intervalle (semaines)",
+    "geenLeverancier": "Aucun fournisseur",
+    "leverancierVan": "Fournisseur de {name}"
   },
   "setup": {
     "stapWelkom": "Bienvenue",
@@ -772,7 +798,28 @@
     "waterOpgeslagen": "Compteur d’eau enregistré : {count} m³",
     "takenGeconfigureerd": "{count, plural, one {# tâche d’entretien configurée} other {# tâches d’entretien configurées}}",
     "kostprijzenIngesteld": "Prix unitaires définis",
-    "naarDashboard": "Vers le tableau de bord →"
+    "naarDashboard": "Vers le tableau de bord →",
+    "stapProducten": "Produits",
+    "stapProgrammas": "Programmes de lavage",
+    "stapVoorraad": "Stock",
+    "productenIngeven": "Saisir les produits avec prix et fournisseur",
+    "programmasIngeven": "Composer les programmes de lavage",
+    "productenLead": "Saisissez tous les produits que vous utilisez, avec le prix et le fournisseur. Un fournisseur qui n’existe pas encore est ajouté automatiquement.",
+    "productNaam": "Produit",
+    "productEenheid": "Unité",
+    "productPrijs": "Prix par {unit} (€)",
+    "productLeverancier": "Fournisseur",
+    "programmasLead": "Saisissez vos programmes de lavage, du plus simple au plus cher, et indiquez les produits utilisés.",
+    "programmaNaam": "Programme {nr}",
+    "programmaProducten": "Produits de ce programme",
+    "programmaToevoegen": "+ Ajouter un programme",
+    "voorraadLead": "Quelle quantité avez-vous de chaque produit, et à partir de quel niveau voulez-vous être averti ?",
+    "voorraadLeeg": "Aucun produit saisi. Vous pouvez le faire plus tard dans les paramètres.",
+    "voorraadNu": "En stock ({unit})",
+    "voorraadMinimum": "Avertir à partir de ({unit})",
+    "productenOpgeslagen": "{count, plural, one {# produit enregistré} other {# produits enregistrés}}",
+    "programmasOpgeslagen": "{count, plural, one {# programme enregistré} other {# programmes enregistrés}}",
+    "opslaanMislukt": "Échec de l’enregistrement, veuillez réessayer. Vos données sont conservées."
   },
   "historiek": {
     "verbruikPerWassingTitle": "Consommation par lavage — {site}",
@@ -1209,7 +1256,15 @@
   },
   "leveringen": {
     "aantalEenheid": "Nombre ({unit})",
-    "confirmAutoCreate": "« {name} » n’existe pas encore chez {target}. Il y sera créé automatiquement, mais sans prix et sans lien avec un programme de lavage — à configurer ensuite vous-même. Continuer ?"
+    "confirmAutoCreate": "« {name} » n’existe pas encore chez {target}. Il y sera créé automatiquement, mais sans prix et sans lien avec un programme de lavage — à configurer ensuite vous-même. Continuer ?",
+    "inBestelling": "{aantal} en commande",
+    "leverancier": "Fournisseur",
+    "leverancierOptioneel": "Choisir un fournisseur (facultatif)",
+    "zendnotaTitel": "Bon de livraison ou autre livraison",
+    "zendnotaUitleg": "Prenez une photo du bon de livraison, ou signalez une livraison qui n’est pas dans le stock.",
+    "zendnotaOmschrijving": "Description",
+    "zendnotaOpslaan": "Enregistrer",
+    "zendnotaMislukt": "Échec de l’enregistrement, veuillez réessayer"
   },
   "schadeForm": {
     "geregistreerdDoor": "Enregistré par : <b>{name}</b>"
@@ -1517,7 +1572,9 @@
       "deels": "Partiellement livré",
       "geleverd": "Livré",
       "afgesloten": "Clôturé"
-    }
+    },
+    "kiesLeverancier": "Choisir un fournisseur",
+    "andereLeverancier": "Autre fournisseur"
   },
   "leveranciers": {
     "titel": "Fournisseurs",
@@ -1541,6 +1598,65 @@
       "customerNumber": "Numéro de client",
       "vatNumber": "Numéro de TVA",
       "note": "Remarque"
+    },
+    "contact": "Personne de contact {nr}",
+    "contactToevoegen": "+ Ajouter une personne de contact",
+    "contactVerwijderen": "Supprimer la personne de contact",
+    "functieVb": "P. ex. commandes, technicien",
+    "contactVeld": {
+      "name": "Nom",
+      "role": "Fonction",
+      "phone": "Téléphone",
+      "email": "E-mail"
+    }
+  },
+  "bezoeken": {
+    "titel": "Visites de sociétés",
+    "uitleg": "Enregistrez ici qui arrive et qui part. Tout est conservé : même des semaines plus tard, vous retrouvez qui est venu et ce qui a été fait.",
+    "nuAanwezig": "Présents maintenant",
+    "aanmelden": "Enregistrer une société",
+    "firma": "Société",
+    "kiesFirma": "Choisir une société",
+    "diversen": "Divers (autre société)",
+    "naamFirma": "Nom de la société",
+    "persoon": "Nom de la personne (facultatif)",
+    "reden": "Raison de la visite (facultatif)",
+    "redenVb": "P. ex. réparation du prélavage",
+    "anderUur": "Indiquer une autre heure ou un autre jour",
+    "tochNu": "Utiliser l’heure actuelle",
+    "komtAan": "Arrive",
+    "vertrekt": "Part",
+    "vertrektNu": "Part maintenant",
+    "aankomst": "Jour d’arrivée",
+    "uurAankomst": "Heure d’arrivée",
+    "vertrek": "Jour de départ",
+    "uurVertrek": "Heure de départ",
+    "nogAanwezig": "Encore présent",
+    "historiek": "Toutes les visites",
+    "zoeken": "Rechercher société, personne ou remarque",
+    "statusLabel": "Résultat",
+    "alles": "Tout",
+    "status": {
+      "opgelost": "Résolu",
+      "op_te_volgen": "À suivre",
+      "niet_ok": "Pas ok"
+    },
+    "watGedaan": "Ce qui a été fait",
+    "sinds": "depuis {uur}",
+    "door": "enregistré par {name}",
+    "vertrekOntbreekt": "Départ non enregistré",
+    "nietsGevonden": "Aucune visite trouvée.",
+    "leeg": "Aucune visite pour le moment.",
+    "toonMeer": "Afficher plus ({count})",
+    "fotoOpenen": "Ouvrir la photo {nr}",
+    "verwijderVraag": "Supprimer la visite de {name}, avec les photos ?",
+    "verwijderenMislukt": "Échec de la suppression, veuillez réessayer",
+    "fout": {
+      "uur": "Indiquez une heure valide.",
+      "toekomst": "Cette heure est dans le futur.",
+      "volgorde": "Le départ doit suivre l’arrivée.",
+      "naam": "Indiquez le nom de la société.",
+      "algemeen": "Échec de l’enregistrement, veuillez réessayer."
     }
   }
 }

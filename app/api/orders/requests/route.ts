@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
-import { OrderItem, OrderRequest, User, Site } from '@/lib/models';
+import { OrderItem, OrderRequest, Supplier, User, Site } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import { sendPushToUser } from '@/lib/push';
 import type { Types } from 'mongoose';
-import { orderStatusOf, orderStepsOf } from '@/lib/order-status';
+import { loadOrderRequests } from '@/lib/order-requests';
 
 // GET /api/orders/requests?siteId=xxx — open + recent requests, for everyone
 // working on that site (colleagues need to see what's already been ordered).
@@ -19,21 +19,7 @@ export async function GET(req: NextRequest) {
   }
 
   await dbConnect();
-  const docs = await OrderRequest.find({ site_id: siteId }).sort({ requested_at: -1 }).limit(50).lean();
-
-  return NextResponse.json(
-    docs.map((d) => ({
-      id: (d._id as Types.ObjectId).toString(),
-      item_name: d.item_name,
-      details: d.details ?? '',
-      requested_by_name: d.requested_by_name,
-      requested_at: (d.requested_at as Date).toISOString(),
-      is_handled: d.is_handled,
-      handled_by_name: d.handled_by_name ?? '',
-      status: orderStatusOf(d),
-      steps: orderStepsOf(d),
-    })),
-  );
+  return NextResponse.json(await loadOrderRequests(siteId));
 }
 
 // POST /api/orders/requests — employee/owner/developer flags an item to (re)order
@@ -50,11 +36,14 @@ export async function POST(req: NextRequest) {
   const item = await OrderItem.findById(body.itemId);
   if (!item) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
+  // The product's usual supplier, can still be changed on the order
+  const supplier = item.supplier_id ? await Supplier.findById(item.supplier_id).select('name').lean() : null;
   const doc = await OrderRequest.create({
     site_id: body.siteId,
     item_id: item._id,
     item_name: item.name,
     details: body.details?.trim() ?? '',
+    supplier: (supplier?.name as string | undefined) ?? '',
     requested_by: session.userId,
     requested_by_name: session.name,
     status: 'aangevraagd',

@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
         name: i.name,
         description: i.description ?? '',
         category: i.category ?? 'algemeen',
+        supplier_id: i.supplier_id ?? null,
       })),
     );
   }

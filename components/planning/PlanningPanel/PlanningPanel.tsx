@@ -12,7 +12,8 @@ import { VerlofBeslissen } from '@/components/planning/VerlofBeslissen/VerlofBes
 import type { AgendaEventItem } from '@/lib/agenda';
 import type { AgendaKind } from '@/lib/models';
 import { VakantieSaldo } from '@/components/planning/VakantieSaldo/VakantieSaldo';
-import type { LeaveEntitlement } from '@/lib/leave-days';
+import { VerlofUren, WHOLE_DAY, type LeaveTimes } from '@/components/planning/VerlofUren/VerlofUren';
+import { DEFAULT_DAY_HOURS, leavesOverlap, type LeaveEntitlement } from '@/lib/leave-days';
 import type { VerlofItem } from '@/lib/verlof';
 import type { ContractStatus } from '@/lib/contract-hours';
 import styles from './PlanningPanel.module.scss';
@@ -35,6 +36,7 @@ export interface PlanningEmployee {
 
 export interface LeavePerson extends PlanningEmployee {
   leaveDays: LeaveEntitlement[];
+  dayHours: number | null; // hours of one full leave day; null = the default
 }
 
 export interface AllowedSite {
@@ -50,6 +52,7 @@ interface PlanningPanelProps {
   employees: PlanningEmployee[];
   leavePeople: LeavePerson[]; // employees and technicians, for leave
   myLeaveDays?: LeaveEntitlement[];
+  myDayHours?: number | null;
   agendaEvents: AgendaEventItem[];
   verlofItems: VerlofItem[];
   weekStart: string;
@@ -95,7 +98,7 @@ function fmtDayLabel(dateStr: string, locale: string): string {
 
 
 
-export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initialShifts, employees, leavePeople: initialLeavePeople, myLeaveDays = [], agendaEvents: initialAgendaEvents, verlofItems: initialVerlofItems, weekStart: initialWeekStart, allowedSites = [], contractStatus = [], leaveShiftCounts = {} }: PlanningPanelProps) {
+export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initialShifts, employees, leavePeople: initialLeavePeople, myLeaveDays = [], myDayHours = null, agendaEvents: initialAgendaEvents, verlofItems: initialVerlofItems, weekStart: initialWeekStart, allowedSites = [], contractStatus = [], leaveShiftCounts = {} }: PlanningPanelProps) {
   const t = useTranslations('planning');
   const tCommon = useTranslations('common');
   const tContract = useTranslations('contract');
@@ -113,6 +116,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
   const [verlofUserId, setVerlofUserId] = useState('');
   const [verlofStart, setVerlofStart] = useState('');
   const [verlofEnd, setVerlofEnd] = useState('');
+  const [verlofTimes, setVerlofTimes] = useState(WHOLE_DAY);
   const [savingVerlof, setSavingVerlof] = useState(false);
 
   // Agenda item being added (item null) or changed
@@ -169,8 +173,9 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
   function verlofOn(date: string): VerlofItem[] {
     return approvedLeave.filter((v) => v.startDate <= date && v.endDate >= date);
   }
+  // Leave during the shift being entered
   function isOnVerlof(userId: string, date: string): boolean {
-    return approvedLeave.some((v) => v.userId === userId && v.startDate <= date && v.endDate >= date);
+    return approvedLeave.some((v) => v.userId === userId && leavesOverlap(v, { startDate: date, endDate: date, startTime: newStart, endTime: newEnd }));
   }
 
   // My shifts (for employee view)
@@ -217,28 +222,29 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
     setSaving(false);
   }
 
-  // The server also removes the shifts planned in that period, at every carwash
-  async function addVerlof(userId: string, startDate: string, endDate: string): Promise<boolean> {
+  // The server also clears the shifts planned in that period, at every carwash
+  async function addVerlof(userId: string, startDate: string, endDate: string, times: LeaveTimes): Promise<boolean> {
     const res = await fetch('/api/verlof', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId, startDate, endDate }),
+      body: JSON.stringify({ userId, startDate, endDate, ...times }),
     }).catch(() => null);
     if (!res?.ok) return false;
     const item = (await res.json()) as VerlofItem;
     setVerlofItems((prev) => [...prev, item]);
-    removeShiftsDuring(item);
+    clearShiftsDuring(item);
     return true;
   }
 
   async function handleAddVerlof() {
     if (!verlofUserId || !verlofStart || !verlofEnd) return;
     setSavingVerlof(true);
-    if (await addVerlof(verlofUserId, verlofStart, verlofEnd)) {
+    if (await addVerlof(verlofUserId, verlofStart, verlofEnd, verlofStart === verlofEnd ? verlofTimes : WHOLE_DAY)) {
       setVerlofFormDate(null);
       setVerlofUserId('');
       setVerlofStart('');
       setVerlofEnd('');
+      setVerlofTimes(WHOLE_DAY);
     }
     setSavingVerlof(false);
   }
@@ -281,14 +287,33 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
     return true;
   }
 
-  function removeShiftsDuring(v: VerlofItem) {
+  async function saveDayHours(userId: string, hours: number | null): Promise<boolean> {
+    const res = await fetch(`/api/users/${userId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ leaveDayHours: hours }),
+    }).catch(() => null);
+    if (!res?.ok) return false;
+    setLeavePeople((prev) => prev.map((p) => (p.id === userId ? { ...p, dayHours: hours } : p)));
+    return true;
+  }
+
+  function clearShiftsDuring(v: VerlofItem) {
+    if (v.startTime) {
+      // Only those hours are taken out of the shifts: read that day again
+      fetch(`/api/planning?siteId=${siteId}&from=${v.startDate}&to=${v.startDate}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? (r.json() as Promise<Shift[]>) : null))
+        .then((day) => { if (day) setShifts((prev) => [...prev.filter((s) => s.date !== v.startDate), ...day]); })
+        .catch(() => {});
+      return;
+    }
     setShifts((prev) => prev.filter((s) => !(s.userId === v.userId && s.date >= v.startDate && s.date <= v.endDate)));
   }
 
   function handleLeaveDecided(item: VerlofItem) {
     setVerlofItems((prev) => prev.map((v) => (v.id === item.id ? item : v)));
-    // Approving also removes the shifts planned in that period (server side)
-    if (item.status === 'goedgekeurd') removeShiftsDuring(item);
+    // Approving also clears the shifts planned in that period (server side)
+    if (item.status === 'goedgekeurd') clearShiftsDuring(item);
   }
 
   const sheet = agendaSheet && (
@@ -384,7 +409,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
             </div>
           )}
         </div>
-        <VerlofAanvraag userId={currentUserId} today={today} items={verlofItems} entitlements={myLeaveDays} fmtDay={fmtDay} />
+        <VerlofAanvraag userId={currentUserId} today={today} items={verlofItems} entitlements={myLeaveDays} dayHours={myDayHours ?? DEFAULT_DAY_HOURS} fmtDay={fmtDay} />
         {sheet}
       </div>
     );
@@ -437,7 +462,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
                 <div className={styles.verlofBand}>
                   {dayVerlof.map((v) => (
                     <span key={v.id} className={styles.verlofChip}>
-                      {t('verlofVan', { name: v.userName })}
+                      {t('verlofVan', { name: v.userName })}{v.startTime && ` ${v.startTime}–${v.endTime}`}
                       <button
                         type="button"
                         className={styles.verlofDelete}
@@ -473,18 +498,19 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
                     value={verlofEnd}
                     onChange={(e) => setVerlofEnd(e.target.value)}
                   />
+                  {verlofStart === verlofEnd && <VerlofUren value={verlofTimes} onChange={setVerlofTimes} />}
                   <button
                     type="button"
                     className={styles.agendaAddBtn}
                     onClick={handleAddVerlof}
-                    disabled={savingVerlof || !verlofUserId || !verlofStart || !verlofEnd}
+                    disabled={savingVerlof || !verlofUserId || !verlofStart || !verlofEnd || (!!verlofTimes.startTime && verlofTimes.endTime <= verlofTimes.startTime)}
                   >
                     {savingVerlof ? '...' : 'OK'}
                   </button>
                   <button
                     type="button"
                     className={styles.chipDelete}
-                    onClick={() => { setVerlofFormDate(null); setVerlofUserId(''); setVerlofStart(''); setVerlofEnd(''); }}
+                    onClick={() => { setVerlofFormDate(null); setVerlofUserId(''); setVerlofStart(''); setVerlofEnd(''); setVerlofTimes(WHOLE_DAY); }}
                     aria-label={tCommon('annuleren')}
                   >✕</button>
                 </div>
@@ -528,7 +554,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
       </div>
 
       <VerlofOverzicht approved={approvedLeave} people={leavePeople} today={today} fmtDay={fmtDay} onAdd={addVerlof} onDelete={handleDeleteVerlof} onSaveDays={saveDays} />
-      {leavePeople.length > 0 && <VakantieSaldo people={leavePeople} leaves={verlofItems} today={today} onSaveTotal={saveLeaveTotal} />}
+      {leavePeople.length > 0 && <VakantieSaldo people={leavePeople} leaves={verlofItems} today={today} onSaveTotal={saveLeaveTotal} onSaveDayHours={saveDayHours} />}
 
       {/* ── Uren per medewerker: gepland vs gewerkt, alle carwashes ── */}
       {employees.length > 0 && <PlanningOverview weekStart={weekStart} />}

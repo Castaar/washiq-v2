@@ -4,6 +4,7 @@ import { AttendanceLog } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import { canManageSite } from '@/lib/permissions';
 import { brusselsInstant } from '@/lib/dates';
+import { deletePhotos } from '@/lib/photos';
 import { brusselsDay } from '@/lib/attendance-hours';
 
 // PATCH /api/attendance/[id] { time: 'HH:MM' } — a manager corrects the time of an external
@@ -63,5 +64,8 @@ export async function DELETE(
   }
 
   await AttendanceLog.findByIdAndDelete(id);
+  // An external company's arrival holds the whole visit: its departure and photos go too
+  await AttendanceLog.deleteMany({ visit_id: log._id });
+  await deletePhotos(log.photos);
   return NextResponse.json({ ok: true });
 }

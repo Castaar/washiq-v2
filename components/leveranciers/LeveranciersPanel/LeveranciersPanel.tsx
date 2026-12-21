@@ -3,22 +3,21 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { BottomSheet } from '@/components/ui/BottomSheet/BottomSheet';
-import type { SupplierData, SupplierField } from '@/lib/suppliers';
+import type { SupplierContact, SupplierData, SupplierField } from '@/lib/suppliers';
 import form from '@/components/planning/AgendaSheet/AgendaSheet.module.scss';
 import styles from './LeveranciersPanel.module.scss';
 
-const FIELDS: { key: SupplierField; type?: string }[] = [
+const FIELDS: { key: SupplierField }[] = [
   { key: 'name' },
   { key: 'products' },
-  { key: 'contactName' },
-  { key: 'phone', type: 'tel' },
-  { key: 'email', type: 'email' },
   { key: 'website' },
   { key: 'address' },
   { key: 'customerNumber' },
   { key: 'vatNumber' },
 ];
-const EMPTY = { name: '', products: '', contactName: '', phone: '', email: '', website: '', address: '', customerNumber: '', vatNumber: '', note: '' };
+const EMPTY = { name: '', products: '', website: '', address: '', customerNumber: '', vatNumber: '', note: '' };
+const NO_CONTACT: SupplierContact = { name: '', role: '', phone: '', email: '' };
+const CONTACT_FIELDS: { key: keyof SupplierContact; type?: string }[] = [{ key: 'name' }, { key: 'role' }, { key: 'phone', type: 'tel' }, { key: 'email', type: 'email' }];
 
 // Only ever link to a web address, whatever was typed
 const webUrl = (v: string) => (/^https?:\/\//i.test(v) ? v : `https://${v}`);
@@ -29,20 +28,24 @@ export function LeveranciersPanel({ siteId, initial }: { siteId: string; initial
   const tCommon = useTranslations('common');
   const [suppliers, setSuppliers] = useState(initial);
   const [query, setQuery] = useState('');
-  const [editing, setEditing] = useState<{ id: string | null; values: Record<SupplierField, string> } | null>(null);
+  const [editing, setEditing] = useState<{ id: string | null; values: Record<SupplierField, string>; contacts: SupplierContact[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const q = query.trim().toLowerCase();
-  const shown = q ? suppliers.filter((s) => Object.values(s).some((v) => v.toLowerCase().includes(q))) : suppliers;
+  const shown = q ? suppliers.filter((s) => [...FIELDS.map((f) => s[f.key]), s.note, ...s.contacts.flatMap((c) => Object.values(c))].some((v) => v.toLowerCase().includes(q))) : suppliers;
 
   function open(s: SupplierData | null) {
     setError('');
-    setEditing({ id: s?.id ?? null, values: { ...EMPTY, ...(s ?? {}) } });
+    const values = s ? Object.fromEntries(Object.keys(EMPTY).map((k) => [k, s[k as SupplierField]])) as typeof EMPTY : EMPTY;
+    setEditing({ id: s?.id ?? null, values, contacts: s?.contacts.length ? s.contacts : [NO_CONTACT] });
   }
 
   const set = (key: SupplierField) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setEditing((cur) => cur && { ...cur, values: { ...cur.values, [key]: e.target.value } });
+
+  const setContacts = (change: (contacts: SupplierContact[]) => SupplierContact[]) =>
+    setEditing((cur) => cur && { ...cur, contacts: change(cur.contacts) });
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -53,7 +56,7 @@ export function LeveranciersPanel({ siteId, initial }: { siteId: string; initial
       const res = await fetch(editing.id ? `/api/suppliers/${editing.id}` : '/api/suppliers', {
         method: editing.id ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...editing.values, siteId }),
+        body: JSON.stringify({ ...editing.values, contacts: editing.contacts, siteId }),
       });
       if (!res.ok) { setError(t('opslaanMislukt')); return; }
       const saved = (await res.json()) as SupplierData;
@@ -101,10 +104,18 @@ export function LeveranciersPanel({ siteId, initial }: { siteId: string; initial
                 <button type="button" className={styles.edit} onClick={() => open(s)}>{tCommon('bewerken')}</button>
               </div>
               {s.products && <p className={styles.products}>{s.products}</p>}
+              {s.contacts.length > 0 && (
+                <ul className={styles.contacts}>
+                  {s.contacts.map((c, i) => (
+                    <li key={i}>
+                      {(c.name || c.role) && <strong>{[c.name, c.role].filter(Boolean).join(' · ')}</strong>}
+                      {c.phone && <a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`}>{c.phone}</a>}
+                      {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <dl className={styles.details}>
-                {s.contactName && <><dt>{t('veld.contactName')}</dt><dd>{s.contactName}</dd></>}
-                {s.phone && <><dt>{t('veld.phone')}</dt><dd><a href={`tel:${s.phone.replace(/[^\d+]/g, '')}`}>{s.phone}</a></dd></>}
-                {s.email && <><dt>{t('veld.email')}</dt><dd><a href={`mailto:${s.email}`}>{s.email}</a></dd></>}
                 {s.website && <><dt>{t('veld.website')}</dt><dd><a href={webUrl(s.website)} target="_blank" rel="noopener noreferrer">{s.website}</a></dd></>}
                 {s.address && <><dt>{t('veld.address')}</dt><dd>{s.address}</dd></>}
                 {s.customerNumber && <><dt>{t('veld.customerNumber')}</dt><dd>{s.customerNumber}</dd></>}
@@ -122,9 +133,22 @@ export function LeveranciersPanel({ siteId, initial }: { siteId: string; initial
             {FIELDS.map((f) => (
               <label key={f.key} className={form.field}>
                 <span>{t(`veld.${f.key}`)}</span>
-                <input type={f.type ?? 'text'} value={editing.values[f.key]} onChange={set(f.key)} required={f.key === 'name'} />
+                <input type="text" value={editing.values[f.key]} onChange={set(f.key)} required={f.key === 'name'} />
               </label>
             ))}
+            {editing.contacts.map((c, i) => (
+              <fieldset key={i} className={styles.contact}>
+                <legend>{t('contact', { nr: i + 1 })}</legend>
+                {CONTACT_FIELDS.map((f) => (
+                  <label key={f.key} className={form.field}>
+                    <span>{t(`contactVeld.${f.key}`)}</span>
+                    <input type={f.type ?? 'text'} value={c[f.key]} placeholder={f.key === 'role' ? t('functieVb') : undefined} onChange={(e) => { const { value } = e.target; setContacts((all) => all.map((x, j) => (j === i ? { ...x, [f.key]: value } : x))); }} />
+                  </label>
+                ))}
+                {editing.contacts.length > 1 && <button type="button" className={styles.edit} onClick={() => setContacts((all) => all.filter((_, j) => j !== i))}>{t('contactVerwijderen')}</button>}
+              </fieldset>
+            ))}
+            <button type="button" className={styles.edit} onClick={() => setContacts((all) => [...all, NO_CONTACT])}>{t('contactToevoegen')}</button>
             <label className={form.field}><span>{t('veld.note')}</span><textarea rows={3} value={editing.values.note} onChange={set('note')} /></label>
             {error && <p className={form.error} role="alert">{error}</p>}
             <div className={form.actions}>

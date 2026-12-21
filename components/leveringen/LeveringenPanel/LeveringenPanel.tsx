@@ -13,6 +13,8 @@ export interface StockItem {
   current_stock: number;
   min_stock_alert: number;
   unit: string;
+  supplier: string;
+  onOrder: number; // still to come from supplier orders
 }
 
 export interface TransferSite {
@@ -41,31 +43,6 @@ export function LeveringenPanel({
   const [savingTransfer, setSavingTransfer] = useState<string | null>(null);
   const [transferError, setTransferError] = useState<Record<string, string>>({});
   const [transferTargetHasProduct, setTransferTargetHasProduct] = useState<Record<string, boolean | null>>({});
-
-  // Diverse levering — vrije tekst, geen voorraad gekoppeld (bv. "5 dozen doekjes geleverd")
-  const [diverseText, setDiverseText] = useState('');
-  const [diverseSaving, setDiverseSaving] = useState(false);
-  const [diverseSaved, setDiverseSaved] = useState(false);
-
-  async function handleDeliverDiverse() {
-    if (!diverseText.trim()) return;
-    setDiverseSaving(true);
-    try {
-      const res = await fetch('/api/stock/delivery-note', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ siteId, text: diverseText }),
-      });
-      if (res.ok) {
-        setDiverseText('');
-        setDiverseSaved(true);
-        setTimeout(() => setDiverseSaved(false), 2000);
-        showToast(t('leveringGeregistreerd'));
-      }
-    } finally {
-      setDiverseSaving(false);
-    }
-  }
 
   async function handleDeliver(id: string) {
     const qty = parseFloat(qtyDraft[id] ?? '');
@@ -156,6 +133,11 @@ export function LeveringenPanel({
                 {s.current_stock} {s.unit}
                 {isLow && <span className={styles.lowBadge}>{t('laag')}</span>}
               </span>
+              {(s.supplier || s.onOrder > 0) && (
+                <span className={styles.supplier}>
+                  {[s.supplier, s.onOrder > 0 ? t('inBestelling', { aantal: `${s.onOrder} ${s.unit}` }) : ''].filter(Boolean).join(' · ')}
+                </span>
+              )}
             </div>
 
             {isTransferOpen ? (
@@ -245,29 +227,6 @@ export function LeveringenPanel({
         );
       })}
     </div>
-
-      <div className={styles.diverseCard}>
-        <h2 className={styles.diverseTitle}>{t('diversenTitel')}</h2>
-        <p className={styles.diverseSub}>{t('diversenUitleg')}</p>
-        <div className={styles.diverseRow}>
-          <input
-            className={styles.diverseInput}
-            type="text"
-            placeholder={t('diversenPlaceholder')}
-            value={diverseText}
-            onChange={(e) => setDiverseText(e.target.value)}
-            maxLength={200}
-          />
-          <button
-            type="button"
-            className={styles.deliverBtn}
-            disabled={!diverseText.trim() || diverseSaving}
-            onClick={handleDeliverDiverse}
-          >
-            {diverseSaving ? '...' : diverseSaved ? t('opgeslagen') : t('melden')}
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

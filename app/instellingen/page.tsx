@@ -5,6 +5,7 @@ import { KoppelingenPanel } from '@/components/instellingen/KoppelingenPanel/Kop
 import { dbConnect } from '@/lib/db/mongoose';
 import { Site, PriceConfig, ChemicalStock, EnergyBill, User, MaintenanceTask, WashProgram } from '@/lib/models';
 import { getSession } from '@/lib/session';
+import { supplierOptions } from '@/lib/suppliers';
 import type { Types } from 'mongoose';
 import { filterSitesForUser, resolveActiveSite, redirectIfSetupNeeded, redirectWithSiteParam } from '@/lib/getUserSites';
 import styles from './page.module.scss';
@@ -82,7 +83,9 @@ export default async function InstellingenPage({
     current_stock: (s.current_stock as number) ?? 0,
     min_stock_alert: (s.min_stock_alert as number) ?? 0,
     unit: (s.unit as string) ?? '',
+    supplier_id: s.supplier_id ? String(s.supplier_id) : '',
   }));
+  const suppliers = siteId ? await supplierOptions(siteId) : [];
 
   const energyBills = energyBillDocs.map((b) => ({
     id: (b._id as Types.ObjectId).toString(),
@@ -126,6 +129,7 @@ export default async function InstellingenPage({
           siteType={siteType}
           priceConfig={priceConfig}
           stocks={stocks}
+            suppliers={suppliers}
           energyBills={energyBills}
           startCarCount={startCarCount}
           startWaterCount={startWaterCount}

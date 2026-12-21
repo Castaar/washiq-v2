@@ -3,13 +3,18 @@ import { cookies } from 'next/headers';
 import { getLocale } from 'next-intl/server';
 import { NavBar } from '@/components/layout/NavBar/NavBar';
 import { OrdersPanel } from '@/components/orders/OrdersPanel/OrdersPanel';
-import type { OrderItemData, OrderRequestData } from '@/components/orders/OrdersPanel/OrdersPanel';
+import type { OrderItemData } from '@/components/orders/OrdersPanel/OrdersPanel';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Site, User, OrderItem, OrderRequest } from '@/lib/models';
+import { ChemicalStock, Site, User, OrderItem, SupplierOrder } from '@/lib/models';
 import { getSession } from '@/lib/session';
 import { getTranslationMap, translateContent } from '@/lib/contentTranslations';
 import { filterSitesForUser, resolveActiveSite, redirectWithSiteParam } from '@/lib/getUserSites';
-import { orderStatusOf, orderStepsOf } from '@/lib/order-status';
+import { loadOrderRequests, openOrdersPerSite } from '@/lib/order-requests';
+import { isOrderOpen } from '@/lib/order-status';
+import { serializeSupplierOrder } from '@/lib/supplier-orders';
+import { supplierOptions } from '@/lib/suppliers';
+import { BestelOverzicht } from '@/components/orders/BestelOverzicht/BestelOverzicht';
+import { SupplierOrders } from '@/components/leveringen/SupplierOrders/SupplierOrders';
 import styles from './page.module.scss';
 
 export default async function OrdersPage({
@@ -40,11 +45,19 @@ export default async function OrdersPage({
 
   const canManage = userRole === 'owner' || userRole === 'developer';
 
-  const [itemDocs, requestDocs] = await Promise.all([
+  const siteIds = allowedSites.map((x) => x.id);
+  const [itemDocs, requestData, orderDocs, stockDocs, suppliers, openPerSite] = await Promise.all([
     OrderItem.find({ site_id: siteId, is_active: true }).sort({ name: 1 }).lean(),
     // Everyone on the site sees the requests, so colleagues know what's already ordered
-    OrderRequest.find({ site_id: siteId }).sort({ requested_at: -1 }).limit(50).lean(),
+    siteId ? loadOrderRequests(siteId) : [],
+    siteId ? SupplierOrder.find({ site_id: siteId }).sort({ ordered_at: -1 }).limit(60).lean() : [],
+    siteId ? ChemicalStock.find({ site_id: siteId }).select('name unit supplier_id').sort({ name: 1 }).lean() : [],
+    siteId ? supplierOptions(siteId) : [],
+    openOrdersPerSite(siteIds),
   ]);
+  const supplierById = new Map(suppliers.map((x) => [x.id, x.name]));
+  const supplierOrders = orderDocs.map((d) => serializeSupplierOrder(d as never));
+  const products = stockDocs.map((d) => ({ id: String(d._id), name: d.name as string, unit: (d.unit as string) ?? '', supplier: supplierById.get(String(d.supplier_id)) ?? '' }));
 
   // Owner/developer see the canonical Dutch name (they edit it — the edit form
   // must round-trip the real value, not a translated one); employees, who can
@@ -54,19 +67,10 @@ export default async function OrdersPage({
     name: canManage ? (d.name as string) : translateContent(contentTranslations, 'order', d.name as string),
     description: (d.description as string) ?? '',
     category: ((d.category as string) ?? 'algemeen') as 'algemeen' | 'chemie',
+    supplierId: d.supplier_id ? String(d.supplier_id) : '',
   }));
 
-  const requests: OrderRequestData[] = requestDocs.map((d) => ({
-    id: (d._id as Types.ObjectId).toString(),
-    item_name: translateContent(contentTranslations, 'order', d.item_name as string),
-    details: (d.details as string) ?? '',
-    requested_by_name: d.requested_by_name as string,
-    requested_at: (d.requested_at as Date).toISOString(),
-    is_handled: d.is_handled as boolean,
-    handled_by_name: (d.handled_by_name as string) ?? '',
-    status: orderStatusOf(d),
-    steps: orderStepsOf(d),
-  }));
+  const requests = requestData.map((r) => ({ ...r, item_name: translateContent(contentTranslations, 'order', r.item_name) }));
 
   const otherSites = allowedSites.filter((s) => s.id !== siteId).map((s) => ({ id: s.id, name: s.name }));
 
@@ -75,7 +79,30 @@ export default async function OrdersPage({
       <NavBar sites={allowedSites} activeSiteId={siteId} backHref="/" />
       <main className={styles.main}>
         <div className={styles.content}>
-          <OrdersPanel key={siteId} siteId={siteId} initialItems={items} initialRequests={requests} canManage={canManage} otherSites={otherSites} />
+          {allowedSites.length > 1 && (
+            <BestelOverzicht
+              activeSiteId={siteId}
+              sites={allowedSites.map((x) => ({
+                id: x.id,
+                name: x.name,
+                lines: (openPerSite[x.id] ?? []).map((l) => ({ ...l, name: translateContent(contentTranslations, 'order', l.name) })),
+              }))}
+            />
+          )}
+          {siteId && (
+            <section className={styles.card}>
+              <SupplierOrders
+                key={`${siteId}-${supplierOrders.map((o) => `${o.id}:${o.status}`).join(',')}`}
+                siteId={siteId}
+                initialOrders={supplierOrders}
+                products={products}
+                suppliers={suppliers.map((x) => x.name)}
+                canRemove={userRole !== 'employee'}
+                hasRequests={requests.some((x) => isOrderOpen(x.status))}
+              />
+            </section>
+          )}
+          <OrdersPanel key={siteId} siteId={siteId} initialItems={items} initialRequests={requests} canManage={canManage} otherSites={otherSites} suppliers={suppliers} />
         </div>
       </main>
     </div>

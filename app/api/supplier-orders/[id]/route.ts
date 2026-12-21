@@ -4,7 +4,7 @@ import { SupplierOrder } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import { sendPushToUser, afterResponse } from '@/lib/push';
 import {
-  addStockDelivery, canOrder, onSite, removeStockDelivery, serializeSupplierOrder,
+  addStockDelivery, canRemoveOrder, onSite, removeStockDelivery, serializeSupplierOrder,
 } from '@/lib/supplier-orders';
 
 type DeliveryDoc = { _id: unknown; quantity: number; at: Date; by_name: string; stock_delivery_id?: unknown };
@@ -15,8 +15,8 @@ type LineDoc = { _id: unknown; name: string; chemical_id?: unknown; unit: string
 //   { action: 'deliverAll' }                  — everything still open arrived
 //   { action: 'undoDelivery', lineId, deliveryId }
 //   { action: 'close' } / { action: 'reopen' } — drop / restore the remaining saldo
-// Anyone on the site may log deliveries (they receive the goods); the rest is for
-// owner, developer and technician. Voorraad lines also update the stock.
+// For everyone on the site. Undoing a delivery someone else logged is for owner, developer
+// and technician. Voorraad lines also update the stock.
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(req);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -27,7 +27,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!doc) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const siteId = String(doc.site_id);
   if (!onSite(session, siteId)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  const manager = canOrder(session, siteId);
+  const manager = canRemoveOrder(session, siteId);
   const lines = doc.lines as unknown as LineDoc[];
   const user = { userId: session.userId, name: session.name ?? '' };
   const delivered = (l: LineDoc) => l.deliveries.reduce((s, d) => s + (d.quantity ?? 0), 0);
@@ -70,7 +70,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
     case 'close':
     case 'reopen': {
-      if (!manager) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       doc.closed_at = body.action === 'close' ? new Date() : null;
       doc.closed_by_name = body.action === 'close' ? user.name : '';
       break;
@@ -104,7 +103,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   await dbConnect();
   const doc = await SupplierOrder.findById(id).select('site_id').lean();
   if (!doc) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  if (!canOrder(session, String((doc as { site_id: unknown }).site_id))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!canRemoveOrder(session, String((doc as { site_id: unknown }).site_id))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   await SupplierOrder.findByIdAndDelete(id);
   return NextResponse.json({ ok: true });
 }

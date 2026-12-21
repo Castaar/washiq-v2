@@ -8,8 +8,7 @@ import { orderStatusOf, orderStepsOf } from '@/lib/order-status';
 import { sendPushToUser, afterResponse } from '@/lib/push';
 
 // PATCH /api/orders/requests/[id] — change the status: { status } (or the older
-// { is_handled }). Owners, developers and technicians may set any status; every
-// employee of the site may mark an order as geleverd (they receive the delivery).
+// { is_handled }) and/or the supplier: { supplier }. For everyone on the site.
 // The requester gets a push when it is besteld or geleverd.
 export async function PATCH(
   req: NextRequest,
@@ -19,24 +18,27 @@ export async function PATCH(
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { id } = await params;
-  const body = await req.json() as { status?: string; is_handled?: boolean };
+  const body = await req.json() as { status?: string; is_handled?: boolean; supplier?: string };
   const status: OrderStatus | null = body.status && (ORDER_STATUSES as string[]).includes(body.status)
     ? body.status as OrderStatus
     : typeof body.is_handled === 'boolean' ? (body.is_handled ? 'besteld' : 'aangevraagd') : null;
-  if (!status) return NextResponse.json({ error: 'Ongeldige status' }, { status: 400 });
+  if (!status && typeof body.supplier !== 'string') return NextResponse.json({ error: 'Ongeldige status' }, { status: 400 });
 
   await dbConnect();
   const doc = await OrderRequest.findById(id);
   if (!doc) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  const isManager = ['owner', 'developer', 'technician'].includes(session.role);
   const onSite = session.role === 'developer' || session.siteIds.includes(String(doc.site_id));
-  if (!onSite || (!isManager && status !== 'geleverd')) {
+  if (!onSite) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
+  if (typeof body.supplier === 'string') doc.supplier = body.supplier.trim().slice(0, 120);
   const previous = orderStatusOf(doc);
-  if (previous === status) return NextResponse.json({ ok: true, status, steps: orderStepsOf(doc) });
+  if (!status || previous === status) {
+    await doc.save();
+    return NextResponse.json({ ok: true, status: previous, steps: orderStepsOf(doc) });
+  }
 
   // Older requests have no history yet: keep their "besteld" step before adding this one
   if ((!doc.status_history || doc.status_history.length === 0) && doc.is_handled && doc.handled_at) {

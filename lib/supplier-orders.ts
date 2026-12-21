@@ -35,9 +35,9 @@ export function onSite(session: SessionLike, siteId: string): boolean {
   return session.role === 'developer' || session.siteIds.includes(siteId);
 }
 
-// Owner, developer and technician place and manage orders; everyone on the site sees them
-// and may log a delivery (they receive it)
-export function canOrder(session: SessionLike, siteId: string): boolean {
+// Everyone on the site places orders, logs deliveries and closes orders; removing an
+// order altogether is for owner, developer and technician
+export function canRemoveOrder(session: SessionLike, siteId: string): boolean {
   return ['owner', 'developer', 'technician'].includes(session.role) && onSite(session, siteId);
 }
 

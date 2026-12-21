@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
+import { emptyProduct, emptyProgram, ProductsStep, ProgramsStep, StockStep, type ProductDraft, type ProgramDraft } from './ProductSteps';
 import styles from './SetupWizard.module.scss';
 
 interface SiteOption {
@@ -35,10 +36,24 @@ interface Props {
   sites: SiteOption[];
   initialPrices: Prices;
   initialTasks: Omit<TaskDraft, 'trigger_day' | 'trigger_month'>[];
+  initialProducts: ProductDraft[];
+  initialPrograms: ProgramDraft[];
+  suppliers: string[];
 }
 
-// Message keys (setup namespace) for the step labels, by step index.
-const STEP_LABELS = ['stapWelkom', 'stapTellerstand', 'stapOnderhoud', 'stapPrijzen', 'stapKlaar'];
+// The steps in order, with their message key (setup namespace). A selfcarwash counts no
+// wagens, so it has no programs and no counter.
+const STEPS = [
+  { key: 'welkom', label: 'stapWelkom' },
+  { key: 'producten', label: 'stapProducten' },
+  { key: 'programmas', label: 'stapProgrammas', wasstraat: true },
+  { key: 'tellerstand', label: 'stapTellerstand', wasstraat: true },
+  { key: 'onderhoud', label: 'stapOnderhoud' },
+  { key: 'voorraad', label: 'stapVoorraad' },
+  { key: 'prijzen', label: 'stapPrijzen' },
+  { key: 'klaar', label: 'stapKlaar' },
+] as const;
+type StepKey = (typeof STEPS)[number]['key'];
 const MONTHS_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 
 function emptyTask(): TaskDraft {
@@ -53,7 +68,7 @@ function emptyTask(): TaskDraft {
   };
 }
 
-export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTasks }: Props) {
+export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTasks, initialProducts, initialPrograms, suppliers }: Props) {
   const router = useRouter();
   const tr = useTranslations('setup');
   const tInst = useTranslations('instellingen');
@@ -64,8 +79,11 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
   const monthsShort = locale === 'fr'
     ? Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString('fr-BE', { month: 'short' }))
     : MONTHS_NL;
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState<StepKey>('welkom');
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [products, setProducts] = useState<ProductDraft[]>(initialProducts.length > 0 ? initialProducts : [emptyProduct()]);
+  const [programs, setPrograms] = useState<ProgramDraft[]>(initialPrograms.length > 0 ? initialPrograms : [emptyProgram()]);
   const [siteType, setSiteType] = useState<'wasstraat' | 'selfcarwash'>('wasstraat');
 
   const [tellerstand, setTellerstand] = useState(0);
@@ -82,11 +100,32 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
   const [tasks, setTasks] = useState<TaskDraft[]>(
     initialTasks.length > 0
       ? initialTasks.map((t) => ({ ...t, trigger_type: t.trigger_type as TaskDraft['trigger_type'], trigger_day: 1, trigger_month: 1 }))
-      : [emptyTask()],
+      : [],
   );
   const [newTask, setNewTask] = useState<TaskDraft>(emptyTask());
   const [addingTask, setAddingTask] = useState(false);
   const [editingTaskIdx, setEditingTaskIdx] = useState<number | null>(null);
+
+  // Typing in all products takes a while: keep them on this device until they are saved
+  const draftKey = `glosiv_setup_${siteId}`;
+  const [draftRead, setDraftRead] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(draftKey) ?? 'null') as { products: ProductDraft[]; programs: ProgramDraft[] } | null;
+      if (saved) {
+        setProducts(saved.products);
+        setPrograms(saved.programs);
+      }
+    } catch { /* no usable draft */ }
+    setDraftRead(true);
+  }, [draftKey]);
+  useEffect(() => {
+    if (!draftRead) return;
+    try {
+      if (step === 'klaar') localStorage.removeItem(draftKey);
+      else localStorage.setItem(draftKey, JSON.stringify({ products, programs }));
+    } catch { /* storage not available */ }
+  }, [draftRead, draftKey, products, programs, step]);
 
   function updatePrice(key: keyof Prices, raw: string) {
     setPriceRaw((r) => ({ ...r, [key]: raw }));
@@ -107,8 +146,9 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
 
   async function handleFinish() {
     setSaving(true);
+    setError('');
     try {
-      await fetch('/api/setup', {
+      const res = await fetch('/api/setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -118,6 +158,8 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
           tellerstandDate,
           waterTellerstand,
           prices,
+          products,
+          programs: siteType === 'wasstraat' ? programs : [],
           maintenanceTasks: tasks.map((t) => ({
             description: t.description,
             trigger_type: t.trigger_type,
@@ -129,18 +171,28 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
           })),
         }),
       });
-      setStep(4);
+      if (res.ok) setStep('klaar');
+      else setError(tr('opslaanMislukt'));
+    } catch {
+      setError(tr('opslaanMislukt'));
     } finally {
       setSaving(false);
     }
   }
 
-  // Selfcarwash sites skip the Tellerstand step (no wagen counting) — step
-  // indices stay fixed (0=Welkom, 1=Tellerstand, 2=Onderhoud, 3=Prijzen,
-  // 4=Klaar), only the visited order/labels change.
-  const activeSteps = siteType === 'selfcarwash' ? [0, 2, 3, 4] : [0, 1, 2, 3, 4];
-  const position = activeSteps.indexOf(step);
+  const activeSteps = STEPS.filter((x) => siteType === 'wasstraat' || !('wasstraat' in x));
+  const position = activeSteps.findIndex((x) => x.key === step);
   const progressPct = Math.round((Math.max(position, 0) / (activeSteps.length - 1)) * 100);
+  const go = (delta: number) => setStep(activeSteps[position + delta].key);
+  const namedProducts = products.map((x) => x.name.trim()).filter(Boolean);
+  const productCount = new Set(namedProducts.map((n) => n.toLowerCase())).size;
+  const programCount = programs.filter((x) => x.name.trim()).length;
+  const navRow = (
+    <div className={styles.navRow}>
+      <button className={styles.btnSecondary} onClick={() => go(-1)}>← {tCommon('terug')}</button>
+      <button className={styles.btnPrimary} onClick={() => go(1)}>{tr('volgende')}</button>
+    </div>
+  );
 
   function handleClose() {
     const otherSite = sites.find((s) => s.id !== siteId && s.setup_done) ?? sites.find((s) => s.id !== siteId);
@@ -162,11 +214,11 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
         </div>
         <h1 className={styles.title}>{tr('titel')}</h1>
         <p className={styles.subtitle}>
-          {step < 4
+          {step !== 'klaar'
             ? tr('stapVan', {
                 current: String(position + 1),
                 total: String(activeSteps.length - 1),
-                label: STEP_LABELS[activeSteps[position + 1]] ? tr(STEP_LABELS[activeSteps[position + 1]]) : '',
+                label: tr(activeSteps[position].label),
               })
             : tr('klaarUitroep')}
         </p>
@@ -175,8 +227,8 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
         </div>
       </div>
 
-      {/* ── Step 0: Welkom ─────────────────────────────────────── */}
-      {step === 0 && (
+      {/* ── Welkom ─────────────────────────────────────── */}
+      {step === 'welkom' && (
         <div className={styles.body}>
           <p className={styles.lead}>
             {tr.rich('welkomLead', { name: siteName, b: (chunks) => <strong>{chunks}</strong> })}
@@ -210,6 +262,7 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
 
           {siteType === 'selfcarwash' ? (
             <ul className={styles.checkList}>
+              <li>{tr('productenIngeven')}</li>
               <li>{tr('selfVoorraad')}</li>
               <li>{tr('selfOnderhoud')}</li>
               <li>{tr('selfLogboek')}</li>
@@ -217,6 +270,8 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
             </ul>
           ) : (
             <ul className={styles.checkList}>
+              <li>{tr('productenIngeven')}</li>
+              <li>{tr('programmasIngeven')}</li>
               <li>{tr('wasTellerstand')}</li>
               <li>{tr('wasOnderhoud')}</li>
               <li>{tr('kostprijzenInstellen')}</li>
@@ -227,14 +282,38 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
               {tr('andereSites', { sites: sites.filter((s) => !s.setup_done && s.id !== siteId).map((s) => s.name).join(', ') })}
             </p>
           )}
-          <button className={styles.btnPrimary} onClick={() => setStep(siteType === 'selfcarwash' ? 2 : 1)}>
+          <button className={styles.btnPrimary} onClick={() => go(1)}>
             {tr('startConfiguratie')}
           </button>
         </div>
       )}
 
-      {/* ── Step 1: Tellerstand ────────────────────────────────── */}
-      {step === 1 && (
+      {step === 'producten' && (
+        <div className={styles.body}>
+          <p className={styles.lead}>{tr('productenLead')}</p>
+          <ProductsStep products={products} suppliers={suppliers} onChange={setProducts} />
+          {navRow}
+        </div>
+      )}
+
+      {step === 'programmas' && (
+        <div className={styles.body}>
+          <p className={styles.lead}>{tr('programmasLead')}</p>
+          <ProgramsStep programs={programs} products={[...new Set(namedProducts)]} onChange={setPrograms} />
+          {navRow}
+        </div>
+      )}
+
+      {step === 'voorraad' && (
+        <div className={styles.body}>
+          <p className={styles.lead}>{tr('voorraadLead')}</p>
+          <StockStep products={products} onChange={setProducts} />
+          {navRow}
+        </div>
+      )}
+
+      {/* ── Tellerstand ────────────────────────────────── */}
+      {step === 'tellerstand' && (
         <div className={styles.body}>
           <p className={styles.lead}>
             {tr('tellerstandLead')}
@@ -279,15 +358,12 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
               onChange={(e) => setWaterTellerstand(parseInt(e.target.value) || 0)}
             />
           </div>
-          <div className={styles.navRow}>
-            <button className={styles.btnSecondary} onClick={() => setStep(0)}>← {tCommon('terug')}</button>
-            <button className={styles.btnPrimary} onClick={() => setStep(2)}>{tr('volgende')}</button>
-          </div>
+          {navRow}
         </div>
       )}
 
-      {/* ── Step 2: Onderhoudstaken ────────────────────────────── */}
-      {step === 2 && (
+      {/* ── Onderhoudstaken ────────────────────────────── */}
+      {step === 'onderhoud' && (
         <div className={styles.body}>
           <p className={styles.lead}>
             {tr.rich('onderhoudLead', { b: (chunks) => <strong>{chunks}</strong> })}
@@ -513,15 +589,12 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
             </button>
           )}
 
-          <div className={styles.navRow}>
-            <button className={styles.btnSecondary} onClick={() => setStep(siteType === 'selfcarwash' ? 0 : 1)}>← {tCommon('terug')}</button>
-            <button className={styles.btnPrimary} onClick={() => setStep(3)}>{tr('volgende')}</button>
-          </div>
+          {navRow}
         </div>
       )}
 
-      {/* ── Step 3: Prijzen ────────────────────────────────────── */}
-      {step === 3 && (
+      {/* ── Prijzen ────────────────────────────────────── */}
+      {step === 'prijzen' && (
         <div className={styles.body}>
           <p className={styles.lead}>
             {tr('prijzenLead')}
@@ -551,8 +624,9 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
               </div>
             ))}
           </div>
+          {error && <p className={styles.error} role="alert">{error}</p>}
           <div className={styles.navRow}>
-            <button className={styles.btnSecondary} onClick={() => setStep(2)}>← {tCommon('terug')}</button>
+            <button className={styles.btnSecondary} onClick={() => go(-1)}>← {tCommon('terug')}</button>
             <button className={styles.btnPrimary} onClick={handleFinish} disabled={saving}>
               {saving ? tr('bezigOpslaan') : tr('opslaanAfronden')}
             </button>
@@ -560,8 +634,8 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
         </div>
       )}
 
-      {/* ── Step 4: Klaar ─────────────────────────────────────── */}
-      {step === 4 && (
+      {/* ── Klaar ─────────────────────────────────────── */}
+      {step === 'klaar' && (
         <div className={styles.body}>
           <div className={styles.doneIcon} aria-hidden="true">✓</div>
           <p className={styles.lead}>
@@ -574,7 +648,9 @@ export function SetupWizard({ siteId, siteName, sites, initialPrices, initialTas
                 <li>{tr('waterOpgeslagen', { count: waterTellerstand.toLocaleString(numLocale) })}</li>
               </>
             )}
-            <li>{tr('takenGeconfigureerd', { count: tasks.length })}</li>
+            <li>{tr('productenOpgeslagen', { count: productCount })}</li>
+            {siteType === 'wasstraat' && <li>{tr('programmasOpgeslagen', { count: programCount })}</li>}
+            <li>{tr('takenGeconfigureerd', { count: tasks.filter((t) => t.description.trim()).length })}</li>
             <li>{tr('kostprijzenIngesteld')}</li>
           </ul>
           <button

@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { BottomSheet } from '@/components/ui/BottomSheet/BottomSheet';
 import {
   IconBarChart, IconClipboard, IconCalendar, IconGrid, IconUser,
-  IconSettings, IconMessageSquare, IconCheck, IconWrench, IconCart, IconBox, IconDownload, IconGlobe, IconFileText, IconPackage, IconTruck,
+  IconSettings, IconMessageSquare, IconCheck, IconWrench, IconCart, IconBox, IconDownload, IconGlobe, IconFileText, IconPackage, IconTruck, IconUsers,
 } from '@/components/ui/icons';
 import type { UserRole } from './BottomNav';
 import styles from './MeerSheet.module.scss';
@@ -31,6 +31,7 @@ const OWNER_LINKS: MeerLink[] = [
   { href: '/onderhouden', labelKey: 'onderhoud', icon: IconWrench },
   { href: '/leveringen', labelKey: 'leveringen', icon: IconCart },
   { href: '/orders', labelKey: 'orders', icon: IconPackage },
+  { href: '/bezoeken', labelKey: 'bezoeken', icon: IconUsers },
   { href: '/leveranciers', labelKey: 'leveranciers', icon: IconTruck },
   { href: '/diversen', labelKey: 'diversen', icon: IconGrid },
   { href: '/vertalingen', labelKey: 'vertalingen', icon: IconGlobe },
@@ -44,6 +45,14 @@ const DEVELOPER_LINKS: MeerLink[] = [
   { href: '/developer', labelKey: 'developerPaneel', icon: IconBox },
 ];
 
+// The technician's tab bar holds the daily pages; the rest sits here
+const TECHNICIAN_LINKS: MeerLink[] = [
+  { href: '/bezoeken', labelKey: 'bezoeken', icon: IconUsers },
+  { href: '/leveringen', labelKey: 'leveringen', icon: IconCart },
+  { href: '/planning', labelKey: 'planning', icon: IconCalendar },
+  { href: '/account', labelKey: 'account', icon: IconUser },
+];
+
 const EMPLOYEE_LINKS: MeerLink[] = [
   { href: '/logboek', labelKey: 'logboek', icon: IconCheck },
   { href: '/opdrachten', labelKey: 'opdrachten', icon: IconClipboard },
@@ -51,6 +60,7 @@ const EMPLOYEE_LINKS: MeerLink[] = [
   { href: '/leveringen', labelKey: 'leveringen', icon: IconCart },
   { href: '/onderhouden', labelKey: 'onderhoud', icon: IconWrench },
   { href: '/orders', labelKey: 'orders', icon: IconPackage },
+  { href: '/bezoeken', labelKey: 'bezoeken', icon: IconUsers },
   { href: '/diversen', labelKey: 'diversen', icon: IconGrid },
   { href: '/account', labelKey: 'account', icon: IconUser },
   { href: '/handleiding', labelKey: 'handleiding', icon: IconMessageSquare },
@@ -67,6 +77,7 @@ const TILE_TONE: Record<string, Tone> = {
   '/onderhouden': 'amber',
   '/leveringen': 'purple',
   '/orders': 'teal',
+  '/bezoeken': 'red',
   '/leveranciers': 'amber',
   '/diversen': 'blue',
   '/vertalingen': 'purple',
@@ -77,7 +88,7 @@ const TILE_TONE: Record<string, Tone> = {
 };
 
 function linksForRole(role: UserRole, siteType: 'wasstraat' | 'selfcarwash'): MeerLink[] {
-  return role === 'developer' ? DEVELOPER_LINKS : role === 'owner' ? OWNER_LINKS : EMPLOYEE_LINKS;
+  return role === 'developer' ? DEVELOPER_LINKS : role === 'owner' ? OWNER_LINKS : role === 'technician' ? TECHNICIAN_LINKS : EMPLOYEE_LINKS;
 }
 
 export function MeerSheet({ role, siteType = 'wasstraat', open, onClose, native = false }: { role: UserRole; siteType?: 'wasstraat' | 'selfcarwash'; open: boolean; onClose: () => void; native?: boolean }) {

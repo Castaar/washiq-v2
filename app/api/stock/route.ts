@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
 import { ChemicalStock } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
+import { supplierIdFor } from '@/lib/suppliers';
 
 export async function GET(req: NextRequest) {
   const session = await getSessionFromRequest(req);
@@ -48,6 +49,7 @@ export async function POST(req: NextRequest) {
     current_stock: Number(body.current_stock) || 0,
     min_stock_alert: Number(body.min_stock_alert) || 0,
     unit: body.unit.trim(),
+    supplier_id: await supplierIdFor(body.siteId, body.supplier_id),
     last_updated: new Date(),
   });
 

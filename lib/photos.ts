@@ -1,17 +1,18 @@
 import crypto from 'crypto';
 import { del, put } from '@vercel/blob';
 
-// Incident photos live in a private Vercel Blob store (glosiv-photos). The database
+// Photos (incidents, company visits, delivery notes) live in a private Vercel Blob store (glosiv-photos). The database
 // only keeps a link like /api/photos/incidents/<siteId>/<kind>/<id>.jpg; that route
 // checks the session and the user's access to the carwash before serving the file.
 // Older records may still hold the photo itself as a data:image URL — both work.
 
 export const PHOTO_ROUTE = '/api/photos/';
-export type PhotoKind = 'defect' | 'schade' | 'ehbo';
+export const PHOTO_KINDS = ['defect', 'schade', 'ehbo', 'bezoek', 'zendnota'] as const;
+export type PhotoKind = (typeof PHOTO_KINDS)[number];
 
 const MAX_BYTES = 8 * 1024 * 1024;
 
-const STORED = /^\/api\/photos\/incidents\/[a-f0-9]{24}\/(defect|schade|ehbo)\/[\w-]+\.(jpg|png|webp|gif|heic|heif)$/i;
+const STORED = /^\/api\/photos\/incidents\/[a-f0-9]{24}\/(defect|schade|ehbo|bezoek|zendnota)\/[\w-]+\.(jpg|png|webp|gif|heic|heif)$/i;
 export function isStoredPhoto(v: unknown): v is string {
   return typeof v === 'string' && STORED.test(v);
 }

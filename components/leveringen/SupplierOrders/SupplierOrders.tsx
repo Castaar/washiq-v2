@@ -7,7 +7,7 @@ import { useToast } from '@/components/ui/Toast/ToastProvider';
 import type { SupplierOrderData, SupplierOrderLineData } from '@/lib/supplier-orders';
 import styles from './SupplierOrders.module.scss';
 
-export interface OrderProduct { id: string; name: string; unit: string }
+export interface OrderProduct { id: string; name: string; unit: string; supplier: string }
 
 type DraftLine = { key: number; chemicalId: string; name: string; unit: string; quantity: string };
 const OTHER = '__other__';
@@ -17,13 +17,14 @@ const emptyLine = (): DraftLine => ({ key: nextKey++, chemicalId: '', name: '', 
 // What is on order with suppliers for this carwash: quantities per product, partial
 // deliveries and what is still to come (saldo).
 export function SupplierOrders({
-  siteId, initialOrders, products, suppliers, canOrder,
+  siteId, initialOrders, products, suppliers, canRemove, hasRequests = false,
 }: {
   siteId: string;
   initialOrders: SupplierOrderData[];
   products: OrderProduct[];
   suppliers: string[];
-  canOrder: boolean;
+  canRemove: boolean;
+  hasRequests?: boolean; // open requests are shown right below: never say nothing is on order
 }) {
   const t = useTranslations('leveranciersBestellingen');
   const locale = useLocale();
@@ -33,6 +34,7 @@ export function SupplierOrders({
   const [orders, setOrders] = useState(initialOrders);
   const [formOpen, setFormOpen] = useState(false);
   const [supplier, setSupplier] = useState('');
+  const [otherSupplier, setOtherSupplier] = useState(false);
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
   const [lines, setLines] = useState<DraftLine[]>([emptyLine()]);
@@ -51,7 +53,7 @@ export function SupplierOrders({
   const setLine = (key: number, patch: Partial<DraftLine>) => setLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
   function resetForm() {
-    setSupplier(''); setReference(''); setNote(''); setLines([emptyLine()]); setFormError(''); setFormOpen(false);
+    setSupplier(''); setOtherSupplier(false); setReference(''); setNote(''); setLines([emptyLine()]); setFormError(''); setFormOpen(false);
   }
 
   async function submit() {
@@ -176,18 +178,18 @@ export function SupplierOrders({
               {t('allesGeleverd')}
             </button>
           )}
-          {canOrder && isOpen && (
+          {isOpen && (
             <button type="button" className={styles.linkBtn} disabled={busy === o.id}
               onClick={() => { if (confirm(t('afsluitenBevestig'))) act(o, { action: 'close' }); }}>
               {t('afsluiten')}
             </button>
           )}
-          {canOrder && o.status === 'afgesloten' && (
+          {o.status === 'afgesloten' && (
             <button type="button" className={styles.linkBtn} disabled={busy === o.id} onClick={() => act(o, { action: 'reopen' })}>
               {t('heropenen')}
             </button>
           )}
-          {canOrder && (
+          {canRemove && (
             <button type="button" className={[styles.linkBtn, styles.danger].join(' ')} disabled={busy === o.id} onClick={() => remove(o)}>
               {t('verwijderen')}
             </button>
@@ -204,7 +206,7 @@ export function SupplierOrders({
           <h2 className={styles.title}>{t('titel')}</h2>
           <p className={styles.sub}>{t('uitleg')}</p>
         </div>
-        {canOrder && !formOpen && (
+        {!formOpen && (
           <button type="button" className={styles.primaryBtn} onClick={() => setFormOpen(true)}>{t('nieuw')}</button>
         )}
       </div>
@@ -214,8 +216,12 @@ export function SupplierOrders({
           <div className={styles.formRow}>
             <label className={styles.field}>
               <span>{t('leverancier')}</span>
-              <input className={styles.input} list="supplier-names" value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder={t('leverancierPlaceholder')} />
-              <datalist id="supplier-names">{suppliers.map((s) => <option key={s} value={s} />)}</datalist>
+              <select className={styles.input} value={otherSupplier ? OTHER : supplier} onChange={(e) => { setOtherSupplier(e.target.value === OTHER); setSupplier(e.target.value === OTHER ? '' : e.target.value); }}>
+                <option value="">{t('kiesLeverancier')}</option>
+                {suppliers.map((s) => <option key={s} value={s}>{s}</option>)}
+                <option value={OTHER}>{t('andereLeverancier')}</option>
+              </select>
+              {otherSupplier && <input className={styles.input} value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder={t('leverancierPlaceholder')} aria-label={t('leverancier')} />}
             </label>
             <label className={styles.field}>
               <span>{t('referentie')}</span>
@@ -227,6 +233,8 @@ export function SupplierOrders({
             <div key={l.key} className={styles.formLine}>
               <select className={styles.input} value={l.chemicalId} onChange={(e) => {
                 const p = products.find((x) => x.id === e.target.value);
+                // The product's own supplier, as long as none was chosen yet
+                if (p && !supplier && !otherSupplier && suppliers.includes(p.supplier)) setSupplier(p.supplier);
                 setLine(l.key, { chemicalId: e.target.value, unit: p ? p.unit : l.unit, name: p ? '' : l.name });
               }} aria-label={t('product')}>
                 <option value="">{t('kiesProduct')}</option>
@@ -262,7 +270,7 @@ export function SupplierOrders({
         </div>
       )}
 
-      {open.length === 0 ? (
+      {open.length === 0 ? !hasRequests && (
         <p className={styles.empty}>{t('niksInBestelling')}</p>
       ) : (
         <div className={styles.list}>{open.map(renderOrder)}</div>

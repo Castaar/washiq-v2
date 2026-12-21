@@ -10,7 +10,12 @@ interface LeaveLike {
   endDate: string;
   status: string;
   days: number | null; // set by the owner; null = counted automatically
+  startTime?: string; // leave of a few hours on one day (HH:MM); empty = whole days
+  endTime?: string;
 }
+
+// Hours of one full leave day when the owner entered none for this person
+export const DEFAULT_DAY_HOURS = 8;
 
 export interface LeaveBalance {
   total: number | null; // null = no entitlement entered for that year
@@ -63,16 +68,35 @@ export function defaultLeaveDays(startDate: string, endDate: string): number {
   return count;
 }
 
-export function leaveDays(v: Pick<LeaveLike, 'startDate' | 'endDate' | 'days'>): number {
-  return v.days ?? defaultLeaveDays(v.startDate, v.endDate);
+const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+// The hours of leave of a few hours; null for whole days
+export function leaveHours(v: Pick<LeaveLike, 'startTime' | 'endTime'>): number | null {
+  return v.startTime && v.endTime ? (minutes(v.endTime) - minutes(v.startTime)) / 60 : null;
+}
+
+export function leaveDays(v: Pick<LeaveLike, 'startDate' | 'endDate' | 'days' | 'startTime' | 'endTime'>, dayHours = DEFAULT_DAY_HOURS): number {
+  if (v.days !== null) return v.days;
+  const whole = defaultLeaveDays(v.startDate, v.endDate);
+  const hours = leaveHours(v);
+  return hours === null ? whole : Math.min(whole, hours / dayHours);
+}
+
+type Period = Pick<LeaveLike, 'startDate' | 'endDate' | 'startTime' | 'endTime'>;
+
+// Two leaves of a few hours on the same day only clash when the hours do
+export function leavesOverlap(a: Period, b: Period): boolean {
+  if (a.startDate > b.endDate || b.startDate > a.endDate) return false;
+  if (!a.startTime || !a.endTime || !b.startTime || !b.endTime) return true;
+  return a.startTime < b.endTime && b.startTime < a.endTime;
 }
 
 // The part of a leave that counts for one year (leave can run over New Year)
-function leaveDaysInYear(v: LeaveLike, year: number): number {
+function leaveDaysInYear(v: LeaveLike, year: number, dayHours: number): number {
   const startYear = Number(v.startDate.slice(0, 4));
   const endYear = Number(v.endDate.slice(0, 4));
   if (year < startYear || year > endYear) return 0;
-  if (startYear === endYear) return leaveDays(v);
+  if (startYear === endYear) return leaveDays(v, dayHours);
   const from = year === startYear ? v.startDate : `${year}-01-01`;
   const to = year === endYear ? v.endDate : `${year}-12-31`;
   if (v.days === null) return defaultLeaveDays(from, to);
@@ -82,20 +106,22 @@ function leaveDaysInYear(v: LeaveLike, year: number): number {
   return year === endYear ? rest : Math.min(rest, defaultLeaveDays(from, to));
 }
 
-export function leaveBalance(entitlements: LeaveEntitlement[], leaves: LeaveLike[], year: number, today: string): LeaveBalance {
+export function leaveBalance(entitlements: LeaveEntitlement[], leaves: LeaveLike[], year: number, today: string, dayHours = DEFAULT_DAY_HOURS): LeaveBalance {
   const total = entitlements.find((e) => e.year === year)?.days ?? null;
   let taken = 0;
   let planned = 0;
   let requested = 0;
   for (const v of leaves) {
-    const n = leaveDaysInYear(v, year);
+    const n = leaveDaysInYear(v, year, dayHours);
     if (v.status === 'aangevraagd') requested += n;
     else if (v.status === 'goedgekeurd') {
       if (v.startDate <= today) taken += n;
       else planned += n;
     }
   }
-  return { total, taken, planned, requested, left: total === null ? null : total - taken - planned };
+  // Hours turned into days can leave a rounding trace, which would show as -0 days left
+  const round = (n: number) => Math.round(n * 1e6) / 1e6;
+  return { total, taken: round(taken), planned: round(planned), requested: round(requested), left: total === null ? null : round(total - taken - planned) };
 }
 
 // Whole or half days within 0..max

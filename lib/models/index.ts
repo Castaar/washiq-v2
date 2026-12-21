@@ -52,6 +52,8 @@ export interface IUser extends Document {
   contract_hours?: number | null;
   // Leave days per calendar year; no entry = not entered
   leave_days?: { year: number; days: number }[];
+  // Hours of one full leave day, to count leave of a few hours; null = 8
+  leave_day_hours?: number | null;
   created_at: Date;
   pending_deletion_at: Date | null;
 }
@@ -71,6 +73,7 @@ const UserSchema = new Schema<IUser>({
   is_demo: { type: Boolean, default: false },
   contract_hours: { type: Number, default: null },
   leave_days: [{ _id: false, year: Number, days: Number }],
+  leave_day_hours: { type: Number, default: null },
   created_at: { type: Date, default: Date.now },
   // Set when this user's last site access is revoked (site_ids becomes
   // empty) — 30 days later a cron job permanently deletes the account.
@@ -180,6 +183,7 @@ export interface IChemicalStock extends Document {
   current_stock: number;
   min_stock_alert: number;
   unit: string;
+  supplier_id?: Types.ObjectId | null;
   last_updated: Date;
 }
 const ChemicalStockSchema = new Schema<IChemicalStock>({
@@ -188,6 +192,7 @@ const ChemicalStockSchema = new Schema<IChemicalStock>({
   current_stock: Number,
   min_stock_alert: Number,
   unit: String,
+  supplier_id: { type: Schema.Types.ObjectId, ref: 'Supplier', default: null },
   last_updated: { type: Date, default: Date.now },
 });
 ChemicalStockSchema.index({ site_id: 1 });
@@ -202,6 +207,8 @@ export interface IStockDelivery extends Document {
   // Set for a "diverse" delivery logged as a plain text note instead of a
   // tracked chemical + quantity (chemical_id is null in that case).
   note: string;
+  supplier: string; // only on a delivery note
+  photos: string[]; // photos of the delivery note
   delivered_at: Date;
   logged_by: Types.ObjectId;
   logged_by_name: string;
@@ -212,6 +219,8 @@ const StockDeliverySchema = new Schema<IStockDelivery>({
   quantity: Number,
   unit_price: Number,
   note: { type: String, default: '' },
+  supplier: { type: String, default: '' },
+  photos: { type: [String], default: [] },
   delivered_at: Date,
   logged_by: { type: Schema.Types.ObjectId, ref: 'User' },
   logged_by_name: { type: String, default: '' },
@@ -610,7 +619,17 @@ export interface IAttendanceLog extends Document {
   registered_by_name: string;
   timestamp: Date;
   note: string;
+  // Visit by an external company (person_type technician_extern): the arrival holds the
+  // visit, the departure points back to it with visit_id (see lib/visits.ts)
+  supplier_id?: Types.ObjectId | null;
+  company: string;
+  person: string;
+  visit_status: VisitStatus | '';
+  photos: string[];
+  visit_id?: Types.ObjectId | null;
 }
+export const VISIT_STATUSES = ['opgelost', 'op_te_volgen', 'niet_ok'] as const;
+export type VisitStatus = (typeof VISIT_STATUSES)[number];
 const AttendanceLogSchema = new Schema<IAttendanceLog>({
   site_id: { type: Schema.Types.ObjectId, ref: 'Site', required: true },
   user_id: { type: Schema.Types.ObjectId, ref: 'User', required: true },
@@ -620,6 +639,12 @@ const AttendanceLogSchema = new Schema<IAttendanceLog>({
   registered_by_name: { type: String, default: '' },
   timestamp: { type: Date, default: Date.now },
   note: { type: String, default: '' },
+  supplier_id: { type: Schema.Types.ObjectId, ref: 'Supplier', default: null },
+  company: { type: String, default: '' },
+  person: { type: String, default: '' },
+  visit_status: { type: String, enum: ['', ...VISIT_STATUSES], default: '' },
+  photos: { type: [String], default: undefined },
+  visit_id: { type: Schema.Types.ObjectId, ref: 'AttendanceLog', default: null },
 });
 AttendanceLogSchema.index({ site_id: 1, timestamp: -1 });
 AttendanceLogSchema.index({ user_id: 1 });
@@ -734,6 +759,8 @@ export interface IVerlof extends Document {
   user_name: string;
   start_date: Date;
   end_date: Date;
+  start_time: string;
+  end_time: string;
   note: string;
   days: number | null;
   status: VerlofStatus;
@@ -748,6 +775,9 @@ const VerlofSchema = new Schema<IVerlof>({
   user_name: { type: String, default: '' },
   start_date: { type: Date, required: true },
   end_date: { type: Date, required: true },
+  // Leave of a few hours on one day (HH:MM); empty = the whole day
+  start_time: { type: String, default: '' },
+  end_time: { type: String, default: '' },
   note: { type: String, default: '' },
   // Leave days it counts for, when the owner changed it; null = counted (lib/leave-days.ts)
   days: { type: Number, default: null },
@@ -863,6 +893,7 @@ export interface IOrderItem extends Document {
   name: string;
   description: string;
   category: 'algemeen' | 'chemie';
+  supplier_id?: Types.ObjectId | null;
   is_active: boolean;
   created_at: Date;
 }
@@ -871,6 +902,7 @@ const OrderItemSchema = new Schema<IOrderItem>({
   name: { type: String, required: true },
   description: { type: String, default: '' },
   category: { type: String, enum: ['algemeen', 'chemie'], default: 'algemeen' },
+  supplier_id: { type: Schema.Types.ObjectId, ref: 'Supplier', default: null },
   is_active: { type: Boolean, default: true },
   created_at: { type: Date, default: Date.now },
 });
@@ -885,6 +917,7 @@ export interface IOrderRequest extends Document {
   item_id: Types.ObjectId;
   item_name: string;
   details: string;
+  supplier: string; // name, as on a supplier order
   requested_by: Types.ObjectId;
   requested_by_name: string;
   requested_at: Date;
@@ -904,6 +937,7 @@ const OrderRequestSchema = new Schema<IOrderRequest>({
   item_name: { type: String, default: '' },
   // Vrije tekst van de medewerker bij het bestellen — bv. soort, hoeveelheid.
   details: { type: String, default: '' },
+  supplier: { type: String, default: '' },
   requested_by: { type: Schema.Types.ObjectId, ref: 'User' },
   requested_by_name: { type: String, default: '' },
   requested_at: { type: Date, default: Date.now },
@@ -983,6 +1017,8 @@ export interface ISupplier extends Document {
   site_ids: Types.ObjectId[];
   name: string;
   products: string; // what they deliver
+  contacts: { name: string; role: string; phone: string; email: string }[];
+  // First contact, also for records from before there could be more than one
   contact_name: string;
   phone: string;
   email: string;
@@ -998,6 +1034,7 @@ const SupplierSchema = new Schema<ISupplier>({
   site_ids: [{ type: Schema.Types.ObjectId, ref: 'Site' }],
   name: { type: String, required: true },
   products: { type: String, default: '' },
+  contacts: [{ _id: false, name: { type: String, default: '' }, role: { type: String, default: '' }, phone: { type: String, default: '' }, email: { type: String, default: '' } }],
   contact_name: { type: String, default: '' },
   phone: { type: String, default: '' },
   email: { type: String, default: '' },

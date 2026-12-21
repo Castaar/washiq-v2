@@ -1,7 +1,7 @@
 import type { Types } from 'mongoose';
 import { redirect } from 'next/navigation';
 import { dbConnect } from '@/lib/db/mongoose';
-import { Site, PriceConfig, MaintenanceTask } from '@/lib/models';
+import { ChemicalStock, Site, PriceConfig, MaintenanceTask, Supplier, User, WashProgram } from '@/lib/models';
 import { getSession } from '@/lib/session';
 import { SetupWizard } from '@/components/setup/SetupWizard/SetupWizard';
 import styles from './page.module.scss';
@@ -31,9 +31,15 @@ export default async function SetupPage({
     setup_done: (s.setup_done as boolean) ?? false,
   }));
 
-  const [existingPrice, existingTasks] = await Promise.all([
+  const user = await User.findById(session.userId).select('site_ids').lean();
+  const userSiteIds = session.role === 'developer' ? siteDocs.map((s) => String(s._id)) : ((user?.site_ids as Types.ObjectId[]) ?? []).map(String);
+
+  const [existingPrice, existingTasks, stockDocs, programDocs, supplierDocs] = await Promise.all([
     PriceConfig.findOne({ site_id: siteId }).select('-__v').lean(),
     MaintenanceTask.find({ site_id: siteId }).select('description trigger_type trigger_value trigger_day trigger_month trigger_month_list last_done_at washes_at_last_done').lean(),
+    ChemicalStock.find({ site_id: siteId }).select('name unit current_stock min_stock_alert supplier_id').sort({ name: 1 }).lean(),
+    WashProgram.find({ site_id: siteId }).select('name chemicals').sort({ tier: 1 }).lean(),
+    Supplier.find({ site_ids: { $in: userSiteIds } }).select('name').sort({ name: 1 }).lean(),
   ]);
 
   const initialPrices = existingPrice
@@ -54,6 +60,18 @@ export default async function SetupPage({
     washes_at_last_done: t.washes_at_last_done as number,
   }));
 
+  const chemPrices = (existingPrice?.chemicals as { name: string; price_per_unit: number }[] | undefined) ?? [];
+  const field = (n: unknown) => (typeof n === 'number' && n > 0 ? String(n).replace('.', ',') : '');
+  const initialProducts = stockDocs.map((s) => ({
+    name: s.name as string,
+    unit: (s.unit as string) || 'L',
+    price: field(chemPrices.find((c) => c.name === s.name)?.price_per_unit),
+    supplier: (supplierDocs.find((x) => String(x._id) === String(s.supplier_id))?.name as string | undefined) ?? '',
+    stock: field(s.current_stock),
+    minStock: field(s.min_stock_alert),
+  }));
+  const initialPrograms = programDocs.map((x) => ({ name: x.name as string, products: (x.chemicals as string[]) ?? [] }));
+
   return (
     <div className={styles.root}>
       <main className={styles.main}>
@@ -63,6 +81,9 @@ export default async function SetupPage({
           sites={sites}
           initialPrices={initialPrices}
           initialTasks={initialTasks}
+          initialProducts={initialProducts}
+          initialPrograms={initialPrograms}
+          suppliers={supplierDocs.map((x) => x.name as string)}
         />
       </main>
     </div>

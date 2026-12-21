@@ -8,9 +8,15 @@ import { dbConnect } from '@/lib/db/mongoose';
 import Link from 'next/link';
 import { HistoryDeleteButton } from '@/components/leveringen/HistoryDeleteButton/HistoryDeleteButton';
 import { canModify } from '@/lib/permissions';
-import { Site, ChemicalStock, User, StockDelivery, StockTransfer, StockAdjustment, Supplier, SupplierOrder } from '@/lib/models';
+import { Site, ChemicalStock, User, StockDelivery, StockTransfer, StockAdjustment, SupplierOrder } from '@/lib/models';
 import { SupplierOrders } from '@/components/leveringen/SupplierOrders/SupplierOrders';
-import { serializeSupplierOrder } from '@/lib/supplier-orders';
+import { OpenAanvragen } from '@/components/leveringen/OpenAanvragen/OpenAanvragen';
+import { Zendnota } from '@/components/leveringen/Zendnota/Zendnota';
+import { isSupplierOrderOpen, serializeSupplierOrder } from '@/lib/supplier-orders';
+import { loadOrderRequests } from '@/lib/order-requests';
+import { isOrderOpen } from '@/lib/order-status';
+import { supplierOptions } from '@/lib/suppliers';
+import { getTranslationMap, translateContent } from '@/lib/contentTranslations';
 import { getSession } from '@/lib/session';
 import { filterSitesForUser, resolveActiveSite, redirectIfSetupNeeded, redirectWithSiteParam } from '@/lib/getUserSites';
 import styles from './page.module.scss';
@@ -47,12 +53,30 @@ export default async function LeveringenPage({
     ? await ChemicalStock.find({ site_id: siteId }).sort({ name: 1 }).lean()
     : [];
 
+  // Everything asked for or on order for this carwash (what is still to come)
+  const [orderDocs, suppliers, requestData, contentTranslations] = await Promise.all([
+    siteId ? SupplierOrder.find({ site_id: siteId }).sort({ ordered_at: -1 }).limit(60).lean() : [],
+    siteId ? supplierOptions(siteId) : [],
+    siteId ? loadOrderRequests(siteId) : [],
+    getTranslationMap(locale),
+  ]);
+  const supplierById = new Map(suppliers.map((x) => [x.id, x.name]));
+  const supplierOrders = orderDocs.map((d) => serializeSupplierOrder(d as never));
+  const openRequests = requestData.filter((r) => isOrderOpen(r.status))
+    .map((r) => ({ ...r, item_name: translateContent(contentTranslations, 'order', r.item_name) }));
+  const onOrder = new Map<string, number>();
+  for (const l of supplierOrders.filter(isSupplierOrderOpen).flatMap((o) => o.lines)) {
+    if (l.chemicalId && l.saldo > 0) onOrder.set(l.chemicalId, Math.round(((onOrder.get(l.chemicalId) ?? 0) + l.saldo) * 1000) / 1000);
+  }
+
   const stocks: StockItem[] = stockDocs.map((s) => ({
     id: (s._id as Types.ObjectId).toString(),
     name: s.name as string,
     current_stock: (s.current_stock as number) ?? 0,
     min_stock_alert: (s.min_stock_alert as number) ?? 0,
     unit: (s.unit as string) ?? '',
+    supplier: supplierById.get(String(s.supplier_id)) ?? '',
+    onOrder: onOrder.get(String(s._id)) ?? 0,
   }));
 
   const [deliveryDocs, transferDocs, adjustmentDocs] = siteId
@@ -72,8 +96,9 @@ export default async function LeveringenPage({
       return {
         key: `d-${(d._id as Types.ObjectId).toString()}`,
         at: d.delivered_at as Date,
-        title: tr('leveringTitel', { name: chem?.name ? chem.name : ((d.note as string) || tr('diverse')) }),
-        detail: chem?.name ? `+${((d.quantity as number) ?? 0).toLocaleString(numLocale)} ${chem.unit ?? ''}` : '',
+        title: tr('leveringTitel', { name: chem?.name ? chem.name : ((d.note as string) || ((d.photos as string[] | undefined)?.length ? tr('zendnota') : tr('diverse'))) }),
+        detail: chem?.name ? `+${((d.quantity as number) ?? 0).toLocaleString(numLocale)} ${chem.unit ?? ''}` : ((d.supplier as string) ?? ''),
+        photos: (d.photos as string[] | undefined) ?? [],
         by: (d.logged_by_name as string) || '',
         deleteUrl: canModify(session, d.logged_by) ? `/api/stock/delivery/${(d._id as Types.ObjectId).toString()}` : '',
       };
@@ -86,6 +111,7 @@ export default async function LeveringenPage({
         key: `t-${(t._id as Types.ObjectId).toString()}`,
         at: t.transferred_at as Date,
         title: outgoing ? tr('verplaatstNaar', { site: to?.name ?? '?', name: t.name as string }) : tr('ontvangenVan', { site: from?.name ?? '?', name: t.name as string }),
+        photos: [] as string[],
         detail: `${outgoing ? '−' : '+'}${((t.quantity as number) ?? 0).toLocaleString(numLocale)} ${t.unit ?? ''}`,
         by: (t.logged_by_name as string) || '',
         deleteUrl: canSeeHistoriek ? `/api/stock/transfer/${(t._id as Types.ObjectId).toString()}` : '',
@@ -98,6 +124,7 @@ export default async function LeveringenPage({
         key: `a-${(a._id as Types.ObjectId).toString()}`,
         at: a.adjusted_at as Date,
         title: tr('correctieTitel', { name: chem?.name ?? tr('product') }),
+        photos: [] as string[],
         detail: `${q >= 0 ? '+' : '−'}${Math.abs(q).toLocaleString(numLocale)} ${chem?.unit ?? ''} ${tr('teltNietAlsVerbruik')}`,
         by: (a.logged_by_name as string) || '',
         deleteUrl: canSeeHistoriek ? `/api/stock/adjustment/${(a._id as Types.ObjectId).toString()}` : '',
@@ -106,18 +133,6 @@ export default async function LeveringenPage({
   ].sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 60);
 
   const otherSites = allowedSites.filter((s) => s.id !== siteId).map((s) => ({ id: s.id, name: s.name }));
-
-  // Orders placed with suppliers for this carwash (what is still to come)
-  const [orderDocs, usedNames, knownNames] = siteId
-    ? await Promise.all([
-        SupplierOrder.find({ site_id: siteId }).sort({ ordered_at: -1 }).limit(60).lean(),
-        SupplierOrder.distinct('supplier'),
-        Supplier.distinct('name', { site_ids: siteId }),
-      ])
-    : [[], [], []];
-  const supplierNames = [...new Set([...knownNames, ...usedNames] as string[])];
-  const supplierOrders = orderDocs.map((d) => serializeSupplierOrder(d as never));
-  const canOrder = ['owner', 'developer', 'technician'].includes(userRole);
 
   return (
     <div className={styles.root}>
@@ -129,10 +144,12 @@ export default async function LeveringenPage({
               key={`${siteId}-${supplierOrders.map((o) => `${o.id}:${o.status}:${o.lines.map((l) => l.delivered).join('/')}`).join(',')}`}
               siteId={siteId}
               initialOrders={supplierOrders}
-              products={stocks.map((s) => ({ id: s.id, name: s.name, unit: s.unit }))}
-              suppliers={supplierNames.filter(Boolean).sort((a, b) => a.localeCompare(b))}
-              canOrder={canOrder}
+              products={stocks.map((s) => ({ id: s.id, name: s.name, unit: s.unit, supplier: s.supplier }))}
+              suppliers={suppliers.map((x) => x.name)}
+              canRemove={userRole !== 'employee'}
+              hasRequests={openRequests.length > 0}
             />
+            <OpenAanvragen key={openRequests.map((r) => `${r.id}:${r.status}`).join(',')} siteId={siteId} initial={openRequests} />
           </div>
         )}
 
@@ -143,6 +160,12 @@ export default async function LeveringenPage({
           </div>
           <LeveringenPanel key={`${siteId ?? ''}-${stocks.map((s) => s.current_stock).join(',')}`} stocks={stocks} siteId={siteId ?? ''} otherSites={otherSites} />
         </div>
+
+        {siteId && (
+          <div className={styles.card}>
+            <Zendnota siteId={siteId} suppliers={suppliers.map((x) => x.name)} />
+          </div>
+        )}
 
         <div className={styles.card}>
           <div className={styles.header}>
@@ -162,6 +185,16 @@ export default async function LeveringenPage({
                 <div key={h.key} className={styles.histRow}>
                   <span className={styles.histTitle}>{h.title}</span>
                   {h.detail && <span className={styles.histDetail}>{h.detail}</span>}
+                  {h.photos.length > 0 && (
+                    <span className={styles.histPhotos}>
+                      {h.photos.map((src) => (
+                        <a key={src} href={src} target="_blank" rel="noopener">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={src} alt={tr('zendnota')} loading="lazy" />
+                        </a>
+                      ))}
+                    </span>
+                  )}
                   <span className={styles.histMeta}>{h.by ? `${h.by} · ` : ''}{fmtWhen(h.at)}</span>
                   {h.deleteUrl && <HistoryDeleteButton url={h.deleteUrl} label={h.title} />}
                 </div>

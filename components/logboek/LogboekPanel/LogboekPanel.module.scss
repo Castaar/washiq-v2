@@ -617,3 +617,23 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
+
+.visitsLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent-blue);
+  border-radius: var(--radius-xl);
+  color: var(--color-accent-blue);
+  font-size: 1rem;
+  text-decoration: none;
+
+  > span:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+}

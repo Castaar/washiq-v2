@@ -6,12 +6,13 @@ import styles from './DagenVeld.module.scss';
 interface DagenVeldProps {
   value: number | null;
   label: string;
+  halves?: boolean; // only whole and half numbers
   onSave: (days: number | null) => Promise<boolean>;
 }
 
 // Number of days (halves allowed), saved when leaving the field or pressing Enter.
 // Goes back to the saved value when it isn't valid or saving fails.
-export function DagenVeld({ value, label, onSave }: DagenVeldProps) {
+export function DagenVeld({ value, label, halves = true, onSave }: DagenVeldProps) {
   const shown = value === null ? '' : String(value).replace('.', ',');
   const [text, setText] = useState(shown);
   const [busy, setBusy] = useState(false);
@@ -22,7 +23,7 @@ export function DagenVeld({ value, label, onSave }: DagenVeldProps) {
     const raw = text.trim().replace('.', ',');
     if (raw === shown) return;
     const days = raw === '' ? null : Number(raw.replace(',', '.'));
-    const ok = days === null || (Number.isFinite(days) && days >= 0 && Number.isInteger(days * 2));
+    const ok = days === null || (Number.isFinite(days) && days >= 0 && (!halves || Number.isInteger(days * 2)));
     setBusy(true);
     const saved = ok && (await onSave(days));
     setBusy(false);

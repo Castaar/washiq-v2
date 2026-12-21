@@ -5,7 +5,7 @@ import type { Shift, PlanningEmployee } from '@/components/planning/PlanningPane
 import { dbConnect } from '@/lib/db/mongoose';
 import { Site, Planning, User, AgendaEvent, Verlof } from '@/lib/models';
 import { serializeAgendaEvent, type AgendaEventItem } from '@/lib/agenda';
-import { APPROVED, colleagueIds, serializeVerlof, type VerlofItem } from '@/lib/verlof';
+import { APPROVED, colleagueIds, serializeVerlof, shiftsDuring, type VerlofItem } from '@/lib/verlof';
 import type { LeaveEntitlement } from '@/lib/leave-days';
 import { getSession } from '@/lib/session';
 import { brusselsMonth, contractStatuses } from '@/lib/contract-hours';
@@ -27,7 +27,7 @@ export default async function PlanningPage({
 
   const [siteDocs, userDoc] = await Promise.all([
     Site.find({}).select('_id name location site_type').lean(),
-    session ? User.findById(session.userId).select('site_ids role leave_days').lean() : null,
+    session ? User.findById(session.userId).select('site_ids role leave_days leave_day_hours').lean() : null,
   ]);
 
   const userRole = (userDoc?.role as string) ?? session?.role ?? 'employee';
@@ -64,7 +64,7 @@ export default async function PlanningPage({
     // sites they're currently assigned to — so fetch every employee. Technicians are not
     // scheduled, but their leave is entered here too.
     isOwner
-      ? User.find({ role: { $in: ['employee', 'technician'] }, is_demo: { $ne: true } }).select('_id name site_ids role leave_days').lean()
+      ? User.find({ role: { $in: ['employee', 'technician'] }, is_demo: { $ne: true } }).select('_id name site_ids role leave_days leave_day_hours').lean()
       : Promise.resolve([]),
     // Day-notes (VIP-behandeling, groepsboeking, ...) — visible to everyone,
     // not tied to a specific employee's shift.
@@ -96,7 +96,7 @@ export default async function PlanningPage({
     note: (d.note as string) ?? '',
   }));
 
-  const staff = employeeDocs as { _id: Types.ObjectId; name: string; site_ids: Types.ObjectId[]; role: string; leave_days?: LeaveEntitlement[] }[];
+  const staff = employeeDocs as { _id: Types.ObjectId; name: string; site_ids: Types.ObjectId[]; role: string; leave_days?: LeaveEntitlement[]; leave_day_hours?: number | null }[];
   const entitlements = (list?: LeaveEntitlement[]) => (list ?? []).map((e) => ({ year: e.year, days: e.days }));
   const toPerson = (u: (typeof staff)[number]): PlanningEmployee => ({
     id: u._id.toString(),
@@ -104,15 +104,15 @@ export default async function PlanningPage({
     siteIds: (u.site_ids ?? []).map((sid) => sid.toString()),
   });
   const employees = staff.filter((u) => u.role === 'employee').map(toPerson);
-  const leavePeople = staff.map((u) => ({ ...toPerson(u), leaveDays: entitlements(u.leave_days) })).sort((a, b) => a.name.localeCompare(b.name));
+  const leavePeople = staff.map((u) => ({ ...toPerson(u), leaveDays: entitlements(u.leave_days), dayHours: u.leave_day_hours ?? null })).sort((a, b) => a.name.localeCompare(b.name));
 
   const viewer = { userId: session?.userId ?? '', manager: isOwner };
   const verlofItems: VerlofItem[] = verlofDocs.map((d) => serializeVerlof(d as Record<string, unknown>, viewer));
-  // Shifts (at any carwash) that approving a request would remove
+  // Shifts (at any carwash) that approving a request would remove or shorten
   const leaveShiftCounts: Record<string, number> = isOwner
     ? Object.fromEntries(await Promise.all(verlofDocs.filter((d) => d.status === 'aangevraagd').map(async (d) => [
         String(d._id),
-        await Planning.countDocuments({ user_id: d.user_id, date: { $gte: d.start_date, $lte: d.end_date } }),
+        (await shiftsDuring(d as Record<string, unknown>)).length,
       ])))
     : {};
 
@@ -139,6 +139,7 @@ export default async function PlanningPage({
             employees={employees}
             leavePeople={leavePeople}
             myLeaveDays={entitlements(userDoc?.leave_days as LeaveEntitlement[] | undefined)}
+            myDayHours={(userDoc?.leave_day_hours as number | null | undefined) ?? null}
             leaveShiftCounts={leaveShiftCounts}
             agendaEvents={agendaEvents}
             verlofItems={verlofItems}

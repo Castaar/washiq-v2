@@ -14,7 +14,7 @@
     "planning": "Planning",
     "dagfiches": "Dagfiches",
     "onderhoud": "Onderhoud",
-    "orders": "Orders",
+    "orders": "Bestellingen",
     "diversen": "Diversen",
     "vertalingen": "Vertalingen",
     "instellingen": "Instellingen",
@@ -23,7 +23,8 @@
     "toevoegen": "Toevoegen",
     "terug": "Terug",
     "uitloggen": "Uitloggen",
-    "leveranciers": "Leveranciers"
+    "leveranciers": "Leveranciers",
+    "bezoeken": "Firma's op bezoek"
   },
   "login": {
     "locatieSite": "Locatie / site",
@@ -345,7 +346,15 @@
     "diversenTitel": "Diversen",
     "diversenUitleg": "Levering die niet in de voorraad zit? Meld het hier met een korte tekst.",
     "diversenPlaceholder": "Bv. 5 dozen doekjes geleverd",
-    "melden": "Melden"
+    "melden": "Melden",
+    "inBestelling": "{aantal} in bestelling",
+    "leverancier": "Leverancier",
+    "leverancierOptioneel": "Kies leverancier (optioneel)",
+    "zendnotaTitel": "Zendnota of andere levering",
+    "zendnotaUitleg": "Neem een foto van de zendnota, of meld een levering die niet in de voorraad zit.",
+    "zendnotaOmschrijving": "Omschrijving",
+    "zendnotaOpslaan": "Opslaan",
+    "zendnotaMislukt": "Opslaan mislukt, probeer opnieuw"
   },
   "dagfiche": {
     "titel": "Dagfiche",
@@ -596,7 +605,8 @@
     "historiekTitel": "Historiek leveringen — {site}",
     "historiekUitleg": "Alle leveringen (ook diverse zoals een motor) en verplaatsingen.",
     "corrigerenVia": "Corrigeren of verwijderen kan via <link>Historiek → Voorraad</link>.",
-    "nogGeenLeveringen": "Nog geen leveringen geregistreerd."
+    "nogGeenLeveringen": "Nog geen leveringen geregistreerd.",
+    "zendnota": "Zendnota"
   },
   "logboek": {
     "maanden": {
@@ -615,7 +625,7 @@
     },
     "vulNaamJobstudent": "Vul de naam van de jobstudent in",
     "vulNaamTechnieker": "Vul de naam van de technieker in",
-    "vulEchteNaam": "Vul de echte naam in, bij een technieker ook de firma (bv. Pascal – Wash Partner)",
+    "vulEchteNaam": "Vul de echte naam in",
     "naamFirmaTechnieker": "Naam + firma (bv. Pascal – Wash Partner)",
     "registrerenMislukt": "Registreren mislukt, probeer opnieuw",
     "kiesEenMedewerker": "Kies een medewerker",
@@ -646,8 +656,8 @@
     "ikVertrek": "Ik vertrek",
     "aankomstGeregistreerd": "Aankomst geregistreerd",
     "vertrekGeregistreerd": "Vertrek geregistreerd",
-    "techniekerOfJobstudent": "Technieker, jobstudent of externe werknemer",
-    "techniekerUitleg": "Komt er iemand zonder app-account langs (technieker van buitenaf, jobstudent, externe werknemer zoals een interimkracht,…)? Registreer hier wanneer die aankomt en vertrekt.",
+    "techniekerOfJobstudent": "Jobstudent of externe werknemer",
+    "techniekerUitleg": "Komt er iemand zonder app-account werken (jobstudent, externe werknemer zoals een interimkracht,…)? Registreer hier wanneer die aankomt en vertrekt.",
     "persoonType": {
       "technician_extern": "Technieker",
       "jobstudent": "Jobstudent",
@@ -710,7 +720,9 @@
     "externMetNaam": "Externe werknemer (naam invullen)",
     "uurAanpassen": "Uur aanpassen",
     "uurToekomst": "Dit uur ligt in de toekomst.",
-    "uurVolgorde": "Dit uur botst met een andere registratie van deze persoon. Vertrek moet na aankomst liggen."
+    "uurVolgorde": "Dit uur botst met een andere registratie van deze persoon. Vertrek moet na aankomst liggen.",
+    "firmaTitel": "Externe firma of technieker",
+    "firmaUitleg": "Aanmelden, afmelden en vorige bezoeken terugvinden"
   },
   "onderhoudPagina": {
     "titel": "Onderhoud — {site}",
@@ -771,7 +783,7 @@
     "naamPlaceholder": "Naam (bv. Actiefolder maart)",
     "omschrijvingOptioneel": "Omschrijving (optioneel)",
     "productToevoegen": "+ Product toevoegen",
-    "bestellingen": "Bestellingen",
+    "bestellingen": "Aanvragen van het team",
     "filter": {
       "open": "Open",
       "alles": "Alles"
@@ -795,7 +807,15 @@
     "statusWijzigen": "Status wijzigen",
     "markeerGeleverd": "✓ Geleverd",
     "groepNogTeBestellen": "Nog te bestellen",
-    "groepAlBesteld": "Al besteld"
+    "groepAlBesteld": "Al besteld",
+    "leverancier": "Leverancier",
+    "kiesLeverancier": "Kies leverancier",
+    "overzichtTitel": "Overzicht per carwash",
+    "overzichtAantal": "{requested} aangevraagd · {ordered} besteld",
+    "nietsOpen": "Niets in bestelling",
+    "openCarwash": "Naar {name}",
+    "naarBestellingen": "Naar alle bestellingen",
+    "statusMislukt": "Opslaan mislukt, probeer opnieuw"
   },
   "planning": {
     "dagKort": {
@@ -891,7 +911,7 @@
     "verlofShiften": "{count, plural, one {# geplande shift wordt verwijderd} other {# geplande shiften worden verwijderd}} bij goedkeuren.",
     "vakantieplanning": "Vakantieplanning",
     "verlofIngeven": "Verlof ingeven voor iemand",
-    "verlofIngevenUitleg": "Meteen goedgekeurd. Shiften die in die periode al gepland zijn, worden verwijderd.",
+    "verlofIngevenUitleg": "Meteen goedgekeurd. Shiften die dan al gepland zijn, worden verwijderd. Bij enkele uren vallen enkel die uren weg.",
     "verlofVerwijderVraag": "Verlof van {name} verwijderen?",
     "externeFirmas": "Externe firma’s",
     "geenFirmas": "Geen bezoeken gepland.",
@@ -913,7 +933,18 @@
     "verlofdagen": "verlofdagen",
     "dagenUitleg": "Zaterdag en zondag tellen mee als verlofdag, feestdagen niet. Klopt het aantal niet, pas het dan aan; halve dagen kunnen ook.",
     "aanvraagDagen": "Deze aanvraag telt voor {days} verlofdagen (feestdagen niet meegeteld).",
-    "aanvraagTeVeel": "Je hebt er maar {days} over."
+    "aanvraagTeVeel": "Je hebt er maar {days} over.",
+    "verlofDuur": "Duur",
+    "heleDag": "Hele dag",
+    "enkeleUren": "Enkele uren",
+    "vanUur": "Van (uur)",
+    "totUur": "Tot (uur)",
+    "urenDagen": "{hours} u ({days} dag)",
+    "aanvraagUren": "Deze aanvraag telt voor {amount}.",
+    "urenPerDag": "Uren per verlofdag",
+    "saldoOverUren": "{days} dagen over ({hours} u)",
+    "saldoInUren": "Dat is {hours} uur (1 dag = {day} u).",
+    "verlofShiftenUren": "{count, plural, one {# geplande shift wordt aangepast} other {# geplande shiften worden aangepast}} bij goedkeuren."
   },
   "technieker": {
     "taakToevoegen": "+ Taak toevoegen",
@@ -1145,7 +1176,9 @@
     "productHernoemen": "{name} hernoemen",
     "elkeWeken": "{count, plural, one {Elke week} other {Elke # weken}}",
     "triggerWeken": "Op aantal weken",
-    "intervalWeken": "Interval (weken)"
+    "intervalWeken": "Interval (weken)",
+    "geenLeverancier": "Geen leverancier",
+    "leverancierVan": "Leverancier van {name}"
   },
   "setup": {
     "stapWelkom": "Welkom",
@@ -1194,7 +1227,28 @@
     "waterOpgeslagen": "Tellerstand water opgeslagen: {count} m³",
     "takenGeconfigureerd": "{count, plural, one {# onderhoudstaak} other {# onderhoudstaken}} geconfigureerd",
     "kostprijzenIngesteld": "Kostprijzen ingesteld",
-    "naarDashboard": "Naar het dashboard →"
+    "naarDashboard": "Naar het dashboard →",
+    "stapProducten": "Producten",
+    "stapProgrammas": "Wasprogramma's",
+    "stapVoorraad": "Voorraad",
+    "productenIngeven": "Producten ingeven met prijs en leverancier",
+    "programmasIngeven": "Wasprogramma's samenstellen",
+    "productenLead": "Geef alle producten in die je gebruikt, met de prijs en de leverancier. Een leverancier die nog niet bestaat, wordt automatisch toegevoegd.",
+    "productNaam": "Product",
+    "productEenheid": "Eenheid",
+    "productPrijs": "Prijs per {unit} (€)",
+    "productLeverancier": "Leverancier",
+    "programmasLead": "Geef je wasprogramma's in, van het eenvoudigste tot het duurste, en duid aan welke producten erin zitten.",
+    "programmaNaam": "Programma {nr}",
+    "programmaProducten": "Producten in dit programma",
+    "programmaToevoegen": "+ Programma toevoegen",
+    "voorraadLead": "Hoeveel heb je nu van elk product, en vanaf welke hoeveelheid wil je een waarschuwing krijgen?",
+    "voorraadLeeg": "Geen producten ingegeven. Je kan dit later doen via de instellingen.",
+    "voorraadNu": "Nu in voorraad ({unit})",
+    "voorraadMinimum": "Waarschuwen vanaf ({unit})",
+    "productenOpgeslagen": "{count, plural, one {# product} other {# producten}} opgeslagen",
+    "programmasOpgeslagen": "{count, plural, one {# wasprogramma} other {# wasprogramma's}} opgeslagen",
+    "opslaanMislukt": "Opslaan mislukt, probeer opnieuw. Je gegevens blijven staan."
   },
   "historiek": {
     "verbruikPerWassingTitle": "Verbruik per wassing — {site}",
@@ -1889,7 +1943,9 @@
       "deels": "Deels geleverd",
       "geleverd": "Geleverd",
       "afgesloten": "Afgesloten"
-    }
+    },
+    "kiesLeverancier": "Kies leverancier",
+    "andereLeverancier": "Andere leverancier"
   },
   "leveranciers": {
     "titel": "Leveranciers",
@@ -1913,6 +1969,65 @@
       "customerNumber": "Klantnummer",
       "vatNumber": "Btw-nummer",
       "note": "Opmerking"
+    },
+    "contact": "Contactpersoon {nr}",
+    "contactToevoegen": "+ Contactpersoon toevoegen",
+    "contactVerwijderen": "Contactpersoon verwijderen",
+    "functieVb": "Bv. bestellingen, technieker",
+    "contactVeld": {
+      "name": "Naam",
+      "role": "Functie",
+      "phone": "Telefoon",
+      "email": "E-mail"
+    }
+  },
+  "bezoeken": {
+    "titel": "Firma's op bezoek",
+    "uitleg": "Meld hier aan wie er langskomt en wie vertrekt. Alles blijft bewaard, zodat je ook weken later nog vindt wie er was en wat er gedaan is.",
+    "nuAanwezig": "Nu aanwezig",
+    "aanmelden": "Firma aanmelden",
+    "firma": "Firma",
+    "kiesFirma": "Kies een firma",
+    "diversen": "Diversen (andere firma)",
+    "naamFirma": "Naam van de firma",
+    "persoon": "Naam van de persoon (optioneel)",
+    "reden": "Waarvoor komen ze (optioneel)",
+    "redenVb": "Bv. herstelling voorwas",
+    "anderUur": "Ander uur of andere dag ingeven",
+    "tochNu": "Toch het uur van nu gebruiken",
+    "komtAan": "Komt aan",
+    "vertrekt": "Vertrekt",
+    "vertrektNu": "Vertrekt nu",
+    "aankomst": "Dag aankomst",
+    "uurAankomst": "Uur aankomst",
+    "vertrek": "Dag vertrek",
+    "uurVertrek": "Uur vertrek",
+    "nogAanwezig": "Nog aanwezig",
+    "historiek": "Alle bezoeken",
+    "zoeken": "Zoek op firma, persoon of opmerking",
+    "statusLabel": "Resultaat",
+    "alles": "Alles",
+    "status": {
+      "opgelost": "Opgelost",
+      "op_te_volgen": "Op te volgen",
+      "niet_ok": "Niet ok"
+    },
+    "watGedaan": "Wat is er gedaan",
+    "sinds": "sinds {uur}",
+    "door": "aangemeld door {name}",
+    "vertrekOntbreekt": "Vertrek niet geregistreerd",
+    "nietsGevonden": "Geen bezoek gevonden.",
+    "leeg": "Nog geen bezoeken.",
+    "toonMeer": "Toon meer ({count})",
+    "fotoOpenen": "Foto {nr} openen",
+    "verwijderVraag": "Bezoek van {name} verwijderen, met de foto's?",
+    "verwijderenMislukt": "Verwijderen mislukt, probeer opnieuw",
+    "fout": {
+      "uur": "Vul een geldig uur in.",
+      "toekomst": "Dit uur ligt in de toekomst.",
+      "volgorde": "Het vertrek moet na de aankomst liggen.",
+      "naam": "Vul de naam van de firma in.",
+      "algemeen": "Opslaan mislukt, probeer opnieuw."
     }
   }
 }

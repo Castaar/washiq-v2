@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
-  IconHome, IconFileText, IconWarning, IconMoreHorizontal, IconCheck, IconCart, IconCalendar,
+  IconHome, IconFileText, IconWarning, IconMoreHorizontal, IconCheck, IconPackage,
 } from '@/components/ui/icons';
 import { MeerSheet } from './MeerSheet';
 import { NativeTabIcon, type NativeTabIconName } from './NativeTabIcons';
@@ -38,11 +38,10 @@ export function BottomNav({ role, siteType = 'wasstraat', native = false }: Bott
     const tabs = [
       { href: '/technieker', label: t('werklijst'), icon: IconHome, nativeIcon: 'list' as const },
       { href: '/logboek', label: t('logboek'), icon: IconCheck, nativeIcon: 'clock' as const },
-      { href: '/leveringen', label: t('leveringen'), icon: IconCart, nativeIcon: 'box' as const },
-      { href: '/planning', label: t('planning'), icon: IconCalendar, nativeIcon: 'calendar' as const },
-      { href: '/account', label: t('account'), icon: IconFileText, nativeIcon: 'person' as const },
+      { href: '/orders', label: t('orders'), icon: IconPackage, nativeIcon: 'box' as const },
     ];
     return (
+      <>
       <nav className={navClass} aria-label={t('hoofdnavigatie')}>
         {tabs.map((tab) => (
           <Link
@@ -54,7 +53,18 @@ export function BottomNav({ role, siteType = 'wasstraat', native = false }: Bott
             <span className={styles.tabLabel}>{tab.label}</span>
           </Link>
         ))}
+        <button
+          type="button"
+          className={[styles.tab, meerOpen ? styles.active : ''].filter(Boolean).join(' ')}
+          onClick={() => setMeerOpen(true)}
+          aria-haspopup="dialog"
+        >
+          {icon(IconMoreHorizontal, 'more', meerOpen)}
+          <span className={styles.tabLabel}>{t('meer')}</span>
+        </button>
       </nav>
+      <MeerSheet role={role} siteType={siteType} open={meerOpen} onClose={() => setMeerOpen(false)} native={native} />
+      </>
     );
   }
 

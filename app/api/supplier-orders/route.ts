@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
 import { ChemicalStock, SupplierOrder } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
-import { canOrder, onSite, serializeSupplierOrder } from '@/lib/supplier-orders';
+import { onSite, serializeSupplierOrder } from '@/lib/supplier-orders';
 
 // GET /api/supplier-orders?siteId= — open orders plus the last closed/delivered ones
 export async function GET(req: NextRequest) {
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     lines?: { name?: string; chemicalId?: string | null; unit?: string; quantity?: number }[];
   } | null;
   const siteId = body?.siteId ?? '';
-  if (!session || !siteId || !canOrder(session, siteId)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!session || !siteId || !onSite(session, siteId)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   await dbConnect();
 
   const chemIds = (body?.lines ?? []).map((l) => l.chemicalId).filter((x): x is string => !!x);

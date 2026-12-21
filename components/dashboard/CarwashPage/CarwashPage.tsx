@@ -979,7 +979,7 @@ export async function CarwashPage({
         severity: 'low' as const,
         iconName: 'package',
         // Opens the delivery history, where the full note (often long, e.g. "Besoin de …") is shown
-        href: `/leveringen?site=${siteId}`,
+        href: `/orders?site=${siteId}`,
       },
     });
   }
@@ -1264,7 +1264,7 @@ export async function CarwashPage({
       title: tp('verlofAanvraag', { name: (v.user_name as string) || '—' }),
       severity: 'medium' as const,
       iconName: 'bell',
-      subtitle: start.getTime() === end.getTime() ? fmt(start) : `${fmt(start)} – ${fmt(end)}`,
+      subtitle: start.getTime() === end.getTime() ? `${fmt(start)}${v.start_time ? ` ${v.start_time}–${v.end_time}` : ''}` : `${fmt(start)} – ${fmt(end)}`,
       href: `/planning?site=${siteId}`,
     };
   });
@@ -1282,7 +1282,7 @@ export async function CarwashPage({
     // regardless of which day they were reported, until marked resolved.
     incident: incidentItems,
     // first what still has to be ordered, then everything that is on order
-    bestellingen: isTechnician ? supplierOrderItems : [
+    bestellingen: [
       ...bestellingenItems.filter((b) => b.open),
       ...supplierOrderItems,
       ...bestellingenItems.filter((b) => !b.open),
@@ -1458,7 +1458,7 @@ export async function CarwashPage({
           <div className={styles.gridRight}>
             <AlertsPanel
               data={alertsPanelData}
-              ordersHref={isTechnician ? `/leveringen?site=${siteId}` : `/orders?site=${siteId}`}
+              ordersHref={`/orders?site=${siteId}`}
               dayLog={!isTechnician ? {
                 label: dayLogLabel,
                 isToday: dayLogIsToday,
