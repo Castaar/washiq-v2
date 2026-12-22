@@ -1224,7 +1224,13 @@
     "volgordeFout": "L'enregistrement a échoué. Réessayez.",
     "altijdAchteraan": "Toujours au fond",
     "naarVoor": "Avancer {label}",
-    "naarAchter": "Reculer {label}"
+    "naarAchter": "Reculer {label}",
+    "datumOnbekend": "non indiqué",
+    "datumAanpassen": "Modifier la date",
+    "datumAanpassenVan": "Modifier la date du dernier textile de {label}",
+    "datumFout": "Choisissez une date valable, pas dans le futur.",
+    "textielDatum": "Dernier textile monté le",
+    "textielDatumHint": "Facultatif. Laissez vide si le textile a été monté aujourd'hui ou si vous ne connaissez pas la date."
   },
   "dagfiche": {
     "controlepunten": "Points de contrôle ({checked}/{total})",

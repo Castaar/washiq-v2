@@ -361,3 +361,39 @@
 
   &:disabled { opacity: 0.3; cursor: not-allowed; }
 }
+
+// ── Date of the last textile ─────────────────────────────────
+.textileDate {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+
+.wrap input[type='date'] { color-scheme: dark; }
+
+.dateBtn {
+  padding: var(--space-2) 0;
+  background: none;
+  border: none;
+  color: var(--color-accent-blue);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dateForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+
+  .input { flex: 0 1 180px; }
+}
+
+.dateError {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  color: var(--color-accent-red);
+}

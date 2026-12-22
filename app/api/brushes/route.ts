@@ -3,7 +3,7 @@ import { dbConnect } from '@/lib/db/mongoose';
 import { Brush } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import type { Types } from 'mongoose';
-import { brushCategoryInfo, sameBrushType } from '@/lib/brushes';
+import { brushCategoryInfo, parseTextileDay, sameBrushType } from '@/lib/brushes';
 import { canManageSite } from '@/lib/permissions';
 
 // GET /api/brushes?siteId=xxx — list all brushes for a site, all roles
@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
     label: string;
     currentTellerstand?: number;
     alreadyUsed?: number;
+    textileDate?: string;
   };
   if (!body.siteId || !body.category || !body.label?.trim()) {
     return NextResponse.json({ error: 'siteId, category and label required' }, { status: 400 });
@@ -68,6 +69,10 @@ export async function POST(req: NextRequest) {
   const currentTellerstand = body.currentTellerstand ?? 0;
   const alreadyUsed = Math.max(0, body.alreadyUsed ?? 0);
 
+  // Without a date a new brush got its textile today; for a used one we don't know
+  const textileDate = body.textileDate ? parseTextileDay(body.textileDate) : alreadyUsed > 0 ? null : new Date();
+  if (textileDate === undefined) return NextResponse.json({ error: 'Ongeldige datum' }, { status: 400 });
+
   const known = await Brush.findOne({ site_id: body.siteId, category: { $in: sameBrushType(body.category) }, lifetime_washes: { $gt: 0 } }).select('lifetime_washes').lean();
   const lifetime = (known?.lifetime_washes as number | undefined) ?? null;
   const doc = await Brush.create({
@@ -77,8 +82,8 @@ export async function POST(req: NextRequest) {
     order: count,
     washes_at_last_replacement: currentTellerstand - alreadyUsed,
     lifetime_washes: lifetime,
-    last_replaced_at: new Date(),
+    last_replaced_at: textileDate,
   });
 
-  return NextResponse.json({ id: (doc._id as Types.ObjectId).toString(), lifetime }, { status: 201 });
+  return NextResponse.json({ id: (doc._id as Types.ObjectId).toString(), lifetime, lastReplacedAt: textileDate?.toISOString() ?? null }, { status: 201 });
 }

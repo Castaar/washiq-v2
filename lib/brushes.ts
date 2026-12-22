@@ -28,6 +28,17 @@ export function sameBrushType(key: string): string[] {
   return BRUSH_CATEGORY_KEYS.filter((k) => typeOf(k) === typeOf(key));
 }
 
+// The day textile was mounted, as "YYYY-MM-DD" in Belgian time
+export const textileDay = (at: Date | string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' }).format(new Date(at));
+
+// Reads such a day; undefined when it is not a real day, too long ago or still to come. Noon, so it is the same day everywhere.
+export function parseTextileDay(value: unknown): Date | undefined {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const date = new Date(`${value}T12:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) return undefined;
+  return value >= '2000-01-01' && value <= textileDay(new Date()) ? date : undefined;
+}
+
 // ── Order in the tunnel ──────────────────────────────────────
 export interface TunnelBrush {
   id: string;

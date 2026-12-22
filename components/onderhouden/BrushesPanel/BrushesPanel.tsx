@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/Badge/Badge';
-import { BRUSH_CATEGORIES, BRUSH_CATEGORY_KEYS, brushCategoryInfo, sameBrushType, tunnelSteps, type BrushCategory } from '@/lib/brushes';
+import { BRUSH_CATEGORIES, BRUSH_CATEGORY_KEYS, brushCategoryInfo, sameBrushType, textileDay, tunnelSteps, type BrushCategory } from '@/lib/brushes';
 import { BottomSheet } from '@/components/ui/BottomSheet/BottomSheet';
 import { BorstelBeeld, brushWear, wearTone } from '@/components/onderhouden/BorstelBeeld/BorstelBeeld';
 import styles from './BrushesPanel.module.scss';
@@ -67,6 +67,10 @@ export function BrushesPanel({
   const [addError, setAddError] = useState('');
   const [newLabel, setNewLabel] = useState('');
   const [newAlreadyUsed, setNewAlreadyUsed] = useState('');
+  const [newTextileDate, setNewTextileDate] = useState('');
+  const [dateId, setDateId] = useState<string | null>(null);
+  const [dateDraft, setDateDraft] = useState('');
+  const [dateState, setDateState] = useState<'' | 'busy' | 'error'>('');
   const [saving, setSaving] = useState(false);
 
   function suggestLabel(category: BrushCategory) {
@@ -83,10 +87,10 @@ export function BrushesPanel({
       const res = await fetch('/api/brushes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ siteId, category: newCategory, label, currentTellerstand, alreadyUsed }),
+        body: JSON.stringify({ siteId, category: newCategory, label, currentTellerstand, alreadyUsed, textileDate: newTextileDate || undefined }),
       });
       if (res.ok) {
-        const { id, lifetime } = (await res.json()) as { id: string; lifetime: number | null };
+        const { id, lifetime, lastReplacedAt } = (await res.json()) as { id: string; lifetime: number | null; lastReplacedAt: string | null };
         setBrushes((prev) => [
           ...prev,
           {
@@ -97,11 +101,12 @@ export function BrushesPanel({
             place: null,
             washesAtLastReplacement: currentTellerstand - alreadyUsed,
             lifetime,
-            lastReplacedAt: new Date().toISOString(),
+            lastReplacedAt,
           },
         ]);
         setNewLabel('');
         setNewAlreadyUsed('');
+        setNewTextileDate('');
         setFormOpen(false);
       } else {
         const err = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -139,6 +144,20 @@ export function BrushesPanel({
       setBrushes((prev) => prev.map((b) => (b.id === id ? { ...b, label: editLabel.trim() } : b)));
     }
     setEditingId(null);
+  }
+
+  async function handleDate(id: string) {
+    setDateState('busy');
+    const res = await fetch(`/api/brushes/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ textileDate: dateDraft || null }),
+    }).catch(() => null);
+    if (!res?.ok) { setDateState('error'); return; }
+    const { lastReplacedAt } = (await res.json()) as { lastReplacedAt: string | null };
+    setBrushes((prev) => prev.map((b) => (b.id === id ? { ...b, lastReplacedAt } : b)));
+    setDateState('');
+    setDateId(null);
   }
 
   function select(id: string) {
@@ -241,8 +260,24 @@ export function BrushesPanel({
               {washesSince != null && (
                 <span>{t('wasbeurtenSindsVervanging', { count: washesSince.toLocaleString(dateLocale) })}</span>
               )}
-              {b.lastReplacedAt && <span>{t('laatsteTextiel', { date: fmtDate(b.lastReplacedAt, dateLocale) })}</span>}
+              {(b.lastReplacedAt || isOwner) && (
+                <span className={styles.textileDate}>
+                  {t('laatsteTextiel', { date: b.lastReplacedAt ? fmtDate(b.lastReplacedAt, dateLocale) : t('datumOnbekend') })}
+                  {isOwner && dateId !== b.id && (
+                    <button type="button" className={styles.dateBtn} aria-label={t('datumAanpassenVan', { label: b.label })}
+                      onClick={() => { setDateId(b.id); setDateDraft(b.lastReplacedAt ? textileDay(b.lastReplacedAt) : ''); setDateState(''); }}>{t('datumAanpassen')}</button>
+                  )}
+                </span>
+              )}
             </div>
+            {dateId === b.id && (
+              <form className={styles.dateForm} onSubmit={(e) => { e.preventDefault(); handleDate(b.id); }}>
+                <input type="date" className={styles.input} aria-label={t('textielDatum')} min="2000-01-01" max={textileDay(new Date())} value={dateDraft} onChange={(e) => setDateDraft(e.target.value)} />
+                <button type="submit" className={styles.saveBtn} disabled={dateState === 'busy'}>{dateState === 'busy' ? tCommon('bezig') : tCommon('opslaan')}</button>
+                <button type="button" className={styles.cancelBtn} onClick={() => setDateId(null)}>{tCommon('annuleren')}</button>
+                {dateState === 'error' && <p className={styles.dateError} role="alert">{t('datumFout')}</p>}
+              </form>
+            )}
             {wear != null && (
               <div className={styles.wearBar} aria-hidden="true"><span className={styles[`wear_${tone}`]} style={{ width: `${Math.min(100, wear * 100)}%` }} /></div>
             )}
@@ -369,6 +404,11 @@ export function BrushesPanel({
               />
             </div>
             <p className={styles.addFormHint}>{t('reedsGebruiktHint')}</p>
+            <label className={styles.lifetime}>
+              <span>{t('textielDatum')}</span>
+              <input type="date" className={styles.input} min="2000-01-01" max={textileDay(new Date())} value={newTextileDate} onChange={(e) => setNewTextileDate(e.target.value)} />
+            </label>
+            <p className={styles.addFormHint}>{t('textielDatumHint')}</p>
             {addError && <p className={styles.addFormHint}>{addError}</p>}
             <div className={styles.addFormActions}>
               <button type="button" className={styles.cancelBtn} onClick={() => { setFormOpen(false); setNewLabel(''); }}>{tCommon('annuleren')}</button>

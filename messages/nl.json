@@ -344,7 +344,13 @@
     "volgordeFout": "Bewaren mislukt. Probeer opnieuw.",
     "altijdAchteraan": "Altijd achteraan",
     "naarVoor": "{label} naar voor",
-    "naarAchter": "{label} naar achter"
+    "naarAchter": "{label} naar achter",
+    "datumOnbekend": "niet ingevuld",
+    "datumAanpassen": "Datum aanpassen",
+    "datumAanpassenVan": "Datum laatste textiel aanpassen van {label}",
+    "datumFout": "Kies een geldige datum, niet in de toekomst.",
+    "textielDatum": "Laatste textiel gestoken op",
+    "textielDatumHint": "Optioneel. Laat leeg als het textiel vandaag gestoken is of als je de datum niet weet."
   },
   "leveringen": {
     "leveringGeregistreerd": "Levering geregistreerd",
