@@ -12,19 +12,20 @@ export function CarDefs({ id }: { id: string }) {
       <linearGradient id={`${id}-tail`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ff6a70" /><stop offset="0.5" stopColor="#e3141f" /><stop offset="1" stopColor="#7d0710" /></linearGradient>
       <linearGradient id={`${id}-tyre`}><stop offset="0" stopColor="#020305" /><stop offset="0.5" stopColor="#23272f" /><stop offset="1" stopColor="#020305" /></linearGradient>
       <radialGradient id={`${id}-glow`}><stop offset="0" stopColor="#ff2a36" stopOpacity="0.65" /><stop offset="1" stopColor="#ff2a36" stopOpacity="0" /></radialGradient>
+      <linearGradient id={`${id}-top`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7f8da6" /><stop offset="1" stopColor="#dbe3ef" /></linearGradient>
       <clipPath id={`${id}-glassclip`}><path d={GLASS} /></clipPath>
     </>
   );
 }
 
-const CABIN = 'M138 192 C143 168 149 152 159 146 Q180 140 201 146 C211 152 217 168 222 192 Z';
-const GLASS = 'M149 186 C152 172 157 162 163 158 Q180 155 197 158 C203 162 208 172 211 186 Q180 191 149 186 Z';
+const CABIN = 'M136 192 C140 168 144 152 153 146 Q180 140 207 146 C216 152 220 168 224 192 Z';
+const GLASS = 'M147 186 C149 172 152 162 158 158 Q180 154.5 202 158 C208 162 211 172 213 186 Q180 191 147 186 Z';
 const BODY = 'M121 214 C121 200 127 192 140 188 Q180 194 220 188 C233 192 239 200 239 214 L239 238 Q239 250 228 252 H132 Q121 250 121 238 Z';
-const FOAM = [[158, 147, 4.5], [165, 144, 5.5], [173, 143, 4], [190, 143, 5], [198, 146, 4], [140, 188, 4], [146, 190, 3], [217, 189, 4.5], [210, 191, 3], [153, 163, 2.2], [208, 175, 2.4]];
+const FOAM = [[161, 132, 4], [160, 141, 5], [167, 145, 4], [196, 122, 3.5], [199, 130, 4.5], [193, 145, 4.5], [200, 143, 3.5], [140, 188, 4], [146, 190, 3], [217, 189, 4.5], [210, 191, 3], [153, 163, 2.2], [208, 175, 2.4]];
 const BEADS = [[132, 222], [144, 219], [152, 199], [169, 200], [188, 199], [204, 200], [214, 220], [227, 223], [136, 229], [222, 230], [158, 176], [199, 180], [176, 184]];
 
-// The rear of a car, driving away from you
-export function Car({ id, wet }: { id: string; wet: boolean }) {
+// A car driving away from you, seen from behind and a bit from above
+export function Car({ id }: { id: string }) {
   return (
     <g id={`${id}-car`}>
       {[125, 215].map((x) => (
@@ -33,8 +34,14 @@ export function Car({ id, wet }: { id: string; wet: boolean }) {
           <path d={`M${x + 5} 252 v10 M${x + 10} 252 v10 M${x + 15} 252 v10`} className={styles.tread} />
         </g>
       ))}
-      <path d="M136 186 l-11 -2.500 q-5 0 -4 6 q1 5 7 5 h8 Z M224 186 l11 -2.500 q5 0 4 6 q-1 5 -7 5 h-8 Z" className={styles.mirror} />
-      <path d="M178 144 q1 -7 5 -7.500 l1.500 7.500 Z" className={styles.mirror} />
+      {/* Body, side windows and roof running away from you */}
+      <path d="M122 204 L135 140 Q138 124 150 120 Q180 115 210 120 Q222 124 225 140 L238 204 Z" fill={`url(#${id}-top)`} />
+      <path d="M126 200 L138 140 Q140 129 148 125 M234 200 L222 140 Q220 129 212 125" className={styles.edgeLight} />
+      <path d="M135 147 l-10 -3 q-5 0 -4 5 q1 5 6 5 h7 Z M225 147 l10 -3 q5 0 4 5 q-1 5 -6 5 h-7 Z" className={styles.mirror} />
+      <path d="M136 190 L141 146 Q146 124 158 110 L154 147 Q142 156 136 190 Z M224 190 L219 146 Q214 124 202 110 L206 147 Q218 156 224 190 Z" className={styles.sideGlass} />
+      <path d="M152 149 L157 111 Q180 104 203 111 L208 149 Q180 142 152 149 Z" fill={`url(#${id}-paint)`} />
+      <path d="M159 138 L163 116 Q180 111 197 116 L201 138 Q180 134 159 138 Z" className={styles.sunroof} />
+      <path d="M168 136 L171 114 L177 113 L175 135 Z" className={styles.shine} />
       <path d={CABIN} fill={`url(#${id}-paint)`} />
       <path d={CABIN} fill={`url(#${id}-side)`} />
       <path d={GLASS} fill={`url(#${id}-glass)`} />
@@ -42,7 +49,7 @@ export function Car({ id, wet }: { id: string; wet: boolean }) {
         <path d="M157 188 v-9 q0 -5 5 -5 h5 q5 0 5 5 v9 Z M188 188 v-9 q0 -5 5 -5 h5 q5 0 5 5 v9 Z" className={styles.seat} />
         <path d="M160 154 L170 154 L156 192 L144 192 Z M174 154 L177 154 L164 192 L160 192 Z" className={styles.shine} />
       </g>
-      <path d="M155 154 Q180 145 205 154 L201 160 Q180 155 159 160 Z" className={styles.spoiler} />
+      <path d="M149 154 Q180 145 211 154 L207 160 Q180 155 153 160 Z" className={styles.spoiler} />
       <path d="M172 154.500 h16" className={styles.brakeLight} />
       <path d="M180 188 L200 180" className={styles.wiper} />
 
@@ -71,7 +78,7 @@ export function Car({ id, wet }: { id: string; wet: boolean }) {
       <rect x="203" y="245" width="14" height="5.500" rx="2.700" className={styles.exhaust} />
 
       {BEADS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 1 : 0.7} className={styles.bead} />)}
-      {wet && FOAM.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} className={styles.foam} />)}
+      {FOAM.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} className={styles.foam} />)}
     </g>
   );
 }

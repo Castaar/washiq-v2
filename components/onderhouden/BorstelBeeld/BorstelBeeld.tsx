@@ -4,7 +4,7 @@ import { useId } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Car, CarDefs, CAR_FLOOR } from './Car';
 import { Roll, RollDefs } from './Roll';
-import { H, Tunnel, TunnelDefs, W } from './Tunnel';
+import { Frame, FRAME_TOP, GROUND, H, Tunnel, TunnelDefs, VX, VY, W } from './Tunnel';
 import styles from './BorstelBeeld.module.scss';
 
 export interface BeeldBorstel {
@@ -25,60 +25,73 @@ export function wearTone(wear: number | null): 'ok' | 'warn' | 'alert' {
 
 const r = (n: number) => Math.round(n * 100) / 100;
 
-// Standing brushes, from the outside in: how high they are
-const STANDING: { key: string; height: number }[] = [
-  { key: 'verticaal', height: 158 },
-  { key: 'droog_verticaal', height: 158 },
-  { key: 'halfhoog', height: 112 },
-];
-const LYING = ['dak', 'droog_horizontaal'];
-const DRY = ['droog_horizontaal', 'droog_verticaal_links', 'droog_verticaal_rechts', 'flappen'];
-
+// For a wheel brush w is not a width but its length, as a share of the way to the vanishing point
 interface Spot { brush: BeeldBorstel; x: number; y: number; w: number; h: number; kind: 'lying' | 'standing' | 'flaps' | 'wheel' }
+// One row across the tunnel; scale 1 is at the entrance, smaller is further away
+interface Row { scale: number; spots: Spot[] }
 
-// Wheel brushes lie low beside the car, in the driving direction: from close by (x, y) to further away
-const WHEEL = { x: 84, y: 264, dx: 31, dy: -47, near: 16.5, far: 11, step: 25 };
-const WHEEL_LENGTH = r(Math.hypot(WHEEL.dx, WHEEL.dy));
-const WHEEL_ANGLE = r((Math.atan2(WHEEL.dy, WHEEL.dx) * 180) / Math.PI);
-const EYE = 150; // height of the viewer: rings above it curve up, below it down
+const STANDING: Record<string, number> = { verticaal: 158, droog_verticaal: 158, halfhoog: 112 };
+const DRY = ['droog_horizontaal', 'droog_verticaal_links', 'droog_verticaal_rechts'];
+const WHEEL = { x: 84, y: GROUND - 14, near: 15, far: 12 };
 
+const typeOf = (b: BeeldBorstel) => b.category.replace(/_(links|rechts)$/, '');
+
+function spotOf(brush: BeeldBorstel): Spot | null {
+  const side = brush.category.endsWith('_rechts') ? 1 : -1;
+  const type = typeOf(brush);
+  if (type === 'dak' || type === 'droog_horizontaal') return { brush, x: -122, y: 100, w: 244, h: 27, kind: 'lying' };
+  if (type === 'wiel') return { brush, x: side * WHEEL.x, y: WHEEL.y, w: 0, h: WHEEL.near * 2, kind: 'wheel' };
+  if (type === 'flappen') return { brush, x: -60, y: 101, w: 120, h: 100, kind: 'flaps' };
+  const h = STANDING[type];
+  return h ? { brush, x: side * 146 - 14, y: GROUND - h, w: 28, h, kind: 'standing' } : null;
+}
+
+// Rows in the order the car meets them: number 1 of each sort first, then number 2 and so on; flaps and
+// drying brushes at the very end. The number comes from the name, or else from the place in the list.
 // Seen from behind the car, so left in the picture is the left side of the car.
-// Ordered from far to near, so that what is close lies on top.
-function layout(brushes: BeeldBorstel[]): Spot[] {
-  const spots: Spot[] = [];
-  const flaps = brushes.find((b) => b.category === 'flappen');
-  if (flaps) spots.push({ brush: flaps, x: 122, y: 58, w: 116, h: 86, kind: 'flaps' });
-  brushes.filter((b) => LYING.includes(b.category)).map((brush, i) => ({ brush, i })).reverse().forEach(({ brush, i }) => {
-    const w = 236 - i * 20;
-    spots.push({ brush, x: (W - w) / 2, y: 19 + i * 29, w, h: 26 - i, kind: 'lying' });
+function layout(brushes: BeeldBorstel[]): { rows: Row[]; ratio: number } {
+  const taken = new Set<string>();
+  const wash = brushes.filter((b) => !DRY.includes(b.category) && b.category !== 'flappen').map((brush) => {
+    const place = brushes.filter((b) => b.category === brush.category).indexOf(brush) + 1;
+    let number = Number(brush.label.match(/\d+/)?.[0] ?? place);
+    while (taken.has(`${brush.category} ${number}`)) number += 1;
+    taken.add(`${brush.category} ${number}`);
+    return { brush, number, half: typeOf(brush) === 'halfhoog', standing: typeOf(brush) in STANDING };
   });
-  for (const side of ['links', 'rechts'] as const) {
-    const column = STANDING.flatMap((s) => brushes.filter((b) => b.category === `${s.key}_${side}`).map((brush) => ({ brush, h: s.height })));
-    const wheels = brushes.filter((b) => b.category === `wiel_${side}`);
-    const room = 101 - (wheels.length ? 32 + (wheels.length - 1) * 12 : 0);
-    const gap = 2;
-    const w = Math.min(27, (room - gap * (column.length - 1)) / Math.max(1, column.length));
-    // Each next one stands a bit further down the tunnel: higher up on the floor and shorter
-    column.map(({ brush, h }, i) => ({ brush, i, h: h * (1 - i * 0.03), fromEdge: 11 + i * (w + gap) })).reverse().forEach(({ brush, i, h, fromEdge }) => {
-      spots.push({ brush, x: side === 'links' ? fromEdge : W - fromEdge - w, y: 274 - i * 5 - h, w, h, kind: 'standing' });
-    });
-    // Outer ones first, so the one against the car lies on top
-    wheels.map((brush, i) => ({ brush, x: WHEEL.x - i * WHEEL.step })).reverse().forEach(({ brush, x }) => {
-      spots.push({ brush, x: side === 'links' ? x : W - x, y: WHEEL.y, w: WHEEL_LENGTH, h: WHEEL.near * 2, kind: 'wheel' });
-    });
+  const groups: BeeldBorstel[][] = [];
+  for (const number of [...new Set(wash.map((b) => b.number))].sort((a, b) => a - b)) {
+    const here = wash.filter((b) => b.number === number);
+    // High and half-high brushes stand on the same spot, so they each get their own row
+    const high = here.filter((b) => b.standing && !b.half);
+    const half = here.filter((b) => b.half);
+    const rest = here.filter((b) => !b.standing);
+    if (high.length > 0 && half.length > 0) groups.push([...high, ...rest].map((b) => b.brush), half.map((b) => b.brush));
+    else groups.push(here.map((b) => b.brush));
   }
-  return spots;
+  groups.push(brushes.filter((b) => b.category === 'flappen'), brushes.filter((b) => DRY.includes(b.category)));
+  const filled = groups.map((g) => g.map(spotOf).filter((x): x is Spot => x !== null)).filter((g) => g.length > 0);
+  const ratio = filled.length <= 3 ? 0.78 : filled.length <= 5 ? 0.82 : 0.85;
+  // A wheel brush ends just before the next row
+  const spotsOf = (spots: Spot[]) => spots.map((s) => (s.kind === 'wheel' ? { ...s, w: r(0.98 - ratio) } : s));
+  return { ratio, rows: filled.map((spots, i) => ({ scale: r(ratio ** i), spots: spotsOf(spots) })) };
+}
+
+// Lies along the car, so it runs towards the exit like everything else in the tunnel
+function wheelLine(spot: Spot) {
+  const dx = Math.abs(spot.x) * spot.w;
+  const dy = -spot.y * spot.w;
+  return { dx, dy, length: r(Math.hypot(dx, dy)), angle: r((Math.atan2(dy, dx) * 180) / Math.PI) };
 }
 
 function WheelBrush({ spot, id, clip, thin }: { spot: Spot; id: string; clip: string; thin: number }) {
   const near = r(WHEEL.near * thin);
-  const mirrored = spot.x > W / 2;
+  const { length, angle } = wheelLine(spot);
   return (
     <>
-      <ellipse cx={spot.x} cy={spot.y + 14} rx="20" ry="5" className={styles.shadow} />
-      <g transform={`translate(${spot.x} ${spot.y}) scale(${mirrored ? -1 : 1} 1) rotate(${WHEEL_ANGLE})`}>
-        <path d={`M${WHEEL_LENGTH - 2} 0 h9`} className={styles.axle} />
-        <Roll id={id} clip={clip} length={WHEEL_LENGTH} from={near} to={r(WHEEL.far * thin)} bend={[-4.5, -3]} />
+      <ellipse cx={spot.x} cy={spot.y + 8} rx="21" ry="7" className={styles.shadow} />
+      <g transform={`translate(${spot.x} ${spot.y}) scale(${spot.x > 0 ? -1 : 1} 1) rotate(${angle})`}>
+        <path d={`M${r(length - 2)} 0 h9`} className={styles.axle} />
+        <Roll id={id} clip={clip} length={length} from={near} to={r(WHEEL.far * thin)} bend={[-4.5, -3.5]} />
         <g transform="scale(0.6 1)">
           <circle r={near} className={styles.wheelEnd} />
           <g className={styles.spin}>
@@ -97,20 +110,21 @@ function StandingBrush({ spot, id, clip, thin }: { spot: Spot; id: string; clip:
   const { x, y, w, h } = spot;
   const cx = r(x + w / 2);
   const radius = r((w / 2 - 0.8) * thin);
-  const cap = r(Math.min(8, w * 0.36));
-  const bend = (at: number) => r(((at - EYE) / EYE) * w * 0.16);
-  const flip = x > W / 2;
+  // Seen from above, so every ring hangs down in the middle, the lowest ones most
+  const bend = (at: number) => r((at / GROUND) * w * 0.24);
   return (
     <>
-      <ellipse cx={cx} cy={r(y + h)} rx={r(w * 0.62)} ry="4" className={styles.shadow} />
-      <g mask={`url(#${id}-mirror)`}><rect x={r(cx - radius)} y={r(y + h)} width={r(radius * 2)} height="26" className={styles.colourShine} /></g>
-      <rect x={r(cx - 2)} y={r(y - 9)} width="4" height={r(h + 10)} fill={`url(#${id}-steelV)`} />
+      <ellipse cx={cx} cy={y + h} rx={r(w * 0.68)} ry="6" className={styles.shadow} />
+      <rect x={r(cx - radius)} y={y + h + 2} width={r(radius * 2)} height="26" mask={`url(#${id}-mirror)`} className={styles.colourShine} />
+      <rect x={r(cx - 2)} y={FRAME_TOP + 6} width="4" height={r(y - FRAME_TOP)} fill={`url(#${id}-steelV)`} />
       {/* From bottom to top; mirrored on the right, so the light always comes from the middle of the tunnel */}
-      <g transform={`translate(${cx} ${r(y + h - 2)}) rotate(-90) scale(1 ${flip ? 1 : -1})`}>
-        <Roll id={id} clip={clip} length={r(h - 3)} from={radius} to={radius} bend={[-bend(y + h), -bend(y)]} />
+      <g transform={`translate(${cx} ${y + h - 3}) rotate(-90) scale(1 ${x > 0 ? 1 : -1})`}>
+        <Roll id={id} clip={clip} length={h - 6} from={radius} to={radius} bend={[-bend(y + h), -bend(y)]} />
       </g>
-      <rect x={r(cx - cap)} y={r(y - 5)} width={r(cap * 2)} height="6" rx="1.500" fill={`url(#${id}-steelV)`} />
-      <rect x={r(cx - cap * 0.65)} y={r(y - 14)} width={r(cap * 1.3)} height="9" rx="2" className={styles.motor} />
+      <ellipse cx={cx} cy={y + 3} rx={r(radius * 0.96)} ry={r(radius * 0.32)} className={styles.lid} />
+      <rect x={cx - 6} y={y - 9} width="12" height="12" rx="2" className={styles.motor} />
+      <ellipse cx={cx} cy={y - 9} rx="6" ry="2" fill={`url(#${id}-steel)`} />
+      <rect x={cx - 2} y={y - 16} width="4" height="7" fill={`url(#${id}-steelV)`} />
     </>
   );
 }
@@ -124,7 +138,7 @@ function LyingBrush({ spot, id, clip, thin }: { spot: Spot; id: string; clip: st
       <path d={`M${x - 12} ${cy} H${x + w + 12}`} className={styles.axle} />
       {[x - 16, x + w + 8].map((at) => (
         <g key={at}>
-          <rect x={r(at + 2.5)} y="6" width="3" height={r(cy - 6)} fill={`url(#${id}-steelV)`} />
+          <rect x={r(at + 2.5)} y={FRAME_TOP + 6} width="3" height={r(cy - FRAME_TOP - 6)} fill={`url(#${id}-steelV)`} />
           <rect x={r(at)} y={r(cy - 7)} width="8" height="14" rx="2" className={styles.motor} />
         </g>
       ))}
@@ -151,28 +165,19 @@ function Flaps({ spot, id, thin }: { spot: Spot; id: string; thin: number }) {
         );
       }))}
       <rect x={x - 12} y={y - 5} width={w + 24} height="8" rx="2" fill={`url(#${id}-steel)`} />
-      <path d={`M${x - 6} ${y - 5} V8 M${x + w + 6} ${y - 5} V8`} className={styles.axle} />
     </>
   );
 }
 
-function Brush({ spot, id, selected, onSelect, name, value }: { spot: Spot; id: string; selected: boolean; onSelect: () => void; name: string; value: string }) {
-  const { x, y, w, h, kind, brush } = spot;
-  const wear = brushWear(brush);
+const wornShare = (b: BeeldBorstel) => Math.min(1, brushWear(b) ?? 0);
+
+function Brush({ spot, id, selected, onSelect, name }: { spot: Spot; id: string; selected: boolean; onSelect: () => void; name: string }) {
+  const { kind, brush } = spot;
   // Textile gets shorter as it wears, so the brush gets thinner
-  const worn = Math.min(1, wear ?? 0);
-  const part = { spot, id, clip: `${id}-${brush.id}`, thin: 1 - worn * 0.28 };
-  const inward = x > W / 2 ? -1 : 1;
-  const [cx, cy, angle] = kind === 'wheel' ? [x + inward * WHEEL.dx * 0.6, y + WHEEL.dy * 0.6, inward * WHEEL_ANGLE]
-    : kind === 'standing' ? [x + w / 2, y + h / 2, -90]
-    : [x + w / 2, kind === 'flaps' ? y + 30 : y + h / 2, 0];
-  const small = kind === 'standing' || kind === 'wheel';
-  const size = kind === 'wheel' ? 9.5 : small ? 10.5 : 13;
-  const tall = size * (kind === 'wheel' ? 1.15 : 1.44);
-  const tag = value.length * size * 0.6 + (kind === 'wheel' ? 5 : 9);
+  const part = { spot, id, clip: `${id}-${brush.id}`, thin: 1 - wornShare(brush) * 0.28 };
   return (
     <g
-      className={[styles.brush, styles[`tone_${wearTone(wear)}`], selected ? styles.selected : ''].filter(Boolean).join(' ')}
+      className={[styles.brush, styles[`tone_${wearTone(brushWear(brush))}`], selected ? styles.selected : ''].filter(Boolean).join(' ')}
       role="button"
       tabIndex={0}
       aria-label={name}
@@ -181,80 +186,89 @@ function Brush({ spot, id, selected, onSelect, name, value }: { spot: Spot; id: 
     >
       <title>{name}</title>
       {kind === 'wheel' ? <WheelBrush {...part} /> : kind === 'standing' ? <StandingBrush {...part} /> : kind === 'lying' ? <LyingBrush {...part} /> : <Flaps {...part} />}
-      {(kind !== 'standing' || w >= 13) && (
-        <g transform={`translate(${r(cx)} ${r(cy)}) rotate(${angle})`} className={styles.tag}>
-          <rect x={r(-tag / 2)} y={r(-tall / 2)} width={r(tag)} height={r(tall)} rx={r(tall / 2)} />
-          <text fontSize={size}>{value}</text>
-        </g>
-      )}
     </g>
   );
 }
 
-function Scene({ title, brushes, wet, selectedId, onSelect }: { title: string; brushes: BeeldBorstel[]; wet: boolean; selectedId: string | null; onSelect: (id: string) => void }) {
+// The number on a brush. Drawn over everything and shrinks less than the brush, so it stays readable further away.
+function Tag({ spot, scale, value, onSelect }: { spot: Spot; scale: number; value: string; onSelect: () => void }) {
+  const { x, y, w, h, kind } = spot;
+  const line = wheelLine(spot);
+  const inward = x > 0 ? -1 : 1;
+  const [cx, cy, angle] = kind === 'wheel' ? [x + inward * line.dx * 0.58, y + line.dy * 0.58, inward * line.angle]
+    : kind === 'standing' ? [x + w / 2, y + h * 0.56, -90]
+    : [0, kind === 'flaps' ? y + 52 : y + h / 2, 0];
+  const size = kind === 'wheel' ? Math.max(6.5, Math.min(11 * scale, (line.length * scale) / (value.length * 0.6 + 0.6)))
+    : kind === 'standing' ? Math.max(8.5, 11 * scale) : Math.max(9, 14 * scale);
+  const tall = size * 1.3;
+  const wide = value.length * size * 0.6 + size * 0.6;
+  return (
+    <g transform={`translate(${r(VX + cx * scale)} ${r(VY + cy * scale)}) rotate(${angle})`} className={[styles.tag, styles[`tone_${wearTone(brushWear(spot.brush))}`]].join(' ')} onClick={onSelect}>
+      <rect x={r(-wide / 2)} y={r(-tall / 2)} width={r(wide)} height={r(tall)} rx={r(tall / 2)} />
+      <text fontSize={r(size)}>{value}</text>
+    </g>
+  );
+}
+
+const CAR_SCALE = 0.93;
+const CAR_PLACE = `translate(${VX} ${VY}) scale(${CAR_SCALE}) translate(-180 ${GROUND - CAR_FLOOR})`;
+const CAR_BASE = VY + GROUND * CAR_SCALE;
+
+// The tunnel as a moving picture, brushes in the order the car meets them: every brush turns, shows its number of washes and gets
+// thinner and changes colour as it wears.
+export function BorstelBeeld({ brushes, selectedId, onSelect }: { brushes: BeeldBorstel[]; selectedId: string | null; onSelect: (id: string) => void }) {
   const t = useTranslations('brushes');
   const locale = useLocale();
   const id = `bb${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const num = (n: number | null) => (n == null ? '–' : n.toLocaleString(locale === 'fr' ? 'fr-BE' : 'nl-BE'));
-  return (
-    <figure className={styles.scene}>
-      <figcaption className={styles.caption}>{title}</figcaption>
-      {/* Tunnel and car stand still in their own layer, so a phone only redraws what moves */}
-      <div className={styles.picture}>
-        <svg viewBox={`0 0 ${W} ${H}`} className={styles.backdrop} aria-hidden="true">
-          <defs>
-            <TunnelDefs id={id} />
-            <CarDefs id={id} />
-            <RollDefs id={id} />
-            <linearGradient id={`${id}-fold`}><stop offset="0" stopColor="#020716" stopOpacity="0.55" /><stop offset="0.35" stopColor="#fff" stopOpacity="0.35" /><stop offset="1" stopColor="#020716" stopOpacity="0.6" /></linearGradient>
-            <radialGradient id={`${id}-mist`}><stop offset="0" stopColor="#dbe8ff" stopOpacity="0.34" /><stop offset="1" stopColor="#dbe8ff" stopOpacity="0" /></radialGradient>
-          </defs>
-          <Tunnel id={id} />
-          <g mask={`url(#${id}-mirror)`}><use href={`#${id}-car`} transform={`translate(0 ${CAR_FLOOR * 2}) scale(1 -1)`} /></g>
-          <ellipse cx="180" cy={CAR_FLOOR - 2} rx="68" ry="7" className={styles.shadow} />
-          <Car id={id} wet={wet} />
-        </svg>
-        <svg viewBox={`0 0 ${W} ${H}`} className={styles.svg} role="group" aria-label={title}>
-          <g aria-hidden="true">
-            {wet ? (
-              <>
-                <ellipse cx="140" cy="262" rx="74" ry="17" fill={`url(#${id}-mist)`} className={styles.mist} />
-                <ellipse cx="226" cy="258" rx="78" ry="19" fill={`url(#${id}-mist)`} className={styles.mist} style={{ animationDelay: '-4s' }} />
-              </>
-            ) : (
-              <path d="M136 112 q8 14 0 28 t0 28 M158 104 q8 14 0 28 M202 104 q-8 14 0 28 M224 112 q-8 14 0 28 t0 28" className={styles.air} />
-            )}
-          </g>
-          {layout(brushes).map((s) => (
-            <Brush key={s.brush.id} spot={s} id={id} selected={selectedId === s.brush.id} onSelect={() => onSelect(s.brush.id)} value={num(s.brush.washes)}
-              name={`${s.brush.label}: ${t('wasbeurtenSindsVervanging', { count: num(s.brush.washes) })}`} />
-          ))}
-          {wet && (
-            <g className={styles.drops} aria-hidden="true">
-              {Array.from({ length: 34 }, (_, i) => (
-                <path key={i} d={`M${100 + ((i * 47) % 162)} ${104 + ((i * 29) % 40)} v${4 + (i % 3) * 2}`} style={{ animationDelay: `${-((i * 37) % 100) / 100}s` }} />
-              ))}
-            </g>
-          )}
-        </svg>
-      </div>
-    </figure>
-  );
-}
-
-// The tunnel as a moving picture: every brush turns, shows its number of washes and gets
-// thinner and changes colour as it wears.
-export function BorstelBeeld({ brushes, selectedId, onSelect }: { brushes: BeeldBorstel[]; selectedId: string | null; onSelect: (id: string) => void }) {
-  const t = useTranslations('brushes');
-  const wash = brushes.filter((b) => !DRY.includes(b.category));
-  const dry = brushes.filter((b) => DRY.includes(b.category));
-  if (brushes.length === 0) return null;
+  const { rows, ratio } = layout(brushes);
+  if (rows.length === 0) return null;
+  const end = r(rows[rows.length - 1].scale * ratio);
+  const farToNear = [...rows].reverse();
   return (
     <div className={styles.wrap}>
-      <div className={styles.scenes}>
-        {wash.length > 0 && <Scene title={t('wastunnel')} brushes={wash} wet selectedId={selectedId} onSelect={onSelect} />}
-        {dry.length > 0 && <Scene title={t('droogzone')} brushes={dry} wet={false} selectedId={selectedId} onSelect={onSelect} />}
-      </div>
+      <figure className={styles.scene}>
+        <figcaption className={styles.caption}>{t('wastunnel')}</figcaption>
+        {/* Tunnel and car stand still in their own layer, so a phone only redraws what moves */}
+        <div className={styles.picture}>
+          <svg viewBox={`0 0 ${W} ${H}`} className={styles.backdrop} aria-hidden="true">
+            <defs>
+              <TunnelDefs id={id} />
+              <CarDefs id={id} />
+              <RollDefs id={id} />
+              <linearGradient id={`${id}-fold`}><stop offset="0" stopColor="#020716" stopOpacity="0.55" /><stop offset="0.35" stopColor="#fff" stopOpacity="0.35" /><stop offset="1" stopColor="#020716" stopOpacity="0.6" /></linearGradient>
+              <radialGradient id={`${id}-mist`}><stop offset="0" stopColor="#dbe8ff" stopOpacity="0.3" /><stop offset="1" stopColor="#dbe8ff" stopOpacity="0" /></radialGradient>
+              <linearGradient id={`${id}-floorfade`} gradientUnits="userSpaceOnUse" x1="0" y1={r(CAR_BASE)} x2="0" y2={H}><stop offset="0" stopColor="#fff" stopOpacity="0.45" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+              <mask id={`${id}-water`} maskUnits="userSpaceOnUse" x="0" y={r(CAR_BASE)} width={W} height={r(H - CAR_BASE)}><rect y={r(CAR_BASE)} width={W} height={r(H - CAR_BASE)} fill={`url(#${id}-floorfade)`} /></mask>
+            </defs>
+            <Tunnel id={id} end={end} />
+            <g mask={`url(#${id}-water)`}><g transform={`translate(0 ${r(CAR_BASE * 2)}) scale(1 -1)`}><use href={`#${id}-car`} transform={CAR_PLACE} /></g></g>
+            <ellipse cx={VX} cy={r(CAR_BASE - 3)} rx="64" ry="9" className={styles.shadow} />
+            <g transform={CAR_PLACE}><Car id={id} /></g>
+          </svg>
+          <svg viewBox={`0 0 ${W} ${H}`} className={styles.svg} role="group" aria-label={t('wastunnel')}>
+            {farToNear.map((row) => (
+              <g key={row.scale} transform={`translate(${VX} ${VY}) scale(${row.scale})`}>
+                <Frame id={id} />
+                {row.spots.map((s) => (
+                  <Brush key={s.brush.id} spot={s} id={id} selected={selectedId === s.brush.id} onSelect={() => onSelect(s.brush.id)}
+                    name={`${s.brush.label}: ${t('wasbeurtenSindsVervanging', { count: num(s.brush.washes) })}`} />
+                ))}
+              </g>
+            ))}
+            <g className={styles.drops} aria-hidden="true">
+              <ellipse cx="136" cy="318" rx="80" ry="18" fill={`url(#${id}-mist)`} className={styles.mist} />
+              <ellipse cx="230" cy="312" rx="84" ry="20" fill={`url(#${id}-mist)`} className={styles.mist} style={{ animationDelay: '-4s' }} />
+              {Array.from({ length: 34 }, (_, i) => (
+                <path key={i} d={`M${100 + ((i * 47) % 162)} ${150 + ((i * 29) % 40)} v${4 + (i % 3) * 2}`} style={{ animationDelay: `${-((i * 37) % 100) / 100}s` }} />
+              ))}
+            </g>
+            <g aria-hidden="true">
+              {farToNear.flatMap((row) => row.spots.map((s) => <Tag key={s.brush.id} spot={s} scale={row.scale} value={num(s.brush.washes)} onSelect={() => onSelect(s.brush.id)} />))}
+            </g>
+          </svg>
+        </div>
+      </figure>
       <p className={styles.hint}>{t('beeldUitleg')}</p>
     </div>
   );

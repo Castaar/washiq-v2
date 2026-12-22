@@ -6,12 +6,6 @@
   gap: var(--space-2);
 }
 
-.scenes {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-}
-
 .scene {
   position: relative;
   border-radius: var(--radius-lg);
@@ -57,12 +51,14 @@
 .floorShine { fill: #cfe0ff; opacity: 0.13; }
 .floorShineSoft { fill: #7fb0ff; opacity: 0.16; }
 .bolt { fill: #2a3346; }
-.boltDot { stroke: #2a3346; stroke-width: 2.6; stroke-linecap: round; }
+.wallTop { fill: #6d7f9f; }
 .shadow { fill: rgba(0, 0, 0, 0.6); }
 
 // ── Car ──────────────────────────────────────────────────────
 .tread { stroke: #000; stroke-width: 1.2; opacity: 0.6; }
-.mirror { fill: #39435a; }
+.mirror { fill: #a3b0c6; stroke: #39435a; stroke-width: 0.8; }
+.sideGlass { fill: #0c1424; }
+.sunroof { fill: #121c31; }
 .seat { fill: #04070e; opacity: 0.75; }
 .shine { fill: #fff; opacity: 0.2; }
 .spoiler { fill: #2a3245; }
@@ -90,7 +86,7 @@
   cursor: pointer;
   outline: none;
 }
-.tone_ok { --brush: #2f62f0; }
+.tone_ok { --brush: #2f62f0; --tip: #8fb0ff; }
 .tone_warn { --brush: #d08a16; --tip: #ffd98a; }
 .tone_alert { --brush: #d63331; --tip: #ffaba9; }
 
@@ -136,10 +132,11 @@
 .selected .wheelEnd { stroke: #fff; stroke-width: 2; }
 
 .axle { stroke: #aab4c6; stroke-width: 3; }
+.lid { fill: var(--brush); stroke: var(--tip); stroke-width: 0.6; filter: brightness(0.6); }
 .motor { fill: #26304a; stroke: #7d8dac; stroke-width: 0.8; }
 
 .tag {
-  pointer-events: none;
+  cursor: pointer;
 
   rect { fill: rgba(4, 9, 22, 0.78); stroke: var(--tip); stroke-width: 0.7; }
 
@@ -152,18 +149,8 @@
   }
 }
 
-// ── Water and air ────────────────────────────────────────────
+// ── Water ────────────────────────────────────────────────────
 .mist { animation: mist 8s ease-in-out infinite; }
-.air {
-  fill: none;
-  stroke: #dbe8ff;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-dasharray: 10 14;
-  opacity: 0.4;
-  animation: air 1.2s linear infinite;
-}
-
 .drops {
   pointer-events: none;
 
@@ -177,7 +164,6 @@
 
 @keyframes roll { to { transform: translateY(14px); } }
 @keyframes mist { 0%, 100% { transform: translateX(-8px); } 50% { transform: translateX(8px); } }
-@keyframes air { to { stroke-dashoffset: -24; } }
 @keyframes fringe { to { stroke-dashoffset: -5.2; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes swing { 0%, 100% { transform: skewX(-5deg); } 50% { transform: skewX(5deg); } }
