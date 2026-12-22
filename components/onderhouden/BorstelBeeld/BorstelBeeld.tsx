@@ -28,13 +28,18 @@ const STANDING: { key: string; height: number }[] = [
   { key: 'verticaal', height: 150 },
   { key: 'droog_verticaal', height: 150 },
   { key: 'halfhoog', height: 104 },
-  { key: 'wiel', height: 62 },
 ];
 const LYING = ['dak', 'droog_horizontaal'];
 const DRY = ['droog_horizontaal', 'droog_verticaal_links', 'droog_verticaal_rechts', 'flappen'];
 
-interface Spot { brush: BeeldBorstel; x: number; y: number; w: number; h: number; kind: 'lying' | 'standing' | 'flaps' }
+interface Spot { brush: BeeldBorstel; x: number; y: number; w: number; h: number; kind: 'lying' | 'standing' | 'flaps' | 'wheel' }
 
+// Wheel brushes lie low beside the car, in the driving direction: from close by (x, y) to further away
+const WHEEL = { x: 90, y: 257, dx: 25, dy: -49, near: 15, far: 9.5, step: 25 };
+const WHEEL_LENGTH = Math.hypot(WHEEL.dx, WHEEL.dy);
+const WHEEL_ANGLE = (Math.atan2(WHEEL.dy, WHEEL.dx) * 180) / Math.PI;
+
+// Seen from behind the car, so left in the picture is the left side of the car
 function layout(brushes: BeeldBorstel[]): Spot[] {
   const spots: Spot[] = [];
   brushes.filter((b) => LYING.includes(b.category)).forEach((brush, i) => {
@@ -42,11 +47,17 @@ function layout(brushes: BeeldBorstel[]): Spot[] {
   });
   for (const side of ['links', 'rechts'] as const) {
     const column = STANDING.flatMap((s) => brushes.filter((b) => b.category === `${s.key}_${side}`).map((brush) => ({ brush, h: s.height })));
+    const wheels = brushes.filter((b) => b.category === `wiel_${side}`);
+    const room = 102 - (wheels.length ? 32 + (wheels.length - 1) * 12 : 0);
     const gap = 3;
-    const w = Math.min(26, (102 - gap * (column.length - 1)) / Math.max(1, column.length));
+    const w = Math.min(26, (room - gap * (column.length - 1)) / Math.max(1, column.length));
     column.forEach(({ brush, h }, i) => {
       const fromEdge = 9 + i * (w + gap);
       spots.push({ brush, x: side === 'links' ? fromEdge : W - fromEdge - w, y: FLOOR - h - i, w, h, kind: 'standing' });
+    });
+    // Outer ones first, so the one against the car lies on top
+    wheels.map((brush, i) => ({ brush, x: WHEEL.x - i * WHEEL.step })).reverse().forEach(({ brush, x }) => {
+      spots.push({ brush, x: side === 'links' ? x : W - x, y: WHEEL.y, w: WHEEL_LENGTH, h: WHEEL.near * 2, kind: 'wheel' });
     });
   }
   const flaps = brushes.find((b) => b.category === 'flappen');
@@ -54,23 +65,54 @@ function layout(brushes: BeeldBorstel[]): Spot[] {
   return spots;
 }
 
-// A car seen from the front, driving towards you
+// A car seen from behind, driving away from you
 function Car({ id }: { id: string }) {
   return (
     <g className={styles.car}>
       <ellipse cx="180" cy="259" rx="66" ry="6" className={styles.shadow} />
-      <rect x="126" y="232" width="17" height="28" rx="5" className={styles.tyre} />
-      <rect x="217" y="232" width="17" height="28" rx="5" className={styles.tyre} />
-      <path d="M145 185 Q151 154 163 151 Q180 148 197 151 Q209 154 215 185 Z" fill={`url(#${id}-body)`} />
-      <path d="M151 184 Q156 160 166 157 Q180 155 194 157 Q204 160 209 184 Z" fill={`url(#${id}-glass)`} />
-      <path d="M141 180 l-13 -2 q-4 1 -3 6 q1 4 6 4 h9 Z M219 180 l13 -2 q4 1 3 6 q-1 4 -6 4 h-9 Z" className={styles.mirror} />
-      <path d="M124 209 Q126 190 146 184 Q180 179 214 184 Q234 190 236 209 L237 238 Q236 247 226 248 L134 248 Q124 247 123 238 Z" fill={`url(#${id}-body)`} />
-      <path d="M150 188 Q180 183 210 188 L204 206 Q180 203 156 206 Z" className={styles.bonnet} />
-      <rect x="155" y="209" width="50" height="17" rx="6" className={styles.grille} />
-      <path d="M158 214 h44 M158 218 h44 M158 222 h44" className={styles.grilleLines} />
-      <path d="M128 206 q12 -5 23 4 q-2 8 -12 8 q-9 0 -11 -12 Z M232 206 q-12 -5 -23 4 q2 8 12 8 q9 0 11 -12 Z" className={styles.lamp} />
-      <rect x="163" y="231" width="34" height="8" rx="1.5" className={styles.plate} />
-      <text x="180" y="237.4" textAnchor="middle" className={styles.plateText}>GLOSIV</text>
+      <rect x="126" y="230" width="19" height="30" rx="5" className={styles.tyre} />
+      <rect x="215" y="230" width="19" height="30" rx="5" className={styles.tyre} />
+      <path d="M137 181 l-10 -2 q-4 1 -3 6 q1 4 6 4 h8 Z M223 181 l10 -2 q4 1 3 6 q-1 4 -6 4 h-8 Z" className={styles.mirror} />
+      <path d="M140 193 Q146 156 158 151 Q180 147 202 151 Q214 156 220 193 Z" fill={`url(#${id}-body)`} />
+      <path d="M149 187 Q154 162 163 158 Q180 155 197 158 Q206 162 211 187 Q180 191 149 187 Z" fill={`url(#${id}-glass)`} />
+      <path d="M180 186 L198 176" className={styles.wiper} />
+      <path d="M124 208 Q126 193 141 188 Q180 194 219 188 Q234 193 236 208 L237 238 Q236 248 226 249 L134 249 Q124 248 123 238 Z" fill={`url(#${id}-body)`} />
+      <path d="M152 197 Q180 201 208 197 L205 229 H155 Z" className={styles.boot} />
+      <path d="M125 204 Q134 198 151 201 L149 214 Q136 216 125 214 Z M235 204 Q226 198 209 201 L211 214 Q224 216 235 214 Z" className={styles.tailLamp} />
+      <path d="M152 204 H208" className={styles.lightBar} />
+      <rect x="161" y="212" width="38" height="10" rx="1.5" className={styles.plate} />
+      <text x="180" y="219.4" textAnchor="middle" className={styles.plateText}>GLOSIV</text>
+      <path d="M127 234 H233 L231 247 H129 Z" className={styles.bumper} />
+      <path d="M141 244 h13 M206 244 h13" className={styles.exhaust} />
+    </g>
+  );
+}
+
+// A wheel brush lying along the car. Drawn flat from the near end (0) to the far end, then turned into the depth.
+function WheelBrush({ spot, id, thin }: { spot: Spot; id: string; thin: number }) {
+  const near = WHEEL.near * thin;
+  const far = WHEEL.far * thin;
+  const mirrored = spot.x > W / 2;
+  const body = `M0 ${-near} L${WHEEL_LENGTH} ${-far} A${far * 0.5} ${far} 0 0 1 ${WHEEL_LENGTH} ${far} L0 ${near} Z`;
+  const clip = `${id}-${spot.brush.id}`;
+  return (
+    <g transform={`translate(${spot.x} ${spot.y}) scale(${mirrored ? -1 : 1} 1) rotate(${WHEEL_ANGLE})`}>
+      <clipPath id={clip}><path d={body} /></clipPath>
+      <path d={`M${WHEEL_LENGTH} 0 h9`} className={styles.axle} />
+      <path d={body} className={styles.fringe} />
+      <g clipPath={`url(#${clip})`}>
+        <path d={body} className={styles.core} />
+        <rect x="-12" y={-near - 12} width={WHEEL_LENGTH + 24} height={near * 2 + 24} fill={`url(#${id}-lie)`} className={styles.rollDown} />
+        <path d={body} fill={`url(#${id}-roundLie)`} />
+      </g>
+      <g transform="scale(0.6 1)">
+        <circle r={near} className={styles.wheelEnd} />
+        <g className={styles.spin}>
+          <circle r={near} className={styles.spinBox} />
+          {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${near * 0.35} 0 H${near}`} transform={`rotate(${i * 30})`} className={styles.bristle} />)}
+        </g>
+        <circle r={near * 0.3} className={styles.hub} />
+      </g>
     </g>
   );
 }
@@ -79,8 +121,11 @@ function Brush({ spot, id, selected, onSelect, name, value }: { spot: Spot; id: 
   const { x, y, w, h, kind, brush } = spot;
   const wear = brushWear(brush);
   const worn = Math.min(1, wear ?? 0);
-  const cx = x + w / 2;
-  const cy = y + h / 2;
+  const wheel = kind === 'wheel';
+  const inward = x > W / 2 ? -1 : 1;
+  // The number of a wheel brush sits on its length, clear of the round end
+  const cx = wheel ? x + inward * WHEEL.dx * 0.58 : x + w / 2;
+  const cy = wheel ? y + WHEEL.dy * 0.58 : y + h / 2;
   const lying = kind === 'lying';
   // Textile gets shorter as it wears, so the brush gets thinner
   const thin = 1 - worn * 0.28;
@@ -97,7 +142,7 @@ function Brush({ spot, id, selected, onSelect, name, value }: { spot: Spot; id: 
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(); } }}
     >
       <title>{name}</title>
-      <g transform={`translate(${cx} ${oy}) ${shape} translate(${-cx} ${-oy})`}>
+      {wheel ? <WheelBrush spot={spot} id={id} thin={thin} /> : <g transform={`translate(${cx} ${oy}) ${shape} translate(${-cx} ${-oy})`}>
         {kind === 'flaps' ? (
           Array.from({ length: 9 }, (_, i) => (
             <rect key={i} x={x + i * (w / 9) + 0.7} y={y} width={w / 9 - 1.4} height={h - Math.abs(i - 4) * -4} rx="4" className={styles.flap} style={{ animationDelay: `${i * -0.1}s` }} />
@@ -113,10 +158,11 @@ function Brush({ spot, id, selected, onSelect, name, value }: { spot: Spot; id: 
             </g>
           </>
         )}
-      </g>
+      </g>}
       {lying && <path d={`M${x - 9} ${cy} h9 M${x + w} ${cy} h9`} className={styles.axle} />}
       {(kind !== 'standing' || w >= 13) && (
-        <text x={cx} y={kind === 'flaps' ? y + 30 : cy} className={kind === 'standing' ? styles.valueSmall : styles.value} transform={kind === 'standing' ? `rotate(-90 ${cx} ${cy})` : undefined}>{value}</text>
+        <text x={cx} y={kind === 'flaps' ? y + 30 : cy} className={kind === 'standing' || wheel ? styles.valueSmall : styles.value}
+          transform={kind === 'standing' ? `rotate(-90 ${cx} ${cy})` : wheel ? `rotate(${inward * WHEEL_ANGLE} ${cx} ${cy})` : undefined}>{value}</text>
       )}
     </g>
   );

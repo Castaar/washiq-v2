@@ -45,15 +45,17 @@
 .shadow { fill: rgba(0, 0, 0, 0.55); }
 .tyre { fill: #0a0c10; }
 .mirror { fill: #2a303b; }
-.bonnet { fill: rgba(255, 255, 255, 0.09); }
-.grille { fill: #0b0e13; stroke: #aab4c6; stroke-width: 1.2; }
-.grilleLines { stroke: #5d6779; stroke-width: 1; }
+.boot { fill: rgba(255, 255, 255, 0.06); stroke: rgba(0, 0, 0, 0.45); stroke-width: 1; }
+.bumper { fill: #14181f; }
+.wiper { stroke: #0a0c10; stroke-width: 1.6; stroke-linecap: round; }
+.exhaust { stroke: #aab4c6; stroke-width: 3; stroke-linecap: round; }
+.lightBar { stroke: #8f1f28; stroke-width: 2; }
 .plate { fill: #f4f6fa; }
 .plateText { font-size: 6px; font-weight: 800; fill: #a11d2a; }
 
-.lamp {
-  fill: #eaf2ff;
-  filter: drop-shadow(0 0 5px #bcd4ff);
+.tailLamp {
+  fill: #ff3b45;
+  filter: drop-shadow(0 0 5px #ff2a36);
   animation: glow 3s ease-in-out infinite;
 }
 
@@ -97,6 +99,17 @@
 }
 .selected .flap { stroke: #fff; stroke-width: 1.5; }
 
+// Round end of a wheel brush
+.wheelEnd { fill: var(--brush); stroke: var(--tip); stroke-width: 1; }
+.spinBox { fill: none; }
+.hub { fill: #0b1220; stroke: #aab4c6; stroke-width: 1.5; }
+.spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 1.6s linear infinite;
+}
+.selected .wheelEnd { stroke: #fff; stroke-width: 2; }
+
 .axle { stroke: #aab4c6; stroke-width: 4; }
 
 .value,
@@ -127,6 +140,7 @@
 @keyframes rollDown { to { transform: translateY(12px); } }
 @keyframes rollSide { to { transform: translateX(12px); } }
 @keyframes fringe { to { stroke-dashoffset: -6; } }
+@keyframes spin { to { transform: rotate(360deg); } }
 @keyframes swing { 0%, 100% { transform: skewX(-5deg); } 50% { transform: skewX(5deg); } }
 @keyframes drive { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
 @keyframes glow { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
