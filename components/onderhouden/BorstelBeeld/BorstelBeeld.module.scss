@@ -28,10 +28,19 @@
   color: var(--color-text-primary);
 }
 
+.picture { position: relative; }
+
+.backdrop,
 .svg {
   display: block;
   width: 100%;
   height: auto;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
 }
 
 .hint {
@@ -39,27 +48,40 @@
   color: var(--color-text-muted);
 }
 
-// ── Surroundings ─────────────────────────────────────────────
-.frame { fill: none; stroke: #55617a; stroke-width: 5; }
-.rail { fill: none; stroke: #8b99b5; stroke-width: 2; opacity: 0.6; }
-.shadow { fill: rgba(0, 0, 0, 0.55); }
-.tyre { fill: #0a0c10; }
-.mirror { fill: #2a303b; }
-.boot { fill: rgba(255, 255, 255, 0.06); stroke: rgba(0, 0, 0, 0.45); stroke-width: 1; }
-.bumper { fill: #14181f; }
-.wiper { stroke: #0a0c10; stroke-width: 1.6; stroke-linecap: round; }
-.exhaust { stroke: #aab4c6; stroke-width: 3; stroke-linecap: round; }
-.lightBar { stroke: #8f1f28; stroke-width: 2; }
+// ── Tunnel ───────────────────────────────────────────────────
+.joint { fill: none; stroke: rgba(170, 196, 245, 0.16); stroke-width: 0.8; }
+.rail { fill: #93a4c4; opacity: 0.55; }
+.lamp { fill: #f3f8ff; filter: drop-shadow(0 0 4px #9dc0ff); }
+.ledLine { fill: #7fb0ff; filter: drop-shadow(0 0 4px #4f86ff); }
+.ledLineLow { fill: #4f86ff; opacity: 0.7; }
+.floorShine { fill: #cfe0ff; opacity: 0.13; }
+.floorShineSoft { fill: #7fb0ff; opacity: 0.16; }
+.bolt { fill: #2a3346; }
+.boltDot { stroke: #2a3346; stroke-width: 2.6; stroke-linecap: round; }
+.shadow { fill: rgba(0, 0, 0, 0.6); }
+
+// ── Car ──────────────────────────────────────────────────────
+.tread { stroke: #000; stroke-width: 1.2; opacity: 0.6; }
+.mirror { fill: #39435a; }
+.seat { fill: #04070e; opacity: 0.75; }
+.shine { fill: #fff; opacity: 0.2; }
+.spoiler { fill: #2a3245; }
+.brakeLight { stroke: #ff4650; stroke-width: 1.8; stroke-linecap: round; }
+.wiper { stroke: #04070e; stroke-width: 1.5; stroke-linecap: round; }
+.edgeLight { fill: none; stroke: #fff; stroke-width: 1.4; stroke-linecap: round; opacity: 0.9; }
+.seam { fill: none; stroke: rgba(10, 16, 30, 0.45); stroke-width: 0.8; }
+.tailHousing { fill: #22060a; }
+.lightLine { fill: none; stroke: #ffc9cc; stroke-width: 1.3; stroke-linecap: round; filter: drop-shadow(0 0 3px #ff2a36); }
+.badge { fill: #eef3fb; stroke: #5b6880; stroke-width: 0.7; }
+.recess { fill: #141a27; }
 .plate { fill: #f4f6fa; }
 .plateText { font-size: 6px; font-weight: 800; fill: #a11d2a; }
-
-.tailLamp {
-  fill: #ff3b45;
-  filter: drop-shadow(0 0 5px #ff2a36);
-  animation: glow 3s ease-in-out infinite;
-}
-
-.car { animation: drive 5s ease-in-out infinite; }
+.bumper { fill: #1a2130; }
+.fins { stroke: #56637c; stroke-width: 1; }
+.reflector { stroke: #d1202b; stroke-width: 1.8; stroke-linecap: round; }
+.exhaust { fill: #06080d; stroke: #dbe4f2; stroke-width: 1.3; }
+.bead { fill: #fff; opacity: 0.75; }
+.foam { fill: #fff; opacity: 0.88; stroke: #c5d6f3; stroke-width: 0.4; }
 
 // ── Brushes ──────────────────────────────────────────────────
 .brush {
@@ -69,40 +91,43 @@
   outline: none;
 }
 .tone_ok { --brush: #2f62f0; }
-.tone_warn { --brush: #c4861f; --tip: #ffd98a; }
-.tone_alert { --brush: #cf3b39; --tip: #ffaba9; }
+.tone_warn { --brush: #d08a16; --tip: #ffd98a; }
+.tone_alert { --brush: #d63331; --tip: #ffaba9; }
 
 .core { fill: var(--brush); }
-.bristle { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.3; stroke-linecap: round; }
+.shade { pointer-events: none; }
+.ringSeam { fill: none; stroke: rgba(2, 7, 22, 0.5); stroke-width: 1.1; }
+.strandLight { fill: none; stroke: var(--tip, #a9c2ff); stroke-width: 0.9; stroke-linecap: round; opacity: 0.8; }
+.strandDark { fill: none; stroke: #020716; stroke-width: 0.9; stroke-linecap: round; opacity: 0.4; }
+.colourShine { fill: var(--brush); opacity: 0.6; }
 
 // Loose ends around the edge
 .fringe {
   fill: none;
   stroke: var(--brush);
-  stroke-width: 5;
-  stroke-dasharray: 1.6 1.4;
+  stroke-width: 2.2;
+  stroke-dasharray: 0.6 0.7;
   animation: fringe 0.5s linear infinite;
 }
 .selected .fringe,
 .brush:focus-visible .fringe { stroke: #fff; }
 
-.rollDown { animation: rollDown 0.7s linear infinite; }
-.rollSide { animation: rollSide 0.7s linear infinite; }
+.roll { animation: roll 0.9s linear infinite; }
 
 .flap {
-  fill: var(--brush);
-  stroke: var(--tip);
-  stroke-width: 0.6;
   transform-box: fill-box;
   transform-origin: top center;
   animation: swing 2.4s ease-in-out infinite;
 }
-.selected .flap { stroke: #fff; stroke-width: 1.5; }
+.flapBack { filter: brightness(0.55); }
+.flapEdge { stroke: rgba(2, 7, 22, 0.5); stroke-width: 0.5; }
+.selected .flapEdge { stroke: #fff; stroke-width: 1.2; }
 
 // Round end of a wheel brush
-.wheelEnd { fill: var(--brush); stroke: var(--tip); stroke-width: 1; }
+.wheelEnd { fill: var(--brush); stroke: var(--tip); stroke-width: 0.8; }
 .spinBox { fill: none; }
-.hub { fill: #0b1220; stroke: #aab4c6; stroke-width: 1.5; }
+.hub { stroke: #1b2435; stroke-width: 0.8; }
+.hubHole { fill: #0b1220; }
 .spin {
   transform-box: fill-box;
   transform-origin: center;
@@ -110,40 +135,52 @@
 }
 .selected .wheelEnd { stroke: #fff; stroke-width: 2; }
 
-.axle { stroke: #aab4c6; stroke-width: 4; }
+.axle { stroke: #aab4c6; stroke-width: 3; }
+.motor { fill: #26304a; stroke: #7d8dac; stroke-width: 0.8; }
 
-.value,
-.valueSmall {
-  font-size: 14px;
-  font-weight: 800;
-  fill: #fff;
-  stroke: rgba(4, 9, 20, 0.85);
-  stroke-width: 3px;
-  paint-order: stroke;
-  text-anchor: middle;
-  dominant-baseline: central;
+.tag {
   pointer-events: none;
+
+  rect { fill: rgba(4, 9, 22, 0.78); stroke: var(--tip); stroke-width: 0.7; }
+
+  text {
+    font-weight: 800;
+    fill: #fff;
+    text-anchor: middle;
+    dominant-baseline: central;
+    font-variant-numeric: tabular-nums;
+  }
 }
-.valueSmall { font-size: 11.5px; }
+
+// ── Water and air ────────────────────────────────────────────
+.mist { animation: mist 8s ease-in-out infinite; }
+.air {
+  fill: none;
+  stroke: #dbe8ff;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 10 14;
+  opacity: 0.4;
+  animation: air 1.2s linear infinite;
+}
 
 .drops {
   pointer-events: none;
 
   path {
-    stroke: #cfe0ff;
-    stroke-width: 1.4;
+    stroke: #e4eeff;
+    stroke-width: 1.1;
     stroke-linecap: round;
     animation: fall 1s linear infinite;
   }
 }
 
-@keyframes rollDown { to { transform: translateY(12px); } }
-@keyframes rollSide { to { transform: translateX(12px); } }
-@keyframes fringe { to { stroke-dashoffset: -6; } }
+@keyframes roll { to { transform: translateY(14px); } }
+@keyframes mist { 0%, 100% { transform: translateX(-8px); } 50% { transform: translateX(8px); } }
+@keyframes air { to { stroke-dashoffset: -24; } }
+@keyframes fringe { to { stroke-dashoffset: -5.2; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes swing { 0%, 100% { transform: skewX(-5deg); } 50% { transform: skewX(5deg); } }
-@keyframes drive { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
-@keyframes glow { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
 @keyframes fall {
   0% { transform: translateY(0); opacity: 0; }
   20% { opacity: 0.8; }
