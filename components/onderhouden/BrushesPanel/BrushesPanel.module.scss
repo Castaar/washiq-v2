@@ -301,3 +301,63 @@
   // .input grows along a row; here it stands under its label
   .input { flex: none; }
 }
+
+// ── Order in the tunnel ──────────────────────────────────────
+.orderTitle {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.orderList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.orderRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  border-bottom: 1px solid var(--color-border);
+
+  &:last-child { border-bottom: none; }
+}
+
+.orderNumber {
+  width: 24px;
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.orderName {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.orderFixed {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.orderBtn {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  font-size: 1.125rem;
+  font-family: inherit;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.3; cursor: not-allowed; }
+}

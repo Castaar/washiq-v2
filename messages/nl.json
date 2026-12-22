@@ -327,7 +327,7 @@
     "reedsGebruikt": "Reeds gebruikt (wasbeurten)",
     "reedsGebruiktHint": "Optioneel — laat leeg voor een nieuwe borstel. Vul in als deze borstel al versleten wasbeurten heeft.",
     "wastunnel": "Wastunnel",
-    "beeldUitleg": "Het getal is het aantal wasbeurten sinds het laatste nieuwe textiel. Tik op een borstel voor de details. Je kijkt naar de achterkant van de auto: links in beeld is de linkerkant. De borstels staan in de volgorde waarin de auto ze tegenkomt: nummer 1 vooraan, droogborstels achteraan.",
+    "beeldUitleg": "Het getal is het aantal wasbeurten sinds het laatste nieuwe textiel. Tik op een borstel voor de details. Je kijkt naar de achterkant van de auto: links in beeld is de linkerkant. De borstels staan in de volgorde waarin de auto ze tegenkomt.",
     "vervangen": "Vervangen",
     "bijnaVersleten": "Bijna versleten",
     "levensduur": "Vervangen na (wasbeurten)",
@@ -335,7 +335,16 @@
     "levensduurUitleg": "Geldt voor alle borstels van deze soort in deze carwash. Vanaf 80% kleurt de borstel oranje, vanaf 100% rood.",
     "levensduurFout": "Vul een aantal wasbeurten in, zonder komma.",
     "levensduurDetail": "{pct}% van {max} wasbeurten",
-    "levensduurOntbreekt": "Tik op een borstel en vul in na hoeveel wasbeurten hij vervangen moet worden. Dan kleurt hij mee met de slijtage."
+    "levensduurOntbreekt": "Tik op een borstel en vul in na hoeveel wasbeurten hij vervangen moet worden. Dan kleurt hij mee met de slijtage.",
+    "linksEnRechts": "links + rechts",
+    "volgordeAanpassen": "Volgorde in de tunnel aanpassen",
+    "volgordeTitel": "Volgorde in de tunnel",
+    "volgordeUitleg": "Bovenaan staat wat de auto eerst tegenkomt. Verschuif met de pijltjes. Alles wordt meteen bewaard.",
+    "volgordeKlaar": "Klaar",
+    "volgordeFout": "Bewaren mislukt. Probeer opnieuw.",
+    "altijdAchteraan": "Altijd achteraan",
+    "naarVoor": "{label} naar voor",
+    "naarAchter": "{label} naar achter"
   },
   "leveringen": {
     "leveringGeregistreerd": "Levering geregistreerd",

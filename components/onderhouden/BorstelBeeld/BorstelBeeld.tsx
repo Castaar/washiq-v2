@@ -2,6 +2,7 @@
 
 import { useId } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { tunnelSteps } from '@/lib/brushes';
 import { Car, CarDefs, CAR_FLOOR } from './Car';
 import { Roll, RollDefs } from './Roll';
 import { Frame, FRAME_TOP, GROUND, H, Tunnel, TunnelDefs, VX, VY, W } from './Tunnel';
@@ -11,6 +12,7 @@ export interface BeeldBorstel {
   id: string;
   category: string;
   label: string;
+  place: number | null;
   washes: number | null; // since the last new textile
   lifetime: number | null;
 }
@@ -31,7 +33,6 @@ interface Spot { brush: BeeldBorstel; x: number; y: number; w: number; h: number
 interface Row { scale: number; spots: Spot[] }
 
 const STANDING: Record<string, number> = { verticaal: 158, droog_verticaal: 158, halfhoog: 112 };
-const DRY = ['droog_horizontaal', 'droog_verticaal_links', 'droog_verticaal_rechts'];
 const WHEEL = { x: 84, y: GROUND - 14, near: 15, far: 12 };
 
 const typeOf = (b: BeeldBorstel) => b.category.replace(/_(links|rechts)$/, '');
@@ -46,31 +47,26 @@ function spotOf(brush: BeeldBorstel): Spot | null {
   return h ? { brush, x: side * 146 - 14, y: GROUND - h, w: 28, h, kind: 'standing' } : null;
 }
 
-// Rows in the order the car meets them: number 1 of each sort first, then number 2 and so on; flaps and
-// drying brushes at the very end. The number comes from the name, or else from the place in the list.
+// Rows in the order the car meets them. Brushes that follow each other but hang somewhere else (roof, side, wheel)
+// share a row; the next one on a spot that is taken starts a new row further down the tunnel.
 // Seen from behind the car, so left in the picture is the left side of the car.
 function layout(brushes: BeeldBorstel[]): { rows: Row[]; ratio: number } {
-  const taken = new Set<string>();
-  const wash = brushes.filter((b) => !DRY.includes(b.category) && b.category !== 'flappen').map((brush) => {
-    const place = brushes.filter((b) => b.category === brush.category).indexOf(brush) + 1;
-    let number = Number(brush.label.match(/\d+/)?.[0] ?? place);
-    while (taken.has(`${brush.category} ${number}`)) number += 1;
-    taken.add(`${brush.category} ${number}`);
-    return { brush, number, half: typeOf(brush) === 'halfhoog', standing: typeOf(brush) in STANDING };
-  });
-  const groups: BeeldBorstel[][] = [];
-  for (const number of [...new Set(wash.map((b) => b.number))].sort((a, b) => a - b)) {
-    const here = wash.filter((b) => b.number === number);
-    // High and half-high brushes stand on the same spot, so they each get their own row
-    const high = here.filter((b) => b.standing && !b.half);
-    const half = here.filter((b) => b.half);
-    const rest = here.filter((b) => !b.standing);
-    if (high.length > 0 && half.length > 0) groups.push([...high, ...rest].map((b) => b.brush), half.map((b) => b.brush));
-    else groups.push(here.map((b) => b.brush));
+  const filled: Spot[][] = [];
+  let taken = new Set<string>();
+  let wasFixed = false;
+  for (const step of tunnelSteps(brushes)) {
+    const spots = step.brushes.map(spotOf).filter((x): x is Spot => x !== null);
+    if (spots.length === 0) continue;
+    const places = spots.map((s) => `${s.kind}${Math.sign(s.x)}`);
+    if (filled.length === 0 || step.fixed || wasFixed || places.some((x) => taken.has(x))) {
+      filled.push([]);
+      taken = new Set();
+    }
+    filled[filled.length - 1].push(...spots);
+    places.forEach((x) => taken.add(x));
+    wasFixed = step.fixed;
   }
-  groups.push(brushes.filter((b) => b.category === 'flappen'), brushes.filter((b) => DRY.includes(b.category)));
-  const filled = groups.map((g) => g.map(spotOf).filter((x): x is Spot => x !== null)).filter((g) => g.length > 0);
-  const ratio = filled.length <= 3 ? 0.78 : filled.length <= 5 ? 0.82 : 0.85;
+  const ratio = filled.length <= 3 ? 0.78 : filled.length <= 5 ? 0.82 : filled.length <= 8 ? 0.85 : 0.88;
   // A wheel brush ends just before the next row
   const spotsOf = (spots: Spot[]) => spots.map((s) => (s.kind === 'wheel' ? { ...s, w: r(0.98 - ratio) } : s));
   return { ratio, rows: filled.map((spots, i) => ({ scale: r(ratio ** i), spots: spotsOf(spots) })) };
@@ -190,20 +186,34 @@ function Brush({ spot, id, selected, onSelect, name }: { spot: Spot; id: string;
   );
 }
 
+const middleSize = (scale: number) => Math.max(8.5, 13.5 * scale);
+
+// Roof brushes and flaps all hang in the middle, so their numbers can meet: from near to far,
+// each one moves up just enough to stay clear of the one below it. Gives the height per brush.
+function middleTags(rows: Row[]): Map<string, number> {
+  const tags = rows.flatMap(({ scale, spots }) => spots.filter((s) => s.kind === 'lying' || s.kind === 'flaps').map((s) => ({
+    id: s.brush.id,
+    y: VY + (s.y + (s.kind === 'flaps' ? 52 : s.h / 2)) * scale,
+    half: middleSize(scale) * 0.65,
+  }))).sort((a, b) => b.y - a.y);
+  tags.forEach((tag, i) => { if (i > 0) tag.y = Math.min(tag.y, tags[i - 1].y - tags[i - 1].half - tag.half - 0.8); });
+  return new Map(tags.map((tag) => [tag.id, tag.y]));
+}
+
 // The number on a brush. Drawn over everything and shrinks less than the brush, so it stays readable further away.
-function Tag({ spot, scale, value, onSelect }: { spot: Spot; scale: number; value: string; onSelect: () => void }) {
+function Tag({ spot, scale, middle, value, onSelect }: { spot: Spot; scale: number; middle?: number; value: string; onSelect: () => void }) {
   const { x, y, w, h, kind } = spot;
   const line = wheelLine(spot);
   const inward = x > 0 ? -1 : 1;
   const [cx, cy, angle] = kind === 'wheel' ? [x + inward * line.dx * 0.58, y + line.dy * 0.58, inward * line.angle]
     : kind === 'standing' ? [x + w / 2, y + h * 0.56, -90]
-    : [0, kind === 'flaps' ? y + 52 : y + h / 2, 0];
+    : [0, 0, 0];
   const size = kind === 'wheel' ? Math.max(6.5, Math.min(11 * scale, (line.length * scale) / (value.length * 0.6 + 0.6)))
-    : kind === 'standing' ? Math.max(8.5, 11 * scale) : Math.max(9, 14 * scale);
+    : kind === 'standing' ? Math.max(8.5, 11 * scale) : middleSize(scale);
   const tall = size * 1.3;
   const wide = value.length * size * 0.6 + size * 0.6;
   return (
-    <g transform={`translate(${r(VX + cx * scale)} ${r(VY + cy * scale)}) rotate(${angle})`} className={[styles.tag, styles[`tone_${wearTone(brushWear(spot.brush))}`]].join(' ')} onClick={onSelect}>
+    <g transform={`translate(${r(VX + cx * scale)} ${r(middle ?? VY + cy * scale)}) rotate(${angle})`} className={[styles.tag, styles[`tone_${wearTone(brushWear(spot.brush))}`]].join(' ')} onClick={onSelect}>
       <rect x={r(-wide / 2)} y={r(-tall / 2)} width={r(wide)} height={r(tall)} rx={r(tall / 2)} />
       <text fontSize={r(size)}>{value}</text>
     </g>
@@ -224,6 +234,7 @@ export function BorstelBeeld({ brushes, selectedId, onSelect }: { brushes: Beeld
   const { rows, ratio } = layout(brushes);
   if (rows.length === 0) return null;
   const end = r(rows[rows.length - 1].scale * ratio);
+  const middle = middleTags(rows);
   const farToNear = [...rows].reverse();
   return (
     <div className={styles.wrap}>
@@ -264,7 +275,7 @@ export function BorstelBeeld({ brushes, selectedId, onSelect }: { brushes: Beeld
               ))}
             </g>
             <g aria-hidden="true">
-              {farToNear.flatMap((row) => row.spots.map((s) => <Tag key={s.brush.id} spot={s} scale={row.scale} value={num(s.brush.washes)} onSelect={() => onSelect(s.brush.id)} />))}
+              {farToNear.flatMap((row) => row.spots.map((s) => <Tag key={s.brush.id} spot={s} scale={row.scale} middle={middle.get(s.brush.id)} value={num(s.brush.washes)} onSelect={() => onSelect(s.brush.id)} />))}
             </g>
           </svg>
         </div>

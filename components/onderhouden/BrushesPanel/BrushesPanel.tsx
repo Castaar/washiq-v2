@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/Badge/Badge';
-import { BRUSH_CATEGORIES, BRUSH_CATEGORY_KEYS, brushCategoryInfo, sameBrushType, type BrushCategory } from '@/lib/brushes';
+import { BRUSH_CATEGORIES, BRUSH_CATEGORY_KEYS, brushCategoryInfo, sameBrushType, tunnelSteps, type BrushCategory } from '@/lib/brushes';
 import { BottomSheet } from '@/components/ui/BottomSheet/BottomSheet';
 import { BorstelBeeld, brushWear, wearTone } from '@/components/onderhouden/BorstelBeeld/BorstelBeeld';
 import styles from './BrushesPanel.module.scss';
@@ -15,6 +15,7 @@ export interface BrushItem {
   category: BrushCategory;
   label: string;
   order: number;
+  place: number | null; // in the tunnel, chosen by the owner
   washesAtLastReplacement: number;
   lifetime: number | null; // washes until it should be replaced; null: not chosen yet
   lastReplacedAt: string | null;
@@ -58,6 +59,9 @@ export function BrushesPanel({
   const [lifetimeDraft, setLifetimeDraft] = useState('');
   const [lifetimeState, setLifetimeState] = useState<'' | 'busy' | 'error'>('');
 
+  const [orderOpen, setOrderOpen] = useState(false);
+  const [orderState, setOrderState] = useState<'' | 'busy' | 'error'>('');
+
   const [formOpen, setFormOpen] = useState(false);
   const [newCategory, setNewCategory] = useState<BrushCategory>('dak');
   const [addError, setAddError] = useState('');
@@ -90,6 +94,7 @@ export function BrushesPanel({
             category: newCategory,
             label,
             order: prev.filter((b) => b.category === newCategory).length,
+            place: null,
             washesAtLastReplacement: currentTellerstand - alreadyUsed,
             lifetime,
             lastReplacedAt: new Date().toISOString(),
@@ -179,6 +184,30 @@ export function BrushesPanel({
   const availableCats = CATEGORIES.filter((c) => brushes.filter((b) => b.category === c).length < (brushCategoryInfo(c)?.max ?? 1));
 
   const washesOf = (b: BrushItem) => (currentTellerstand > 0 ? Math.max(0, currentTellerstand - b.washesAtLastReplacement) : null);
+  const steps = tunnelSteps(grouped.flatMap((g) => g.items));
+  // "RUW 1 links" and "RUW 1 rechts" move together, so show them as one: "RUW 1 (links + rechts)"
+  function stepName(items: BrushItem[]) {
+    if (items.length === 1) return items[0].label;
+    const names = [...new Set(items.map((b) => b.label.replace(/\s*\b(links|rechts)\b/i, '').trim()))];
+    return names.length === 1 ? `${names[0]} (${t('linksEnRechts')})` : items.map((b) => b.label).join(' + ');
+  }
+
+  async function moveStep(from: number, to: number) {
+    const next = steps.filter((s) => !s.fixed).map((s) => s.brushes.map((b) => b.id));
+    next.splice(to, 0, ...next.splice(from, 1));
+    const before = brushes;
+    const places = new Map(next.flatMap((ids, place) => ids.map((id) => [id, place] as const)));
+    setBrushes((prev) => prev.map((b) => ({ ...b, place: places.get(b.id) ?? b.place })));
+    setOrderState('busy');
+    const ok = await fetch('/api/brushes/order', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ siteId, steps: next }),
+    }).then((res) => res.ok, () => false);
+    if (!ok) setBrushes(before);
+    setOrderState(ok ? '' : 'error');
+  }
+
   const selected = brushes.find((b) => b.id === selectedId);
 
   function renderBrush(b: BrushItem) {
@@ -251,8 +280,36 @@ export function BrushesPanel({
 
   return (
     <div className={styles.wrap}>
-      <BorstelBeeld brushes={grouped.flatMap((g) => g.items).map((b) => ({ id: b.id, category: b.category, label: b.label, washes: washesOf(b), lifetime: b.lifetime }))} selectedId={selectedId} onSelect={select} />
+      <BorstelBeeld brushes={grouped.flatMap((g) => g.items).map((b) => ({ id: b.id, category: b.category, label: b.label, place: b.place, washes: washesOf(b), lifetime: b.lifetime }))} selectedId={selectedId} onSelect={select} />
       {isOwner && brushes.some((b) => !b.lifetime) && <p className={styles.addFormHint}>{t('levensduurOntbreekt')}</p>}
+      {isOwner && steps.filter((s) => !s.fixed).length > 1 && (
+        orderOpen ? (
+          <div className={styles.addForm}>
+            <p className={styles.orderTitle}>{t('volgordeTitel')}</p>
+            <p className={styles.addFormHint}>{t('volgordeUitleg')}</p>
+            <ol className={styles.orderList}>
+              {steps.map((step, i) => (
+                <li key={step.key} className={styles.orderRow}>
+                  <span className={styles.orderNumber}>{i + 1}</span>
+                  <span className={styles.orderName}>{stepName(step.brushes)}</span>
+                  {step.fixed ? <span className={styles.orderFixed}>{t('altijdAchteraan')}</span> : (
+                    <>
+                      <button type="button" className={styles.orderBtn} aria-label={t('naarVoor', { label: stepName(step.brushes) })} disabled={orderState === 'busy' || i === 0} onClick={() => moveStep(i, i - 1)}>↑</button>
+                      <button type="button" className={styles.orderBtn} aria-label={t('naarAchter', { label: stepName(step.brushes) })} disabled={orderState === 'busy' || !steps[i + 1] || steps[i + 1].fixed} onClick={() => moveStep(i, i + 1)}>↓</button>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ol>
+            {orderState === 'error' && <p className={styles.addFormHint} role="alert">{t('volgordeFout')}</p>}
+            <div className={styles.addFormActions}>
+              <button type="button" className={styles.saveBtn} onClick={() => setOrderOpen(false)}>{t('volgordeKlaar')}</button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className={styles.openFormBtn} onClick={() => { setOrderState(''); setOrderOpen(true); }}>{t('volgordeAanpassen')}</button>
+        )
+      )}
       {selected && (
         <BottomSheet open onClose={() => setSelectedId(null)} title={categoryDisplay(selected.category)}>
           <div className={styles.section}>

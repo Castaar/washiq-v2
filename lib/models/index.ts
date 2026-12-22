@@ -1103,6 +1103,7 @@ export interface IBrush extends Document {
   label: string;
   order: number;
   washes_at_last_replacement: number;
+  tunnel_place: number | null; // place in the tunnel chosen by the owner, shared by left and right; null: by number
   lifetime_washes: number | null; // replace after this many washes, chosen by the owner
   last_replaced_at: Date | null;
   created_at: Date;
@@ -1113,6 +1114,7 @@ const BrushSchema = new Schema<IBrush>({
   label: { type: String, required: true },
   order: { type: Number, default: 0 },
   washes_at_last_replacement: { type: Number, default: 0 },
+  tunnel_place: { type: Number, default: null },
   lifetime_washes: { type: Number, default: null },
   last_replaced_at: { type: Date, default: null },
   created_at: { type: Date, default: Date.now },

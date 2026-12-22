@@ -84,6 +84,7 @@ export default async function OnderhoudPage({
     category: b.category as BrushItem['category'],
     label: b.label as string,
     order: (b.order as number) ?? 0,
+    place: (b.tunnel_place as number | null) ?? null,
     washesAtLastReplacement: (b.washes_at_last_replacement as number) ?? 0,
     lifetime: (b.lifetime_washes as number | null) ?? null,
     lastReplacedAt: b.last_replaced_at ? (b.last_replaced_at as Date).toISOString() : null,

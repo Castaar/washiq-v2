@@ -23,6 +23,7 @@ export async function GET(req: NextRequest) {
       category: d.category,
       label: d.label,
       order: d.order,
+      place: d.tunnel_place ?? null,
       washesAtLastReplacement: d.washes_at_last_replacement ?? 0,
       lifetime: d.lifetime_washes ?? null,
       lastReplacedAt: d.last_replaced_at ? (d.last_replaced_at as Date).toISOString() : null,
