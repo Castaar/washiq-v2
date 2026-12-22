@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/Badge/Badge';
-import { BRUSH_CATEGORIES, BRUSH_CATEGORY_KEYS, brushCategoryInfo, type BrushCategory } from '@/lib/brushes';
+import { BRUSH_CATEGORIES, BRUSH_CATEGORY_KEYS, brushCategoryInfo, sameBrushType, type BrushCategory } from '@/lib/brushes';
+import { BottomSheet } from '@/components/ui/BottomSheet/BottomSheet';
+import { BorstelBeeld, brushWear, wearTone } from '@/components/onderhouden/BorstelBeeld/BorstelBeeld';
 import styles from './BrushesPanel.module.scss';
 
 export type { BrushCategory };
@@ -14,13 +16,11 @@ export interface BrushItem {
   label: string;
   order: number;
   washesAtLastReplacement: number;
+  lifetime: number | null; // washes until it should be replaced; null: not chosen yet
   lastReplacedAt: string | null;
 }
 
 const CATEGORIES = BRUSH_CATEGORY_KEYS;
-
-// Slijtage-drempel: vanaf dit aantal wasbeurten sinds vervanging waarschuwen we.
-const WEAR_WARNING_THRESHOLD = 20000;
 
 function fmtDate(iso: string, dateLocale: string) {
   return new Date(iso).toLocaleDateString(dateLocale, { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -54,6 +54,10 @@ export function BrushesPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editLabel, setEditLabel] = useState('');
 
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [lifetimeDraft, setLifetimeDraft] = useState('');
+  const [lifetimeState, setLifetimeState] = useState<'' | 'busy' | 'error'>('');
+
   const [formOpen, setFormOpen] = useState(false);
   const [newCategory, setNewCategory] = useState<BrushCategory>('dak');
   const [addError, setAddError] = useState('');
@@ -78,7 +82,7 @@ export function BrushesPanel({
         body: JSON.stringify({ siteId, category: newCategory, label, currentTellerstand, alreadyUsed }),
       });
       if (res.ok) {
-        const { id } = (await res.json()) as { id: string };
+        const { id, lifetime } = (await res.json()) as { id: string; lifetime: number | null };
         setBrushes((prev) => [
           ...prev,
           {
@@ -87,6 +91,7 @@ export function BrushesPanel({
             label,
             order: prev.filter((b) => b.category === newCategory).length,
             washesAtLastReplacement: currentTellerstand - alreadyUsed,
+            lifetime,
             lastReplacedAt: new Date().toISOString(),
           },
         ]);
@@ -131,11 +136,34 @@ export function BrushesPanel({
     setEditingId(null);
   }
 
+  function select(id: string) {
+    const b = brushes.find((x) => x.id === id);
+    setSelectedId(id);
+    setLifetimeDraft(b?.lifetime ? String(b.lifetime) : '');
+    setLifetimeState('');
+  }
+
+  async function handleLifetime(brush: BrushItem) {
+    const digits = lifetimeDraft.replace(/[\s.]/g, '');
+    if (digits && !/^[1-9]\d*$/.test(digits)) { setLifetimeState('error'); return; }
+    const lifetime = digits ? Number(digits) : null;
+    setLifetimeState('busy');
+    const res = await fetch(`/api/brushes/${brush.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lifetime }),
+    }).catch(() => null);
+    if (!res?.ok) { setLifetimeState('error'); return; }
+    const same = sameBrushType(brush.category);
+    setBrushes((prev) => prev.map((b) => (b.id === brush.id || same.includes(b.category) ? { ...b, lifetime } : b)));
+    setLifetimeState('');
+  }
+
   async function handleDelete(id: string) {
     setDeletingId(id);
     try {
       const res = await fetch(`/api/brushes/${id}`, { method: 'DELETE' });
-      if (res.ok) setBrushes((prev) => prev.filter((b) => b.id !== id));
+      if (res.ok) { setBrushes((prev) => prev.filter((b) => b.id !== id)); setSelectedId(null); }
     } finally {
       setDeletingId(null);
     }
@@ -150,8 +178,102 @@ export function BrushesPanel({
   })).filter((g) => g.items.length > 0);
   const availableCats = CATEGORIES.filter((c) => brushes.filter((b) => b.category === c).length < (brushCategoryInfo(c)?.max ?? 1));
 
+  const washesOf = (b: BrushItem) => (currentTellerstand > 0 ? Math.max(0, currentTellerstand - b.washesAtLastReplacement) : null);
+  const selected = brushes.find((b) => b.id === selectedId);
+
+  function renderBrush(b: BrushItem) {
+      const washesSince = washesOf(b);
+      const wear = brushWear({ washes: washesSince, lifetime: b.lifetime });
+      const tone = wearTone(wear);
+      return (
+        <div key={b.id} className={[styles.brushCard, tone !== 'ok' ? styles.worn : ''].filter(Boolean).join(' ')}>
+          <div className={styles.brushBody}>
+            <div className={styles.brushTitleRow}>
+              {editingId === b.id ? (
+                <input
+                  className={styles.editInput}
+                  value={editLabel}
+                  onChange={(e) => setEditLabel(e.target.value)}
+                  onBlur={() => handleRename(b.id)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleRename(b.id)}
+                  autoFocus
+                />
+              ) : (
+                <p
+                  className={styles.brushLabel}
+                  onClick={isOwner ? () => { setEditingId(b.id); setEditLabel(b.label); } : undefined}
+                >
+                  {b.label}
+                </p>
+              )}
+              {tone !== 'ok' && <Badge variant={tone === 'alert' ? 'red' : 'amber'} size="sm">{t(tone === 'alert' ? 'vervangen' : 'bijnaVersleten')}</Badge>}
+            </div>
+            <div className={styles.brushMeta}>
+              {washesSince != null && (
+                <span>{t('wasbeurtenSindsVervanging', { count: washesSince.toLocaleString(dateLocale) })}</span>
+              )}
+              {b.lastReplacedAt && <span>{t('laatsteTextiel', { date: fmtDate(b.lastReplacedAt, dateLocale) })}</span>}
+            </div>
+            {wear != null && (
+              <div className={styles.wearBar} aria-hidden="true"><span className={styles[`wear_${tone}`]} style={{ width: `${Math.min(100, wear * 100)}%` }} /></div>
+            )}
+            {wear != null && <span className={styles.wearText}>{t('levensduurDetail', { pct: Math.round(wear * 100), max: b.lifetime!.toLocaleString(dateLocale) })}</span>}
+          </div>
+          <div className={styles.brushActions}>
+            {confirmId === b.id ? (
+              <div className={styles.confirmRow}>
+                <span className={styles.confirmText}>{t('nieuwTextielVandaag')}</span>
+                <button type="button" className={styles.confirmYes} onClick={() => handleReplace(b)} disabled={replacingId === b.id}>
+                  {replacingId === b.id ? '...' : tAlerts('ja')}
+                </button>
+                <button type="button" className={styles.confirmNo} onClick={() => setConfirmId(null)}>{tAlerts('nee')}</button>
+              </div>
+            ) : (
+              <button type="button" className={styles.replaceBtn} onClick={() => setConfirmId(b.id)} disabled={replacingId === b.id}>
+                {t('nieuwTextielGestoken')}
+              </button>
+            )}
+            {isOwner && (
+              <button
+                type="button"
+                className={styles.deleteBtn}
+                onClick={() => handleDelete(b.id)}
+                disabled={deletingId === b.id}
+                aria-label={t('verwijderen', { label: b.label })}
+              >
+                {deletingId === b.id ? '...' : '✕'}
+              </button>
+            )}
+          </div>
+        </div>
+      );
+  }
+
   return (
     <div className={styles.wrap}>
+      <BorstelBeeld brushes={grouped.flatMap((g) => g.items).map((b) => ({ id: b.id, category: b.category, label: b.label, washes: washesOf(b), lifetime: b.lifetime }))} selectedId={selectedId} onSelect={select} />
+      {isOwner && brushes.some((b) => !b.lifetime) && <p className={styles.addFormHint}>{t('levensduurOntbreekt')}</p>}
+      {selected && (
+        <BottomSheet open onClose={() => setSelectedId(null)} title={categoryDisplay(selected.category)}>
+          <div className={styles.section}>
+            {renderBrush(selected)}
+            {isOwner && (
+              <form className={styles.addForm} onSubmit={(e) => { e.preventDefault(); handleLifetime(selected); }}>
+                <label className={styles.lifetime}>
+                  <span>{t('levensduur')}</span>
+                  <input className={styles.input} inputMode="numeric" value={lifetimeDraft} onChange={(e) => setLifetimeDraft(e.target.value)} placeholder={t('levensduurVb')} />
+                </label>
+                <p className={styles.addFormHint}>{t('levensduurUitleg')}</p>
+                {lifetimeState === 'error' && <p className={styles.addFormHint} role="alert">{t('levensduurFout')}</p>}
+                <div className={styles.addFormActions}>
+                  <button type="submit" className={styles.saveBtn} disabled={lifetimeState === 'busy'}>{lifetimeState === 'busy' ? tCommon('bezig') : tCommon('opslaan')}</button>
+                </div>
+              </form>
+            )}
+          </div>
+        </BottomSheet>
+      )}
+
       {brushes.length === 0 && !isOwner && (
         <p className={styles.empty}>{t('geenBorstels')}</p>
       )}
@@ -159,68 +281,7 @@ export function BrushesPanel({
       {grouped.map(({ category, items }) => (
         <div key={category} className={styles.section}>
           <h2 className={styles.sectionTitle}>{categoryDisplay(category)}</h2>
-          {items.map((b) => {
-            const washesSince = currentTellerstand > 0 ? Math.max(0, currentTellerstand - b.washesAtLastReplacement) : null;
-            const worn = washesSince != null && washesSince >= WEAR_WARNING_THRESHOLD;
-            return (
-              <div key={b.id} className={[styles.brushCard, worn ? styles.worn : ''].filter(Boolean).join(' ')}>
-                <div className={styles.brushBody}>
-                  <div className={styles.brushTitleRow}>
-                    {editingId === b.id ? (
-                      <input
-                        className={styles.editInput}
-                        value={editLabel}
-                        onChange={(e) => setEditLabel(e.target.value)}
-                        onBlur={() => handleRename(b.id)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleRename(b.id)}
-                        autoFocus
-                      />
-                    ) : (
-                      <p
-                        className={styles.brushLabel}
-                        onClick={isOwner ? () => { setEditingId(b.id); setEditLabel(b.label); } : undefined}
-                      >
-                        {b.label}
-                      </p>
-                    )}
-                    {worn && <Badge variant="amber" size="sm">{t('slijtage')}</Badge>}
-                  </div>
-                  <div className={styles.brushMeta}>
-                    {washesSince != null && (
-                      <span>{t('wasbeurtenSindsVervanging', { count: washesSince.toLocaleString(dateLocale) })}</span>
-                    )}
-                    {b.lastReplacedAt && <span>{t('laatsteTextiel', { date: fmtDate(b.lastReplacedAt, dateLocale) })}</span>}
-                  </div>
-                </div>
-                <div className={styles.brushActions}>
-                  {confirmId === b.id ? (
-                    <div className={styles.confirmRow}>
-                      <span className={styles.confirmText}>{t('nieuwTextielVandaag')}</span>
-                      <button type="button" className={styles.confirmYes} onClick={() => handleReplace(b)} disabled={replacingId === b.id}>
-                        {replacingId === b.id ? '...' : tAlerts('ja')}
-                      </button>
-                      <button type="button" className={styles.confirmNo} onClick={() => setConfirmId(null)}>{tAlerts('nee')}</button>
-                    </div>
-                  ) : (
-                    <button type="button" className={styles.replaceBtn} onClick={() => setConfirmId(b.id)} disabled={replacingId === b.id}>
-                      {t('nieuwTextielGestoken')}
-                    </button>
-                  )}
-                  {isOwner && (
-                    <button
-                      type="button"
-                      className={styles.deleteBtn}
-                      onClick={() => handleDelete(b.id)}
-                      disabled={deletingId === b.id}
-                      aria-label={t('verwijderen', { label: b.label })}
-                    >
-                      {deletingId === b.id ? '...' : '✕'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+          {items.map((b) => renderBrush(b))}
         </div>
       ))}
 

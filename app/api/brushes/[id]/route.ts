@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db/mongoose';
 import { Brush } from '@/lib/models';
+import { sameBrushType } from '@/lib/brushes';
+import { canManageSite } from '@/lib/permissions';
 import { getSessionFromRequest } from '@/lib/session';
 
-// PATCH /api/brushes/[id] — rename, owner/developer only
+const MAX_LIFETIME = 5_000_000;
+
+// PATCH /api/brushes/[id] — { label } and/or { lifetime } (washes until replacement, null to
+// clear), owner/developer only. The lifetime goes for every brush of the same sort here.
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -14,9 +19,21 @@ export async function PATCH(
   }
 
   const { id } = await params;
-  const body = await req.json() as { label?: string };
+  const body = await req.json() as { label?: string; lifetime?: number | null };
 
   await dbConnect();
+  const brush = await Brush.findById(id).select('site_id category').lean();
+  if (!brush) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (!canManageSite(session, String(brush.site_id))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+
+  if (body.lifetime !== undefined) {
+    const { lifetime } = body;
+    if (lifetime !== null && (!Number.isInteger(lifetime) || lifetime < 1 || lifetime > MAX_LIFETIME)) {
+      return NextResponse.json({ error: 'Ongeldig aantal wasbeurten' }, { status: 400 });
+    }
+    await Brush.updateMany({ site_id: brush.site_id, category: { $in: sameBrushType(brush.category as string) } }, { $set: { lifetime_washes: lifetime } });
+  }
+
   const update: Record<string, string> = {};
   if (typeof body.label === 'string' && body.label.trim()) update.label = body.label.trim();
 
@@ -36,6 +53,9 @@ export async function DELETE(
 
   const { id } = await params;
   await dbConnect();
+  const brush = await Brush.findById(id).select('site_id category').lean();
+  if (!brush) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (!canManageSite(session, String(brush.site_id))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   await Brush.findByIdAndDelete(id);
   return NextResponse.json({ ok: true });
 }

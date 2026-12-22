@@ -862,6 +862,21 @@ const CheckoutReminderSentSchema = new Schema<ICheckoutReminderSent>({
 });
 export const CheckoutReminderSent = models.CheckoutReminderSent || model<ICheckoutReminderSent>('CheckoutReminderSent', CheckoutReminderSentSchema);
 
+// ─── OpenCheckinsSent ───────────────────────────────────────────
+// Dedupe marker: owners get one evening list a day of who is still checked in
+export interface IOpenCheckinsSent extends Document {
+  user_id: Types.ObjectId;
+  date: string;
+  sent_at: Date;
+}
+const OpenCheckinsSentSchema = new Schema<IOpenCheckinsSent>({
+  user_id: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  date: { type: String, required: true },
+  sent_at: { type: Date, default: Date.now },
+});
+OpenCheckinsSentSchema.index({ user_id: 1, date: 1 }, { unique: true });
+export const OpenCheckinsSent = models.OpenCheckinsSent || model<IOpenCheckinsSent>('OpenCheckinsSent', OpenCheckinsSentSchema);
+
 // ─── AgendaReminderSent ─────────────────────────────────────────
 // Dedupe marker: one push per agenda item and day it is planned on
 export interface IAgendaReminderSent extends Document {
@@ -1088,6 +1103,7 @@ export interface IBrush extends Document {
   label: string;
   order: number;
   washes_at_last_replacement: number;
+  lifetime_washes: number | null; // replace after this many washes, chosen by the owner
   last_replaced_at: Date | null;
   created_at: Date;
 }
@@ -1097,6 +1113,7 @@ const BrushSchema = new Schema<IBrush>({
   label: { type: String, required: true },
   order: { type: Number, default: 0 },
   washes_at_last_replacement: { type: Number, default: 0 },
+  lifetime_washes: { type: Number, default: null },
   last_replaced_at: { type: Date, default: null },
   created_at: { type: Date, default: Date.now },
 });

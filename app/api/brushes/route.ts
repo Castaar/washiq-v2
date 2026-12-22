@@ -3,7 +3,8 @@ import { dbConnect } from '@/lib/db/mongoose';
 import { Brush } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import type { Types } from 'mongoose';
-import { brushCategoryInfo } from '@/lib/brushes';
+import { brushCategoryInfo, sameBrushType } from '@/lib/brushes';
+import { canManageSite } from '@/lib/permissions';
 
 // GET /api/brushes?siteId=xxx — list all brushes for a site, all roles
 export async function GET(req: NextRequest) {
@@ -23,6 +24,7 @@ export async function GET(req: NextRequest) {
       label: d.label,
       order: d.order,
       washesAtLastReplacement: d.washes_at_last_replacement ?? 0,
+      lifetime: d.lifetime_washes ?? null,
       lastReplacedAt: d.last_replaced_at ? (d.last_replaced_at as Date).toISOString() : null,
     })),
   );
@@ -46,6 +48,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'siteId, category and label required' }, { status: 400 });
   }
 
+  if (!canManageSite(session, body.siteId)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+
   const info = brushCategoryInfo(body.category);
   if (!info) return NextResponse.json({ error: 'Onbekende borstelsoort' }, { status: 400 });
 
@@ -63,14 +67,17 @@ export async function POST(req: NextRequest) {
   const currentTellerstand = body.currentTellerstand ?? 0;
   const alreadyUsed = Math.max(0, body.alreadyUsed ?? 0);
 
+  const known = await Brush.findOne({ site_id: body.siteId, category: { $in: sameBrushType(body.category) }, lifetime_washes: { $gt: 0 } }).select('lifetime_washes').lean();
+  const lifetime = (known?.lifetime_washes as number | undefined) ?? null;
   const doc = await Brush.create({
     site_id: body.siteId,
     category: body.category,
     label: body.label.trim(),
     order: count,
     washes_at_last_replacement: currentTellerstand - alreadyUsed,
+    lifetime_washes: lifetime,
     last_replaced_at: new Date(),
   });
 
-  return NextResponse.json({ id: (doc._id as Types.ObjectId).toString() }, { status: 201 });
+  return NextResponse.json({ id: (doc._id as Types.ObjectId).toString(), lifetime }, { status: 201 });
 }

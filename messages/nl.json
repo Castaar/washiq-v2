@@ -317,7 +317,6 @@
     "horizontaal": "Horizontaal",
     "geenBorstels": "Geen borstels geconfigureerd.",
     "nogGeenBorstelsCategorie": "Nog geen borstels in deze categorie.",
-    "slijtage": "Slijtage",
     "wasbeurtenSindsVervanging": "{count} wasbeurten sinds vervanging",
     "laatsteTextiel": "Laatste textiel: {date}",
     "nieuwTextielVandaag": "Nieuw textiel vandaag?",
@@ -326,7 +325,18 @@
     "borstelToevoegen": "Borstel toevoegen",
     "openBorstelToevoegen": "+ Borstel toevoegen",
     "reedsGebruikt": "Reeds gebruikt (wasbeurten)",
-    "reedsGebruiktHint": "Optioneel — laat leeg voor een nieuwe borstel. Vul in als deze borstel al versleten wasbeurten heeft."
+    "reedsGebruiktHint": "Optioneel — laat leeg voor een nieuwe borstel. Vul in als deze borstel al versleten wasbeurten heeft.",
+    "wastunnel": "Wastunnel",
+    "droogzone": "Droogzone",
+    "beeldUitleg": "Het getal is het aantal wasbeurten sinds het laatste nieuwe textiel. Tik op een borstel voor de details.",
+    "vervangen": "Vervangen",
+    "bijnaVersleten": "Bijna versleten",
+    "levensduur": "Vervangen na (wasbeurten)",
+    "levensduurVb": "bv. 150000",
+    "levensduurUitleg": "Geldt voor alle borstels van deze soort in deze carwash. Vanaf 80% kleurt de borstel oranje, vanaf 100% rood.",
+    "levensduurFout": "Vul een aantal wasbeurten in, zonder komma.",
+    "levensduurDetail": "{pct}% van {max} wasbeurten",
+    "levensduurOntbreekt": "Tik op een borstel en vul in na hoeveel wasbeurten hij vervangen moet worden. Dan kleurt hij mee met de slijtage."
   },
   "leveringen": {
     "leveringGeregistreerd": "Levering geregistreerd",
@@ -741,7 +751,8 @@
       "wiel_rechts": "Wielborstel rechts",
       "droog_horizontaal": "Droogborstel horizontaal",
       "droog_verticaal_links": "Droogborstel verticaal links",
-      "droog_verticaal_rechts": "Droogborstel verticaal rechts"
+      "droog_verticaal_rechts": "Droogborstel verticaal rechts",
+      "flappen": "Set flappen"
     },
     "toevoegenMislukt": "Toevoegen mislukt",
     "taakNietGevonden": "Onderhoudstaak niet gevonden.",

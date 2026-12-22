@@ -1,5 +1,6 @@
 import type { Types } from 'mongoose';
 import { AttendanceLog, Planning } from '@/lib/models';
+import { pairVisits, type VisitLog } from '@/lib/visits';
 import { brusselsDay, buildSessions } from '@/lib/attendance-hours';
 import { brusselsInstant } from '@/lib/dates';
 
@@ -23,7 +24,8 @@ type LeanLog = { _id: Types.ObjectId; user_id: Types.ObjectId; user_name?: strin
 
 const isNamed = (l: LeanLog) => l.person_type === 'jobstudent' || l.person_type === 'extern_werknemer';
 
-export async function forgottenCheckouts(now: Date, userId?: string): Promise<ForgottenCheckout[]> {
+// The arrivals of the last hours without a departure; external companies are not in here
+async function openArrivals(now: Date, userId?: string): Promise<LeanLog[]> {
   const logs = await AttendanceLog.find({
     timestamp: { $gte: new Date(now.getTime() - WINDOW_MS), $lte: now },
     person_type: { $nin: userId ? ['technician_extern', 'jobstudent', 'extern_werknemer'] : ['technician_extern'] },
@@ -42,6 +44,28 @@ export async function forgottenCheckouts(now: Date, userId?: string): Promise<Fo
     const arrival = last && !last.end ? personLogs.find((l) => String(l._id) === last.startId) : undefined;
     if (arrival) open.push(arrival);
   }
+  return open;
+}
+
+export interface OpenCheckin { siteId: string; name: string; since: Date }
+
+// Everyone still checked in, external companies included, whether their shift is over or not
+export async function openCheckins(now: Date): Promise<OpenCheckin[]> {
+  const [people, visitLogs] = await Promise.all([
+    openArrivals(now),
+    AttendanceLog.find({ timestamp: { $gte: new Date(now.getTime() - WINDOW_MS), $lte: now }, person_type: 'technician_extern' }).lean(),
+  ]);
+  const bySite = new Map<string, VisitLog[]>();
+  for (const l of visitLogs as unknown as VisitLog[]) bySite.set(String(l.site_id), [...(bySite.get(String(l.site_id)) ?? []), l]);
+  const visits = [...bySite].flatMap(([siteId, logs]) => pairVisits(logs)
+    .filter((v) => v.arrivedAt && !v.departedAt)
+    .map((v) => ({ siteId, name: v.person ? `${v.person} (${v.company})` : v.company, since: new Date(v.arrivedAt!) })));
+  return [...people.map((l) => ({ siteId: String(l.site_id), name: l.user_name ?? '', since: l.timestamp })), ...visits]
+    .sort((a, b) => a.since.getTime() - b.since.getTime());
+}
+
+export async function forgottenCheckouts(now: Date, userId?: string): Promise<ForgottenCheckout[]> {
+  const open = await openArrivals(now, userId);
   if (open.length === 0) return [];
 
   const dayOf = (l: LeanLog) => brusselsDay(l.timestamp);

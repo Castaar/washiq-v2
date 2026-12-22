@@ -239,7 +239,8 @@
       "wiel_rechts": "Brosse de roue droite",
       "droog_horizontaal": "Brosse de séchage horizontale",
       "droog_verticaal_links": "Brosse de séchage verticale gauche",
-      "droog_verticaal_rechts": "Brosse de séchage verticale droite"
+      "droog_verticaal_rechts": "Brosse de séchage verticale droite",
+      "flappen": "Jeu de lamelles"
     },
     "toevoegenMislukt": "Échec de l’ajout",
     "taakNietGevonden": "Tâche d’entretien introuvable.",
@@ -1197,7 +1198,25 @@
   "brushes": {
     "laatsteTextiel": "Dernier textile : {date}",
     "verwijderen": "Supprimer {label}",
-    "wasbeurtenSindsVervanging": "{count} lavages depuis le montage"
+    "wasbeurtenSindsVervanging": "{count} lavages depuis le montage",
+    "wastunnel": "Tunnel de lavage",
+    "droogzone": "Zone de séchage",
+    "beeldUitleg": "Le nombre indique les lavages depuis le dernier textile neuf. Touchez une brosse pour les détails.",
+    "vervangen": "À remplacer",
+    "bijnaVersleten": "Presque usée",
+    "levensduur": "À remplacer après (lavages)",
+    "levensduurVb": "p. ex. 150000",
+    "levensduurUitleg": "Valable pour toutes les brosses de ce type dans ce carwash. La brosse devient orange à partir de 80 % et rouge à partir de 100 %.",
+    "levensduurFout": "Indiquez un nombre de lavages, sans virgule.",
+    "levensduurDetail": "{pct} % de {max} lavages",
+    "levensduurOntbreekt": "Touchez une brosse et indiquez après combien de lavages elle doit être remplacée. Sa couleur suivra alors l’usure.",
+    "geenBorstels": "Aucune brosse configurée.",
+    "nieuwTextielVandaag": "Nouveau textile aujourd’hui ?",
+    "nieuwTextielGestoken": "Nouveau textile monté",
+    "borstelToevoegen": "Ajouter la brosse",
+    "openBorstelToevoegen": "+ Ajouter une brosse",
+    "reedsGebruikt": "Déjà utilisée (lavages)",
+    "reedsGebruiktHint": "Facultatif : laissez vide pour une brosse neuve. À remplir si la brosse a déjà servi."
   },
   "dagfiche": {
     "controlepunten": "Points de contrôle ({checked}/{total})",
