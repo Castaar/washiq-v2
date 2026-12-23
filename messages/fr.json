@@ -342,7 +342,7 @@
       "za": "Samedi",
       "zo": "Dimanche"
     },
-    "heeftVerlof": "{name} est en congé le {date}.",
+    "heeftVerlof": "{name} est absent(e) le {date}.",
     "dezeMedewerker": "Cet employé",
     "opslaanMislukt": "Échec de l’enregistrement.",
     "opslaanMisluktOpnieuw": "Échec de l’enregistrement, veuillez réessayer",
@@ -353,10 +353,8 @@
     "geenShiftenKomend": "Aucun shift prévu pour les 2 prochaines semaines.",
     "vorigeWeek": "← Semaine précédente",
     "volgendeWeek": "Semaine suivante →",
-    "verlofVan": "Congé : {name}",
-    "verlofVerwijderen": "Supprimer le congé",
     "medewerkerKiezen": "Employé...",
-    "plusVerlof": "+ Congé",
+    "plusVerlof": "+ Congé / absence",
     "agendaPlaceholder": "p. ex. traitement VIP",
     "plusAgendaItem": "+ Agenda",
     "geenShiftenGepland": "Aucun shift prévu",
@@ -370,7 +368,6 @@
     "shiftToevoegen": "Ajouter un shift",
     "carwash": "Carwash",
     "medewerker": "Employé",
-    "verlofSuffix": "(congé)",
     "datum": "Date",
     "van": "De",
     "tot": "À",
@@ -404,8 +401,8 @@
     "verlofBezet": "Déjà en congé pendant cette période : {names}.",
     "verlofEigen": "Vous avez déjà un congé ou une demande pour cette période.",
     "verlofIntrekken": "Retirer",
-    "verlofCollegas": "Qui est déjà en congé",
-    "verlofNiemand": "Personne n’est encore en congé.",
+    "verlofCollegas": "Qui est déjà absent",
+    "verlofNiemand": "Personne pour le moment.",
     "verlofStatus": {
       "aangevraagd": "En attente d’approbation",
       "goedgekeurd": "Approuvé",
@@ -452,7 +449,25 @@
     "saldoInUren": "Soit {hours} heures (1 jour = {day} h).",
     "verlofShiftenUren": "{count, plural, one {# shift prévu sera adapté} other {# shifts prévus seront adaptés}} en cas d’approbation.",
     "samenMet": "Avec {names}",
-    "alleenIngepland": "Personne d’autre n’est prévu"
+    "alleenIngepland": "Personne d’autre n’est prévu",
+    "afwezigSoort": {
+      "verlof": "Congé",
+      "ziek": "Malade",
+      "afwezig": "Absent(e)"
+    },
+    "nogTot": "jusqu’au {date} inclus",
+    "wieIsAfwezig": "Absents le {date}",
+    "afwezigheidTitel": "Malade ou absent",
+    "afwezigheidNiemand": "Personne n’est malade ou absent.",
+    "afwezigheidIngeven": "Encoder une maladie ou une absence",
+    "reden": "Raison",
+    "andereReden": "Autre raison",
+    "ziektebriefTot": "Certificat jusqu’au (inclus)",
+    "ziekVanTot": "à partir du {from}, certificat jusqu’au {to} inclus",
+    "afwezigVanTot": "du {from} au {to} inclus",
+    "einddatumAanpassen": "Modifier la date de fin",
+    "afwezigheidVerwijderVraag": "Supprimer l’absence de {name} ?",
+    "afwezigheidUitleg": "Aucun jour de congé n’est déduit. Les shifts déjà prévus pendant cette période sont supprimés. Les collègues voient seulement que la personne est absente, pas qu’elle est malade."
   },
   "technieker": {
     "taakToevoegen": "+ Ajouter une tâche",
@@ -525,7 +540,11 @@
   "common": {
     "fotoFoutEen": "Une photo n’a pas pu être traitée. Essayez une autre photo ou prenez-en une nouvelle.",
     "fotoFoutMeerdere": "{count} photos n’ont pas pu être traitées. Essayez d’autres photos ou prenez-en de nouvelles.",
-    "fotoVerwerken": "Traitement de la photo…"
+    "fotoVerwerken": "Traitement de la photo…",
+    "opslaan": "Enregistrer",
+    "verwijderen": "Supprimer",
+    "annuleren": "Annuler",
+    "bewerken": "Modifier"
   },
   "modals": {
     "maandenKort": [
@@ -1059,7 +1078,8 @@
         "stap": {
           "1": "Choisissez un défaut, un rapport de dommage ou un rapport premiers secours.",
           "2": "Indiquez ce qui s’est passé et enregistrez.",
-          "3": "C’est réglé ? Marquez le signalement comme résolu."
+          "3": "C’est réglé ? Marquez le signalement comme résolu.",
+          "4": "Un client apporte plus tard un devis de réparation ? Ouvrez le dossier de dommage et ajoutez-le."
         }
       },
       "werklijst": {
@@ -1132,7 +1152,8 @@
           "1": "Ajoutez par jour qui travaille, et de quelle heure à quelle heure.",
           "2": "Mettez un jour de nettoyage, un intérieur ou une visite de société dans l’agenda. Une notification part la veille.",
           "3": "Approuvez ou refusez les demandes de congé. Le congé est déduit dès que vous approuvez.",
-          "4": "Indiquez par travailleur à combien de jours de congé il a droit."
+          "4": "Indiquez par travailleur à combien de jours de congé il a droit.",
+          "5": "Quelqu’un est malade ou absent ? Encodez-le sous « Malade ou absent », avec la date de fin du certificat. Vous le voyez ensuite dans le planning."
         }
       },
       "uren": {
@@ -1175,7 +1196,8 @@
           "1": "Ajoutez les produits que vous utilisez et choisissez le fournisseur.",
           "2": "Indiquez les prix. Glosiv calcule ainsi le coût par voiture.",
           "3": "Indiquez le stock et à partir de quelle quantité vous voulez un avertissement.",
-          "4": "Réglez les programmes de lavage et les tâches d’entretien."
+          "4": "Réglez les programmes de lavage et les tâches d’entretien.",
+          "5": "Indiquez les heures d’ouverture. Si personne n’est connecté 20 minutes avant l’ouverture, vous recevez une notification."
         }
       },
       "meldingen": {
@@ -1661,5 +1683,29 @@
       "naam": "Indiquez le nom de la société.",
       "algemeen": "Échec de l’enregistrement, veuillez réessayer."
     }
+  },
+  "openingsuren": {
+    "titel": "Heures d’ouverture {name}",
+    "uitleg": "Si personne n’est connecté {minutes} minutes avant l’ouverture, vous recevez une notification. Sans heures d’ouverture, il n’y a pas de notification.",
+    "open": "Ouvre à",
+    "sluit": "Ferme à",
+    "geenUur": "Non rempli",
+    "ongeldig": "Indiquez les deux heures. La fermeture doit suivre l’ouverture.",
+    "gesloten": "Fermé chaque semaine le",
+    "sluitingsdagen": "Fermetures exceptionnelles (p. ex. jours fériés)",
+    "dagToevoegen": "Ajouter un jour",
+    "bewaard": "Heures d’ouverture enregistrées.",
+    "mislukt": "Échec de l’enregistrement, veuillez réessayer."
+  },
+  "offertes": {
+    "titel": "Devis de réparation",
+    "toevoegen": "+ Ajouter un devis (PDF ou photo)",
+    "bezig": "En cours…",
+    "verwijderVraag": "Supprimer le devis « {name} » ?",
+    "verwijderen": "Supprimer le devis {name}",
+    "bestandFout": "Choisissez un PDF ou une photo de {mb} Mo maximum.",
+    "maximum": "Un dossier peut contenir {count} devis au maximum.",
+    "mislukt": "Échec, veuillez réessayer.",
+    "ladenMislukt": "Impossible de charger les devis."
   }
 }

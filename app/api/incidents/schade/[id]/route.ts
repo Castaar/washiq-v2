@@ -103,8 +103,8 @@ export async function DELETE(
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  const removed = await IncidentSchade.findByIdAndDelete(id).select('photos').lean();
-  await deletePhotos((removed as { photos?: unknown } | null)?.photos);
+  const removed = await IncidentSchade.findByIdAndDelete(id).select('photos offertes').lean() as { photos?: string[]; offertes?: { url: string }[] } | null;
+  await deletePhotos([...(removed?.photos ?? []), ...(removed?.offertes ?? []).map((o) => o.url)]);
   await ActivityLog.deleteMany({ ref_id: id, ref_type: 'incident_schade' });
   return NextResponse.json({ ok: true });
 }

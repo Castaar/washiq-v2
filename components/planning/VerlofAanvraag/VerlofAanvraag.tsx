@@ -43,7 +43,7 @@ export function VerlofAanvraag({ userId, today, entitlements, dayHours, items: i
   const last = end || start;
   const oneDay = !!start && last === start;
   const request = { startDate: start, endDate: last, days: null, ...(oneDay ? times : WHOLE_DAY) };
-  const taken = start ? colleagues.filter((v) => leavesOverlap(v, request)) : [];
+  const taken = start ? colleagues.filter((v) => v.kind === 'verlof' && leavesOverlap(v, request)) : [];
   const valid = !!start && start >= today && last >= start && (!request.startTime || request.endTime > request.startTime) && taken.length === 0;
 
   // Balance of this year, and next year once its days are entered or leave is asked for it
@@ -114,8 +114,8 @@ export function VerlofAanvraag({ userId, today, entitlements, dayHours, items: i
           {own.map((v) => (
             <li key={v.id} className={styles.row}>
               <span className={styles.period}>{period(v)}</span>
-              <span className={styles.days}>{amount(v)}</span>
-              <span className={[styles.status, styles[v.status]].join(' ')}>{t(`verlofStatus.${v.status}`)}</span>
+              {v.kind === 'verlof' && <span className={styles.days}>{amount(v)}</span>}
+              <span className={[styles.status, styles[v.kind === 'verlof' ? v.status : 'aangevraagd']].join(' ')}>{v.kind === 'verlof' ? t(`verlofStatus.${v.status}`) : t(`afwezigSoort.${v.kind}`)}</span>
               {v.status === 'aangevraagd' && (
                 <button type="button" className={styles.withdraw} onClick={() => withdraw(v.id)}>{t('verlofIntrekken')}</button>
               )}
@@ -151,6 +151,7 @@ export function VerlofAanvraag({ userId, today, entitlements, dayHours, items: i
             <li key={v.id} className={styles.row}>
               <span className={styles.period}>{period(v)}</span>
               <span>{v.userName}</span>
+              <span className={styles.empty}>{t(`afwezigSoort.${v.kind}`)}</span>
             </li>
           ))}
         </ul>

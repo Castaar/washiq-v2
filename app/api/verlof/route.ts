@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { Types } from 'mongoose';
 import { dbConnect } from '@/lib/db/mongoose';
-import { User, Verlof } from '@/lib/models';
+import { ABSENCE_KINDS, User, Verlof, type AbsenceKind } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
 import { isManager } from '@/lib/permissions';
 import { afterResponse, sendPushToUser } from '@/lib/push';
 import { brusselsDay } from '@/lib/integrations';
-import { APPROVED, clearShiftsFor, colleagueIds, leaveDuring, overlappingLeave, serializeVerlof } from '@/lib/verlof';
+import { APPROVED, LEAVE_ONLY, clearShiftsFor, colleagueIds, leaveDuring, overlappingLeave, serializeVerlof } from '@/lib/verlof';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -39,7 +39,8 @@ export async function GET(req: NextRequest) {
 
 // POST /api/verlof — a manager enters leave for someone (approved right away); an employee
 // or technician requests their own, which a manager then approves or refuses. With
-// startTime and endTime it is leave of a few hours on one day.
+// startTime and endTime it is leave of a few hours on one day. A manager can also enter
+// sickness or other absence (kind).
 export async function POST(req: NextRequest) {
   const session = await getSessionFromRequest(req);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -52,6 +53,7 @@ export async function POST(req: NextRequest) {
     startTime?: string;
     endTime?: string;
     note?: string;
+    kind?: string;
   };
   const manager = isManager(session);
   const userId = manager ? body.userId : session.userId;
@@ -67,6 +69,8 @@ export async function POST(req: NextRequest) {
   if ((startTime || endTime) && (startDate !== endDate || !TIME.test(startTime) || !TIME.test(endTime) || endTime <= startTime)) {
     return NextResponse.json({ error: 'Kies een begin- en einduur op één dag, het einde na het begin.', code: 'uren' }, { status: 400 });
   }
+  const kind = (manager ? body.kind ?? 'verlof' : 'verlof') as AbsenceKind;
+  if (!ABSENCE_KINDS.includes(kind)) return NextResponse.json({ error: 'Ongeldige soort' }, { status: 400 });
   const period = { startDate, endDate, startTime, endTime };
 
   await dbConnect();
@@ -81,7 +85,7 @@ export async function POST(req: NextRequest) {
     if (startDate < brusselsDay(new Date())) {
       return NextResponse.json({ error: 'Kies een datum vanaf vandaag.', code: 'verleden' }, { status: 400 });
     }
-    const own = await leaveDuring({ user_id: userId, status: { $ne: 'geweigerd' } }, period);
+    const own = await leaveDuring({ ...LEAVE_ONLY, user_id: userId, status: { $ne: 'geweigerd' } }, period);
     if (own.length > 0) return NextResponse.json({ error: 'Je hebt in deze periode al verlof of een aanvraag.', code: 'eigen' }, { status: 409 });
     const taken = await overlappingLeave(userId, siteIds, period);
     if (taken.length > 0) {
@@ -97,6 +101,7 @@ export async function POST(req: NextRequest) {
     end_date: new Date(endDate),
     start_time: startTime,
     end_time: endTime,
+    kind,
     note: (body.note ?? '').trim().slice(0, 500),
     status: manager ? 'goedgekeurd' : 'aangevraagd',
     created_by: session.userId,

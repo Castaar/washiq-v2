@@ -14,6 +14,8 @@ export interface ISite extends Document {
   counter_resets: { date: string; end_value: number }[];
   // First day of the current owner's figures (see lib/statsFrom.ts)
   stats_from: string | null;
+  // Same hours every day, except on the closed days (see lib/opening.ts); no hours = no alert
+  opening_hours?: { open: string; close: string; closed_weekdays: number[]; closed_dates: string[] } | null;
   created_at: Date;
 }
 const SiteSchema = new Schema<ISite>({
@@ -30,6 +32,10 @@ const SiteSchema = new Schema<ISite>({
   setup_done: { type: Boolean, default: false },
   counter_resets: [{ date: String, end_value: Number, _id: false }],
   stats_from: { type: String, default: null },
+  opening_hours: {
+    type: new Schema({ open: String, close: String, closed_weekdays: { type: [Number], default: [] }, closed_dates: { type: [String], default: [] } }, { _id: false }),
+    default: null,
+  },
   created_at: { type: Date, default: Date.now },
 });
 export const Site = models.Site || model<ISite>('Site', SiteSchema);
@@ -428,6 +434,8 @@ export interface IIncidentSchade extends Document {
   resolved_at: Date;
   resolved_by_name: string;
   photos: string[];
+  // Repair quotes the customer brings later (PDF or photo)
+  offertes: { url: string; name: string; added_by: Types.ObjectId; added_by_name: string; added_at: Date }[];
   created_at: Date;
 }
 const IncidentSchadeSchema = new Schema<IIncidentSchade>({
@@ -451,6 +459,10 @@ const IncidentSchadeSchema = new Schema<IIncidentSchade>({
   resolved_at: Date,
   resolved_by_name: { type: String, default: '' },
   photos: { type: [String], default: [] },
+  offertes: {
+    type: [new Schema({ url: String, name: String, added_by: { type: Schema.Types.ObjectId, ref: 'User' }, added_by_name: String, added_at: { type: Date, default: Date.now } }, { _id: false })],
+    default: [],
+  },
   created_at: { type: Date, default: Date.now },
 });
 IncidentSchadeSchema.index({ site_id: 1, created_at: -1 });
@@ -754,6 +766,10 @@ export const AgendaEvent = models.AgendaEvent || model<IAgendaEvent>('AgendaEven
 // Employees and technicians request their own leave (aangevraagd); it only counts in the
 // planning once a manager approved it. Leave entered by a manager is approved right away.
 export type VerlofStatus = 'aangevraagd' | 'goedgekeurd' | 'geweigerd';
+// Also holds other absence, entered by a manager: it blocks the planning like leave does, but
+// takes no leave days. For sickness end_date is the last day on the doctor's certificate.
+export const ABSENCE_KINDS = ['verlof', 'ziek', 'afwezig'] as const;
+export type AbsenceKind = (typeof ABSENCE_KINDS)[number];
 export interface IVerlof extends Document {
   user_id: Types.ObjectId;
   user_name: string;
@@ -763,6 +779,7 @@ export interface IVerlof extends Document {
   end_time: string;
   note: string;
   days: number | null;
+  kind: AbsenceKind;
   status: VerlofStatus;
   decided_by_name: string;
   decided_at: Date | null;
@@ -781,6 +798,7 @@ const VerlofSchema = new Schema<IVerlof>({
   note: { type: String, default: '' },
   // Leave days it counts for, when the owner changed it; null = counted (lib/leave-days.ts)
   days: { type: Number, default: null },
+  kind: { type: String, enum: ABSENCE_KINDS, default: 'verlof' },
   status: { type: String, enum: ['aangevraagd', 'goedgekeurd', 'geweigerd'], default: 'goedgekeurd' },
   decided_by_name: { type: String, default: '' },
   decided_at: { type: Date, default: null },
@@ -876,6 +894,21 @@ const OpenCheckinsSentSchema = new Schema<IOpenCheckinsSent>({
 });
 OpenCheckinsSentSchema.index({ user_id: 1, date: 1 }, { unique: true });
 export const OpenCheckinsSent = models.OpenCheckinsSent || model<IOpenCheckinsSent>('OpenCheckinsSent', OpenCheckinsSentSchema);
+
+// ─── OpeningAlertSent ───────────────────────────────────────────
+// Dedupe marker: one "nobody has checked in yet" push per carwash and day
+export interface IOpeningAlertSent extends Document {
+  site_id: Types.ObjectId;
+  date: string;
+  sent_at: Date;
+}
+const OpeningAlertSentSchema = new Schema<IOpeningAlertSent>({
+  site_id: { type: Schema.Types.ObjectId, ref: 'Site', required: true },
+  date: { type: String, required: true },
+  sent_at: { type: Date, default: Date.now },
+});
+OpeningAlertSentSchema.index({ site_id: 1, date: 1 }, { unique: true });
+export const OpeningAlertSent = models.OpeningAlertSent || model<IOpeningAlertSent>('OpeningAlertSent', OpeningAlertSentSchema);
 
 // ─── AgendaReminderSent ─────────────────────────────────────────
 // Dedupe marker: one push per agenda item and day it is planned on

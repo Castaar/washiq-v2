@@ -21,22 +21,36 @@ async function manages(session: SessionPayload, userId: unknown): Promise<boolea
 
 // PATCH /api/verlof/[id] { days } — change how many leave days it counts for (null = count
 // automatically).
+// PATCH /api/verlof/[id] { endDate } — sickness or other absence lasts longer or shorter,
+// e.g. a new doctor's certificate.
 // PATCH /api/verlof/[id] { status } — approve or refuse a request. Shifts already planned
 // in approved leave are removed, and the requester gets a notification.
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(req);
   if (!session || !isManager(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-  const { status, days } = (await req.json()) as { status?: string; days?: number | null };
-  if (days === undefined && status !== 'goedgekeurd' && status !== 'geweigerd') {
+  const { status, days, endDate } = (await req.json()) as { status?: string; days?: number | null; endDate?: string };
+  if (days === undefined && endDate === undefined && status !== 'goedgekeurd' && status !== 'geweigerd') {
     return NextResponse.json({ error: 'Ongeldige status' }, { status: 400 });
   }
 
   await dbConnect();
   const { id } = await params;
-  const current = await Verlof.findById(id).select('user_id start_date end_date').lean();
+  const current = await Verlof.findById(id).select('user_id start_date end_date start_time kind').lean();
   if (!current) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   if (!(await manages(session, current.user_id))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+
+  if (endDate !== undefined) {
+    const valid = typeof endDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(endDate) && !Number.isNaN(Date.parse(endDate))
+      && endDate >= (current.start_date as Date).toISOString().slice(0, 10);
+    if (!valid || current.start_time || !['ziek', 'afwezig'].includes(current.kind as string)) {
+      return NextResponse.json({ error: 'Ongeldige einddatum' }, { status: 400 });
+    }
+    const changed = await Verlof.findByIdAndUpdate(id, { $set: { end_date: new Date(endDate) } }, { new: true });
+    if (!changed) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    await clearShiftsFor(changed.toObject());
+    return NextResponse.json(serializeVerlof(changed.toObject(), { userId: session.userId, manager: true }));
+  }
 
   if (days !== undefined) {
     const length = Math.round(((current.end_date as Date).getTime() - (current.start_date as Date).getTime()) / 864e5) + 1;

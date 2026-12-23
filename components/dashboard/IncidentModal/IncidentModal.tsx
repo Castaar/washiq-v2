@@ -7,6 +7,7 @@ import type { IncidentPayload } from '@/lib/types/dashboard';
 import { ActivitySection } from '@/components/dashboard/ActivitySection/ActivitySection';
 import { BottomSheet } from '@/components/ui/BottomSheet/BottomSheet';
 import { PhotoUpload } from '@/components/ui/PhotoUpload/PhotoUpload';
+import { Offertes } from '@/components/dashboard/Offertes/Offertes';
 import styles from './IncidentModal.module.scss';
 
 interface IncidentModalProps {
@@ -424,6 +425,8 @@ export function IncidentModal({ payload, refId, refType, siteId, onClose }: Inci
             {photoError && <p className={styles.textBlock}>{photoError}</p>}
           </div>
         )}
+
+        {payload.type === 'schade' && <Offertes incidentId={refId} />}
 
         {/* Historiek + reacties */}
         <ActivitySection refId={refId} refType={refType} siteId={siteId} />

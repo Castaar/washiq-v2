@@ -13,6 +13,8 @@ import {
   PriceConfig,
 } from '@/lib/models';
 import { getSessionFromRequest } from '@/lib/session';
+import { canManageSite } from '@/lib/permissions';
+import { parseOpeningHours } from '@/lib/opening';
 
 export async function PATCH(
   req: NextRequest,
@@ -35,6 +37,13 @@ export async function PATCH(
 
   if (typeof body.start_water_count === 'number') {
     update.start_water_count = body.start_water_count;
+  }
+
+  if (body.opening_hours !== undefined) {
+    if (!canManageSite(session, id)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const hours = body.opening_hours === null ? null : parseOpeningHours(body.opening_hours);
+    if (body.opening_hours !== null && !hours) return NextResponse.json({ error: 'Ongeldige openingsuren' }, { status: 400 });
+    update.opening_hours = hours && { open: hours.open, close: hours.close, closed_weekdays: hours.closedWeekdays, closed_dates: hours.closedDates };
   }
 
   // Machine counter set back to 0: keep a sorted list of {date, end_value}.

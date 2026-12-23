@@ -8,9 +8,10 @@ import { PlanningOverview } from '@/components/planning/PlanningOverview/Plannin
 import { AgendaSheet } from '@/components/planning/AgendaSheet/AgendaSheet';
 import { VerlofAanvraag } from '@/components/planning/VerlofAanvraag/VerlofAanvraag';
 import { VerlofOverzicht } from '@/components/planning/VerlofOverzicht/VerlofOverzicht';
+import { Afwezigheid } from '@/components/planning/Afwezigheid/Afwezigheid';
 import { VerlofBeslissen } from '@/components/planning/VerlofBeslissen/VerlofBeslissen';
 import type { AgendaEventItem } from '@/lib/agenda';
-import type { AgendaKind } from '@/lib/models';
+import type { AbsenceKind, AgendaKind } from '@/lib/models';
 import { VakantieSaldo } from '@/components/planning/VakantieSaldo/VakantieSaldo';
 import { VerlofUren, WHOLE_DAY, type LeaveTimes } from '@/components/planning/VerlofUren/VerlofUren';
 import { DEFAULT_DAY_HOURS, leavesOverlap, type LeaveEntitlement } from '@/lib/leave-days';
@@ -114,6 +115,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
 
   // New verlof form (per day, opened inline like agenda-item)
   const [verlofFormDate, setVerlofFormDate] = useState<string | null>(null);
+  const [verlofKind, setVerlofKind] = useState<AbsenceKind>('verlof');
   const [verlofUserId, setVerlofUserId] = useState('');
   const [verlofStart, setVerlofStart] = useState('');
   const [verlofEnd, setVerlofEnd] = useState('');
@@ -168,16 +170,24 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
 
   const upcomingFirms = upcomingAgenda.filter((a) => a.kind === 'firma');
 
-  // Only approved leave counts in the calendar; open requests wait for a decision
+  // Leave, sickness and other absence. Only approved leave counts in the calendar; open requests wait for a decision
   const approvedLeave = verlofItems.filter((v) => v.status === 'goedgekeurd');
+  const vacations = approvedLeave.filter((v) => v.kind === 'verlof');
   const leaveRequests = verlofItems.filter((v) => v.status === 'aangevraagd');
   function verlofOn(date: string): VerlofItem[] {
     return approvedLeave.filter((v) => v.startDate <= date && v.endDate >= date);
   }
   // Leave during the shift being entered
-  function isOnVerlof(userId: string, date: string): boolean {
-    return approvedLeave.some((v) => v.userId === userId && leavesOverlap(v, { startDate: date, endDate: date, startTime: newStart, endTime: newEnd }));
+  function absenceOf(userId: string, date: string): VerlofItem | undefined {
+    return approvedLeave.find((v) => v.userId === userId && leavesOverlap(v, { startDate: date, endDate: date, startTime: newStart, endTime: newEnd }));
   }
+
+  const isOnVerlof = (userId: string, date: string) => !!absenceOf(userId, date);
+  // E.g. "Ziek: Jan · tot en met 5 jan"
+  const absenceLabel = (v: VerlofItem) => [
+    `${t(`afwezigSoort.${v.kind}`)}: ${v.userName}`,
+    v.startTime ? `${v.startTime}–${v.endTime}` : v.endDate !== v.startDate || v.kind === 'ziek' ? t('nogTot', { date: fmtDay(v.endDate) }) : '',
+  ].filter(Boolean).join(' · ');
 
   // My shifts (for employee view)
   const myShifts = shifts
@@ -224,11 +234,11 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
   }
 
   // The server also clears the shifts planned in that period, at every carwash
-  async function addVerlof(userId: string, startDate: string, endDate: string, times: LeaveTimes): Promise<boolean> {
+  async function addVerlof(userId: string, startDate: string, endDate: string, times: LeaveTimes, kind: AbsenceKind = 'verlof', note = ''): Promise<boolean> {
     const res = await fetch('/api/verlof', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId, startDate, endDate, ...times }),
+      body: JSON.stringify({ userId, startDate, endDate, ...times, kind, note }),
     }).catch(() => null);
     if (!res?.ok) return false;
     const item = (await res.json()) as VerlofItem;
@@ -240,7 +250,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
   async function handleAddVerlof() {
     if (!verlofUserId || !verlofStart || !verlofEnd) return;
     setSavingVerlof(true);
-    if (await addVerlof(verlofUserId, verlofStart, verlofEnd, verlofStart === verlofEnd ? verlofTimes : WHOLE_DAY)) {
+    if (await addVerlof(verlofUserId, verlofStart, verlofEnd, verlofStart === verlofEnd ? verlofTimes : WHOLE_DAY, verlofKind)) {
       setVerlofFormDate(null);
       setVerlofUserId('');
       setVerlofStart('');
@@ -260,6 +270,20 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
   async function handleDelete(id: string) {
     const res = await fetch(`/api/planning/${id}`, { method: 'DELETE' });
     if (res.ok) setShifts((prev) => prev.filter((s) => s.id !== id));
+  }
+
+  // A longer or shorter doctor's certificate; the server clears the shifts in the added days
+  async function saveEndDate(id: string, endDate: string): Promise<boolean> {
+    const res = await fetch(`/api/verlof/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endDate }),
+    }).catch(() => null);
+    if (!res?.ok) return false;
+    const item = (await res.json()) as VerlofItem;
+    setVerlofItems((prev) => prev.map((v) => (v.id === id ? item : v)));
+    clearShiftsDuring(item);
+    return true;
   }
 
   // How many leave days one leave counts for (null = count automatically)
@@ -429,7 +453,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
   return (
     <div className={styles.wrapper}>
       {isOwner && <ContractAlert items={contractStatus} />}
-      <VerlofBeslissen requests={leaveRequests} approved={approvedLeave} shiftCounts={leaveShiftCounts} people={leavePeople} today={today} fmtDay={fmtDay} onSaveDays={saveDays} onDecided={handleLeaveDecided} />
+      <VerlofBeslissen requests={leaveRequests} approved={vacations} shiftCounts={leaveShiftCounts} people={leavePeople} today={today} fmtDay={fmtDay} onSaveDays={saveDays} onDecided={handleLeaveDecided} />
 
       {/* ── Externe firma's: wie komt wanneer ── */}
       <div className={styles.myShiftsCard}>
@@ -470,12 +494,12 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
                 <div className={styles.verlofBand}>
                   {dayVerlof.map((v) => (
                     <span key={v.id} className={styles.verlofChip}>
-                      {t('verlofVan', { name: v.userName })}{v.startTime && ` ${v.startTime}–${v.endTime}`}
+                      {absenceLabel(v)}
                       <button
                         type="button"
                         className={styles.verlofDelete}
-                        onClick={() => handleDeleteVerlof(v.id)}
-                        aria-label={t('verlofVerwijderen')}
+                        onClick={() => { if (window.confirm(t(v.kind === 'verlof' ? 'verlofVerwijderVraag' : 'afwezigheidVerwijderVraag', { name: v.userName }))) handleDeleteVerlof(v.id); }}
+                        aria-label={tCommon('verwijderen')}
                       >✕</button>
                     </span>
                   ))}
@@ -484,6 +508,11 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
 
               {verlofFormDate === date ? (
                 <div className={styles.agendaAddRow}>
+                  <select className={styles.agendaTextInput} aria-label={t('reden')} value={verlofKind} onChange={(e) => setVerlofKind(e.target.value as AbsenceKind)}>
+                    <option value="verlof">{t('afwezigSoort.verlof')}</option>
+                    <option value="ziek">{t('afwezigSoort.ziek')}</option>
+                    <option value="afwezig">{t('andereReden')}</option>
+                  </select>
                   <select
                     className={styles.agendaTextInput}
                     value={verlofUserId}
@@ -526,7 +555,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
                 <button
                   type="button"
                   className={styles.navBtn}
-                  onClick={() => { setVerlofFormDate(date); setVerlofStart(date); setVerlofEnd(date); }}
+                  onClick={() => { setVerlofFormDate(date); setVerlofKind('verlof'); setVerlofStart(date); setVerlofEnd(date); }}
                 >
                   {t('plusVerlof')}
                 </button>
@@ -561,7 +590,8 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
         })}
       </div>
 
-      <VerlofOverzicht approved={approvedLeave} people={leavePeople} today={today} fmtDay={fmtDay} onAdd={addVerlof} onDelete={handleDeleteVerlof} onSaveDays={saveDays} />
+      <Afwezigheid absences={approvedLeave.filter((v) => v.kind !== 'verlof')} people={leavePeople} today={today} fmtDay={fmtDay} onAdd={addVerlof} onEndDate={saveEndDate} onDelete={handleDeleteVerlof} />
+      <VerlofOverzicht approved={vacations} people={leavePeople} today={today} fmtDay={fmtDay} onAdd={addVerlof} onDelete={handleDeleteVerlof} onSaveDays={saveDays} />
       {leavePeople.length > 0 && <VakantieSaldo people={leavePeople} leaves={verlofItems} today={today} onSaveTotal={saveLeaveTotal} onSaveDayHours={saveDayHours} />}
 
       {/* ── Uren per medewerker: gepland vs gewerkt, alle carwashes ── */}
@@ -594,7 +624,7 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
             >
               {siteEmployees.map((em) => (
                 <option key={em.id} value={em.id} disabled={isOnVerlof(em.id, newDate)}>
-                  {em.name}{isOnVerlof(em.id, newDate) ? ` ${t('verlofSuffix')}` : ''}
+                  {em.name}{isOnVerlof(em.id, newDate) ? ` (${t(`afwezigSoort.${absenceOf(em.id, newDate)!.kind}`).toLowerCase()})` : ''}
                   {contractOf(em.id)?.reached ? ` (${tContract('bereikt')})` : ''}
                 </option>
               ))}
@@ -638,6 +668,12 @@ export function PlanningPanel({ siteId, userRole, currentUserId, shifts: initial
             />
           </div>
         </div>
+        {verlofOn(newDate).length > 0 && (
+          <div className={styles.verlofBand}>
+            <span className={styles.label}>{t('wieIsAfwezig', { date: fmtDay(newDate) })}</span>
+            {verlofOn(newDate).map((v) => <span key={v.id} className={styles.verlofChip}>{absenceLabel(v)}</span>)}
+          </div>
+        )}
         {shiftError && <p className={styles.shiftError}>{shiftError}</p>}
         <button
           type="submit"

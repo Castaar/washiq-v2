@@ -32,7 +32,7 @@ const GROUPS: { key: string; topics: Topic[] }[] = [
       { key: 'inuit', href: '/logboek', nav: 'logboek', steps: 4, roles: ['employee', 'technician'] },
       { key: 'dagfiche', href: '/dagfiche', nav: 'ingave', steps: 3, roles: ['employee'] },
       { key: 'werklijst', href: '/technieker', nav: 'werklijst', steps: 3, roles: ['technician'] },
-      { key: 'melden', href: '/incidenten', nav: 'melden', steps: 3, roles: ['owner', 'employee'] },
+      { key: 'melden', href: '/incidenten', nav: 'melden', steps: 4, roles: ['owner', 'employee'] },
       { key: 'opdrachten', href: '/opdrachten', nav: 'opdrachten', steps: 2, roles: ['employee'] },
       { key: 'opdrachtenGeven', href: '/opdrachten', nav: 'opdrachten', steps: 3, roles: ['owner'] },
       { key: 'bezoeken', href: '/bezoeken', nav: 'bezoeken', steps: 3, roles: EVERYONE },
@@ -50,7 +50,7 @@ const GROUPS: { key: string; topics: Topic[] }[] = [
     key: 'team',
     topics: [
       { key: 'planning', href: '/planning', nav: 'planning', steps: 3, roles: ['employee', 'technician'] },
-      { key: 'planningMaken', href: '/planning', nav: 'planning', steps: 4, roles: ['owner'] },
+      { key: 'planningMaken', href: '/planning', nav: 'planning', steps: 5, roles: ['owner'] },
       { key: 'uren', href: '/logboek', nav: 'logboek', steps: 3, roles: ['owner'] },
       { key: 'team', href: '/account', nav: 'account', steps: 4, roles: ['owner'] },
     ],
@@ -60,7 +60,7 @@ const GROUPS: { key: string; topics: Topic[] }[] = [
     topics: [
       { key: 'ingave', href: '/wekelijkse-ingave', nav: 'ingave', steps: 4, roles: ['owner'] },
       { key: 'onderhoud', href: '/onderhouden', nav: 'onderhoud', steps: 3, roles: ['owner', 'employee'] },
-      { key: 'instellingen', href: '/instellingen', nav: 'instellingen', steps: 4, roles: ['owner'] },
+      { key: 'instellingen', href: '/instellingen', nav: 'instellingen', steps: 5, roles: ['owner'] },
       { key: 'meldingen', href: '/account', nav: 'account', steps: 3, roles: EVERYONE },
     ],
   },

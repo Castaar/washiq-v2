@@ -1,5 +1,5 @@
 import type { Types } from 'mongoose';
-import { Planning, User, Verlof, type VerlofStatus } from '@/lib/models';
+import { Planning, User, Verlof, type AbsenceKind, type VerlofStatus } from '@/lib/models';
 import { leavesOverlap } from '@/lib/leave-days';
 
 // Leave: entered by a manager (approved right away) or requested by an employee or
@@ -14,6 +14,7 @@ export interface VerlofItem {
   startTime: string; // HH:MM for leave of a few hours, '' for whole days
   endTime: string;
   note: string;
+  kind: AbsenceKind;
   status: VerlofStatus;
   days: number | null; // set by the owner; null = counted automatically
 }
@@ -22,9 +23,14 @@ export interface VerlofItem {
 // were all entered by a manager)
 export const APPROVED = { status: { $nin: ['aangevraagd', 'geweigerd'] } };
 
-// The note can hold a private reason: only for managers and the person themselves
+// Leave only, not sickness or other absence (records from before the kind existed are leave)
+export const LEAVE_ONLY = { kind: { $nin: ['ziek', 'afwezig'] } };
+
+// Colleagues only see that someone is absent, never that they are sick. The note can hold a
+// private reason: only for managers and the person themselves.
 export function serializeVerlof(d: Record<string, unknown>, viewer: { userId: string; manager: boolean }): VerlofItem {
   const userId = (d.user_id as Types.ObjectId).toString();
+  const kind = (d.kind as AbsenceKind) ?? 'verlof';
   return {
     id: (d._id as Types.ObjectId).toString(),
     userId,
@@ -34,6 +40,7 @@ export function serializeVerlof(d: Record<string, unknown>, viewer: { userId: st
     startTime: (d.start_time as string) ?? '',
     endTime: (d.end_time as string) ?? '',
     note: viewer.manager || userId === viewer.userId ? ((d.note as string) ?? '') : '',
+    kind: kind === 'ziek' && !viewer.manager && userId !== viewer.userId ? 'afwezig' : kind,
     status: (d.status as VerlofStatus) ?? 'goedgekeurd',
     days: viewer.manager || userId === viewer.userId ? ((d.days as number | null | undefined) ?? null) : null,
   };
@@ -66,6 +73,7 @@ export async function leaveDuring(filter: Record<string, unknown>, period: Leave
 export async function overlappingLeave(userId: string, siteIds: string[], period: LeavePeriod) {
   return leaveDuring({
     ...APPROVED,
+    ...LEAVE_ONLY,
     user_id: { $in: (await colleagueIds(siteIds)).filter((id) => id !== userId) },
   }, period);
 }

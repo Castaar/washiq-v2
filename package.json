@@ -11,6 +11,7 @@
   "dependencies": {
     "@types/nodemailer": "^8.0.0",
     "@vercel/blob": "^2.9.0",
+    "@vercel/queue": "^0.12.1",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.2",
     "mongoose": "^9.13.4",

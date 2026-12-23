@@ -25,6 +25,14 @@
       "schedule": "0 5 * * *"
     },
     {
+      "path": "/api/cron/opening-check/7",
+      "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/opening-check/8",
+      "schedule": "0 8 * * *"
+    },
+    {
       "path": "/api/cron/open-checkins/18",
       "schedule": "0 18 * * *"
     },
@@ -68,5 +76,15 @@
       "path": "/api/cron/checkout-reminder/21",
       "schedule": "30 21 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "app/api/queues/opening-alert/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "opening-alert"
+        }
+      ]
+    }
+  }
 }

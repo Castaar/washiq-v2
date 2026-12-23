@@ -2,6 +2,9 @@ import { cookies } from 'next/headers';
 import { NavBar } from '@/components/layout/NavBar/NavBar';
 import { InstellingenForm } from '@/components/forms/InstellingenForm/InstellingenForm';
 import { KoppelingenPanel } from '@/components/instellingen/KoppelingenPanel/KoppelingenPanel';
+import { OpeningsurenPanel } from '@/components/instellingen/OpeningsurenPanel/OpeningsurenPanel';
+import { openingHoursOf } from '@/lib/opening';
+import { brusselsDay } from '@/lib/attendance-hours';
 import { dbConnect } from '@/lib/db/mongoose';
 import { Site, PriceConfig, ChemicalStock, EnergyBill, User, MaintenanceTask, WashProgram } from '@/lib/models';
 import { getSession } from '@/lib/session';
@@ -25,7 +28,7 @@ export default async function InstellingenPage({
   const cookieSite = cookieStore.get('glosiv_active_site')?.value;
 
   const [siteDocs, userDoc] = await Promise.all([
-    Site.find({}).select('_id name location start_car_count start_water_count site_type counter_resets').lean(),
+    Site.find({}).select('_id name location start_car_count start_water_count site_type counter_resets opening_hours').lean(),
     session ? User.findById(session.userId).select('site_ids role').lean() : null,
   ]);
 
@@ -139,6 +142,9 @@ export default async function InstellingenPage({
           currentTotalWashes={currentTotalWashes}
           programs={programs}
         />
+        {siteId && (userRole === 'owner' || userRole === 'developer') && (
+          <OpeningsurenPanel key={`openingsuren-${siteId}`} siteId={siteId} siteName={siteName} hours={openingHoursOf(siteDoc)} today={brusselsDay(new Date())} />
+        )}
         {siteId && (userRole === 'owner' || userRole === 'developer') && (
           <KoppelingenPanel
             key={`koppelingen-${siteId}`}

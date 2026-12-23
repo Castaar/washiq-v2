@@ -25,7 +25,7 @@ function drawToJpeg(source: CanvasImageSource, width: number, height: number, ma
 
 // Large phone photos (12+ MP, sometimes HEIC) can fail when read as one big data URL.
 // Decode via createImageBitmap or an object URL instead, which uses far less memory.
-async function compressImage(file: File, maxPx = 1200, quality = 0.75): Promise<string> {
+export async function compressImage(file: File, maxPx = 1200, quality = 0.75): Promise<string> {
   if (typeof createImageBitmap === 'function') {
     try {
       const bmp = await createImageBitmap(file);

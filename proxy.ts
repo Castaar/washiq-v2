@@ -3,8 +3,9 @@ import { getSessionFromRequest } from '@/lib/session';
 
 // Public paths that don't require a login session — /api/cron/* protects
 // itself via its own CRON_SECRET check (Vercel Cron calls it with no
-// session cookie at all, so it must bypass the session gate here).
-const PUBLIC_PATHS = ['/login', '/api/auth/login', '/api/cron/', '/docs/glosiv-handleiding.pdf', '/robots.txt'];
+// session cookie at all, so it must bypass the session gate here). /api/queues/* is called
+// by Vercel Queues only; /api/offerte/* carries its own signed, short-lived link.
+const PUBLIC_PATHS = ['/login', '/api/auth/login', '/api/cron/', '/api/queues/', '/api/offerte/', '/docs/glosiv-handleiding.pdf', '/robots.txt'];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

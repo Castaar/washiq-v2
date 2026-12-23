@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
     startDate: body.date, endDate: body.date, startTime: body.startTime, endTime: body.endTime,
   });
   if (onLeave.length > 0) {
-    return NextResponse.json({ error: `${body.userName} heeft verlof op ${body.date}` }, { status: 409 });
+    return NextResponse.json({ error: `${body.userName} is afwezig op ${body.date}` }, { status: 409 });
   }
 
   const doc = await Planning.create({

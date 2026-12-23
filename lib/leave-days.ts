@@ -10,6 +10,7 @@ interface LeaveLike {
   endDate: string;
   status: string;
   days: number | null; // set by the owner; null = counted automatically
+  kind?: string; // sickness and other absence take no leave days
   startTime?: string; // leave of a few hours on one day (HH:MM); empty = whole days
   endTime?: string;
 }
@@ -112,6 +113,7 @@ export function leaveBalance(entitlements: LeaveEntitlement[], leaves: LeaveLike
   let planned = 0;
   let requested = 0;
   for (const v of leaves) {
+    if (v.kind && v.kind !== 'verlof') continue;
     const n = leaveDaysInYear(v, year, dayHours);
     if (v.status === 'aangevraagd') requested += n;
     else if (v.status === 'goedgekeurd') {

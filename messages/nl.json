@@ -868,7 +868,7 @@
       "za": "Zaterdag",
       "zo": "Zondag"
     },
-    "heeftVerlof": "{name} heeft verlof op {date}.",
+    "heeftVerlof": "{name} is afwezig op {date}.",
     "dezeMedewerker": "Deze medewerker",
     "opslaanMislukt": "Opslaan mislukt.",
     "opslaanMisluktOpnieuw": "Opslaan mislukt, probeer opnieuw",
@@ -879,10 +879,8 @@
     "geenShiftenKomend": "Geen geplande shiften voor de komende 2 weken.",
     "vorigeWeek": "← Vorige week",
     "volgendeWeek": "Volgende week →",
-    "verlofVan": "Verlof: {name}",
-    "verlofVerwijderen": "Verlof verwijderen",
     "medewerkerKiezen": "Medewerker...",
-    "plusVerlof": "+ Verlof",
+    "plusVerlof": "+ Verlof / afwezig",
     "agendaPlaceholder": "bv. VIP-behandeling",
     "plusAgendaItem": "+ Agenda-item",
     "geenShiftenGepland": "Geen shiften gepland",
@@ -896,7 +894,6 @@
     "shiftToevoegen": "Shift toevoegen",
     "carwash": "Carwash",
     "medewerker": "Medewerker",
-    "verlofSuffix": "(verlof)",
     "datum": "Datum",
     "van": "Van",
     "tot": "Tot",
@@ -930,8 +927,8 @@
     "verlofBezet": "In deze periode heeft al verlof: {names}.",
     "verlofEigen": "Je hebt in deze periode al verlof of een aanvraag.",
     "verlofIntrekken": "Intrekken",
-    "verlofCollegas": "Wie heeft al verlof",
-    "verlofNiemand": "Nog niemand heeft verlof.",
+    "verlofCollegas": "Wie is er al afwezig",
+    "verlofNiemand": "Nog niemand.",
     "verlofStatus": {
       "aangevraagd": "Wacht op goedkeuring",
       "goedgekeurd": "Goedgekeurd",
@@ -978,7 +975,25 @@
     "saldoInUren": "Dat is {hours} uur (1 dag = {day} u).",
     "verlofShiftenUren": "{count, plural, one {# geplande shift wordt aangepast} other {# geplande shiften worden aangepast}} bij goedkeuren.",
     "samenMet": "Samen met {names}",
-    "alleenIngepland": "Nog niemand anders ingepland"
+    "alleenIngepland": "Nog niemand anders ingepland",
+    "afwezigSoort": {
+      "verlof": "Verlof",
+      "ziek": "Ziek",
+      "afwezig": "Afwezig"
+    },
+    "nogTot": "tot en met {date}",
+    "wieIsAfwezig": "Afwezig op {date}",
+    "afwezigheidTitel": "Ziek of afwezig",
+    "afwezigheidNiemand": "Niemand is ziek of afwezig.",
+    "afwezigheidIngeven": "Ziekte of afwezigheid ingeven",
+    "reden": "Reden",
+    "andereReden": "Andere reden",
+    "ziektebriefTot": "Ziektebrief tot en met",
+    "ziekVanTot": "vanaf {from}, ziektebrief tot en met {to}",
+    "afwezigVanTot": "vanaf {from} tot en met {to}",
+    "einddatumAanpassen": "Einddatum aanpassen",
+    "afwezigheidVerwijderVraag": "Afwezigheid van {name} verwijderen?",
+    "afwezigheidUitleg": "Er gaan geen verlofdagen af. Shiften die in deze periode al gepland zijn, worden verwijderd. Collega’s zien enkel dat iemand afwezig is, niet dat die ziek is."
   },
   "technieker": {
     "taakToevoegen": "+ Taak toevoegen",
@@ -1512,7 +1527,8 @@
         "stap": {
           "1": "Kies \"+ Defect melden\", \"Schaderapport\" of \"EHBO rapport\".",
           "2": "Vul in wat er gebeurd is en sla op.",
-          "3": "Is het in orde? Druk bij de melding op \"Opgelost?\"."
+          "3": "Is het in orde? Druk bij de melding op \"Opgelost?\".",
+          "4": "Komt een klant later met een offerte voor de herstelling? Open het schadegeval en voeg ze daar toe."
         }
       },
       "werklijst": {
@@ -1585,7 +1601,8 @@
           "1": "Voeg per dag toe wie werkt en van wanneer tot wanneer.",
           "2": "Zet een kuisdag, interieurreiniging of firmabezoek in de agenda. De dag ervoor vertrekt een melding.",
           "3": "Keur verlofaanvragen goed of weiger ze. Het verlof gaat eraf zodra je goedkeurt.",
-          "4": "Vul per werknemer in op hoeveel vakantiedagen die recht heeft."
+          "4": "Vul per werknemer in op hoeveel vakantiedagen die recht heeft.",
+          "5": "Is iemand ziek of afwezig? Geef dat in bij \"Ziek of afwezig\", met de einddatum van de ziektebrief. Je ziet het dan in de planning."
         }
       },
       "uren": {
@@ -1628,7 +1645,8 @@
           "1": "Voeg de producten toe die je gebruikt en kies de leverancier.",
           "2": "Vul de prijzen in. Daarmee berekent Glosiv de kostprijs per wagen.",
           "3": "Vul de voorraad in en vanaf welke hoeveelheid je een waarschuwing wil.",
-          "4": "Stel de wasprogramma's en onderhoudstaken in."
+          "4": "Stel de wasprogramma's en onderhoudstaken in.",
+          "5": "Vul de openingsuren in. Is 20 minuten voor opening nog niemand ingelogd, dan krijg je een melding."
         }
       },
       "meldingen": {
@@ -2024,5 +2042,29 @@
       "naam": "Vul de naam van de firma in.",
       "algemeen": "Opslaan mislukt, probeer opnieuw."
     }
+  },
+  "openingsuren": {
+    "titel": "Openingsuren {name}",
+    "uitleg": "Is {minutes} minuten voor opening nog niemand ingelogd, dan krijg je een melding. Zonder openingsuren komt er geen melding.",
+    "open": "Open om",
+    "sluit": "Sluit om",
+    "geenUur": "Niet ingevuld",
+    "ongeldig": "Vul beide uren in. Het sluitingsuur moet na het openingsuur liggen.",
+    "gesloten": "Elke week gesloten op",
+    "sluitingsdagen": "Uitzonderlijk gesloten (bv. feestdagen)",
+    "dagToevoegen": "Dag toevoegen",
+    "bewaard": "Openingsuren opgeslagen.",
+    "mislukt": "Opslaan mislukt, probeer opnieuw."
+  },
+  "offertes": {
+    "titel": "Offertes voor herstelling",
+    "toevoegen": "+ Offerte toevoegen (PDF of foto)",
+    "bezig": "Bezig…",
+    "verwijderVraag": "Offerte \"{name}\" verwijderen?",
+    "verwijderen": "Offerte {name} verwijderen",
+    "bestandFout": "Kies een PDF of foto van maximaal {mb} MB.",
+    "maximum": "Er kunnen maximaal {count} offertes bij een dossier.",
+    "mislukt": "Dat is niet gelukt, probeer opnieuw.",
+    "ladenMislukt": "Offertes laden mislukt."
   }
 }
